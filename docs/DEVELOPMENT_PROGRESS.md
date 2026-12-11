@@ -117,3 +117,10 @@ The owner confirmed the existing origin at https://github.com/charanaatukuri/Foo
 | Local integration | Initial smoke runs identified an incorrect wrapper launch path and a reactive class reference in the multipart client. Used the absolute wrapper path and a synchronous multipart map with HTTP/1.1. Final smoke passed in headless Chrome. Verified React rendering and Telugu guest entry, both service liveness endpoints, readiness via Vite, both OpenAPI documents, a PNG upload through all three layers, a WebP upload through the gateway, 415 for invalid media, 413 for oversized uploads, and 503 readiness/upload responses with FastAPI stopped. |
 
 **Pending:** Review Phase 1C before Phase 2. Check actual Telugu and Hindi speech, NFC/QR and mobile accessibility as those features are approved. Confirm event rules and dataset/weight permissions. Dedicated MySQL access, real OCR, real freshness and all later features remain deferred.
+
+### Pre-merge and deployment checks
+
+- [x] Commit `276e613` records `backend/mvnw` with Git mode `100755`.
+- [x] Added [Foundation CI](../.github/workflows/foundation-ci.yml) for pull requests targeting `main` and manual runs. The 15-minute job uses GitHub-hosted Ubuntu 24.04, Temurin Java 17 and read-only repository permissions. It checks the executable bit and runs both Maven commands through the wrapper. No project secrets or database are required.
+- [ ] **Linux runtime verification:** After the workflow is pushed to the branch for PR #1, open its **Checks** tab and confirm the **Linux Maven Wrapper** job passes. Check the logs for the executable check, `./mvnw --version`, and `./mvnw -B -ntp clean verify`. No hosted run has been verified yet. Manual runs become available once the workflow file is present on the repository's default branch.
+- [ ] **Required before public deployment:** Bound concurrent upload-body intake and multipart parsing before request bodies are buffered in memory at the Spring gateway. The existing semaphore limits decoding and forwarding after parsing. Verify the limit with concurrent uploads and keep the scaffold loopback-only until the deployment check passes.

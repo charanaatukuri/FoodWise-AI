@@ -1,0 +1,40 @@
+name: Foundation CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  maven-linux:
+    name: Linux Maven Wrapper
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: backend
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Temurin Java 17
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Check wrapper executable permission
+        run: test -x ./mvnw
+
+      - name: Print Maven Wrapper version
+        run: ./mvnw --version
+
+      - name: Verify backend build
+        run: ./mvnw -B -ntp clean verify
