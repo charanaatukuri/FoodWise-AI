@@ -1,7 +1,7 @@
-﻿# FoodWise AI — Development progress
+# FoodWise AI — Development progress
 
 **Updated:** 11 December 2026  
-**Stage:** Phase 1 planning batch complete. Contract sign-off and implementation approval are pending.
+**Stage:** Phase 1C scaffold implemented. Review before Phase 2.
 
 ## Completed
 
@@ -29,7 +29,7 @@
 | Starting Git state | Clean working tree. Local main tracks origin/main. Both local refs point to e9830f7, the existing initial commit. This is a local observation without fetching from GitHub. |
 | Configured origin | https://github.com/charanaatukuri/FoodWise-AI.git for fetch and push. Remote ownership, access and live state were outside this check. |
 | Tracked project files | AGENTS.md, PROJECT_REQUIREMENTS.md and .gitignore. |
-| Current changes | This batch adds four planning documents and updates this tracker. No application scaffolds, manifests, migrations, commits, pushes, dependency downloads or database writes. |
+| Current changes | Phase 1 planning documents are committed by the owner. This batch adds the three local app scaffolds, documentation and tests as uncommitted workspace changes. |
 | Ignore rules | Existing rules cover .venv, Python caches, node_modules, dist, target, environment files and common trained weight formats. Spot checks confirmed .env.example can be tracked. Select dedicated raw dataset and artifact paths before adding corresponding exclusions. |
 
 ## Environment and compatibility checks
@@ -63,13 +63,13 @@ The following items are planned. Continue after the project owner approves the n
 - [x] Confirmed the team GitHub destination and inspected the existing initial commit.
 - [ ] Review the documentation diff and obtain separate approval before any commit or push.
 - [ ] Review the proposed folder tree in the [development plan](DEVELOPMENT_PLAN.md#team-and-repository). Keep docs in the root docs/ folder and create each application directory only when its phase needs it. frontend/ is the UI, backend/ the public Java API, and ai-service/ the private Python analysis service. Keep training, data, SQL, shared tests and hardware guidance in their designated folders.
-- [ ] Agree on the first mobile wireframes for language choice, assisted home, label capture and correction, and the quantity report. Include camera denial and manual entry.
-- [ ] Agree on public Spring and private FastAPI contract examples for health, multipart upload, validation, unavailable services and localized results before parallel implementation.
+- [x] Agree on the first mobile wireframes for language choice, assisted home, label capture and correction, and the quantity report. Include camera denial and manual entry.
+- [x] Agree on public Spring and private FastAPI contract examples for health, multipart upload, validation, unavailable services and localized results before parallel implementation.
 - [ ] Establish a dedicated development schema and account plan and a separate test schema plan. Obtain permission before any database setup. Review incremental migrations with the backend owner.
 - [x] Selected exact baseline releases and documented declared compatibility and CPU wheel availability.
 - [ ] Recheck advisories, resolve transitives, and verify builds and CPU imports after separate download approval.
-- [ ] When scaffold work is authorized, generate the official wrapper and pin its Maven distribution/checksum. From backend/, verify .\mvnw.cmd --version, .\mvnw.cmd clean install and .\mvnw.cmd test. Document .\mvnw.cmd spring-boot:run. Use ./mvnw on Linux CI.
-- [ ] When scaffold work is authorized, verify npm.cmd ci and the frontend build against a committed lockfile, and verify approved Python requirements using .\.venv\Scripts\python.exe.
+- [x] Generate the official wrapper and pin its Maven distribution/checksum. From backend/, verify .\mvnw.cmd --version, .\mvnw.cmd clean install and .\mvnw.cmd test. Document .\mvnw.cmd spring-boot:run. Use ./mvnw on Linux CI.
+- [x] Resolve and lock frontend dependencies, build React, and verify approved Python requirements in the existing .venv. A second teammate should reproduce setup from the lockfiles.
 - [ ] Draft README setup steps and placeholder-only environment examples when the real entry points and configuration names exist. Ask a second teammate to reproduce approved setup on Windows.
 - [ ] Test Telugu and Hindi speech and visual fallback on target phones. Test a public HTTPS QR link and an NTAG213 NDEF URI link. Record device, browser, language, result and fallback.
 - [ ] Before model downloads, review the shortlisted licences, class coverage, specimen grouping and event permissions. Agree on annotation instructions for real Indian food labels and independent test data.
@@ -96,4 +96,31 @@ The owner confirmed the existing origin at https://github.com/charanaatukuri/Foo
 
 **Remaining gates:** Confirm event rules, review shared contracts and locale copy, obtain approval to scaffold and download dependencies, and check actual phone speech and NFC/QR. Dedicated database access, data/weight permissions, clean builds, resolved dependency locks, model imports and performance tests still need verification at the relevant phase.
 
-**Next milestone:** With approval, scaffold React, Spring Boot with the official Maven Wrapper and FastAPI in the existing .venv. Verify a guest browser → Spring → FastAPI health and labeled upload fixture flow using the exact sequence in the dependency matrix. Review Phase 1 before advancing.
+**Planning handoff:** The approved scaffold and live integration results are recorded in Phase 1C below.
+
+## Phase 1C — Application scaffolding and initial service integration
+
+- [x] Used existing feature/project-foundation and the confirmed GitHub origin. No commit or push.
+- [x] Created React/Vite/Tailwind, Spring Boot Java 17 and private FastAPI scaffolds. Added environment examples and startup instructions in the root README.
+- [x] Added guest navigation, English/Telugu/Hindi selection, assisted home, package upload, freshness placeholder and localized health/error states. Telugu/Hindi copy and accessibility still need device and reviewer checks.
+- [x] Implemented public and private health routes and the mock upload contract. Spring validates and decodes JPEG/PNG/WebP in memory. The local private route checks multipart and signatures and returns explicit mock markers. Freshness and real OCR remain disabled.
+- [x] Enabled runtime machine-readable OpenAPI on Spring and FastAPI. Frontend npm lockfile, Windows Python constraints and Maven BOM/direct pins record resolved versions.
+
+### Phase 1C versions and verification
+
+| Area | Result |
+|---|---|
+| Frontend | Initial npm audit found advisories. With download approval, updated Vite to 8.4.2, React Router to 7.18.7, PostCSS to 8.5.34 and i18next to 26.7.2 within their existing major lines. npm audit reported zero vulnerabilities. Build and two Node tests passed. Node reported a module.register deprecation warning from the toolchain. |
+| Backend | Spring Boot 4.2.0, springdoc 3.2.1 and TwelveMonkeys imageio-webp 3.13.0. The lightweight WebP reader supplies full WebP decoding for the approved contract. Verified official Maven 3.9.16 ZIP against the published SHA-512, pinned its SHA-256, and verified the wrapper with Java 17. Patched PowerShell UTF-8 BOMs in Java sources and switched to explicit RestClient initialization. Wrapper clean install and test had six passing tests. |
+| Python | FastAPI 0.135.1, Uvicorn 0.41.0 and Pydantic 2.12.5. OSV flagged the initially planned python-multipart and pytest pins. Updated to python-multipart 0.0.34 and pytest 9.2.0 after approval. pip check passed and four tests passed. Starlette reported a test-client httpx deprecation warning. |
+| Backend advisory metadata | OSV returned no advisories for the 36 package coordinates discovered from Maven metadata in the packaged runtime. This check covers those coordinates, with no claim about unrecognized packages. |
+| Local integration | Initial smoke runs identified an incorrect wrapper launch path and a reactive class reference in the multipart client. Used the absolute wrapper path and a synchronous multipart map with HTTP/1.1. Final smoke passed in headless Chrome. Verified React rendering and Telugu guest entry, both service liveness endpoints, readiness via Vite, both OpenAPI documents, a PNG upload through all three layers, a WebP upload through the gateway, 415 for invalid media, 413 for oversized uploads, and 503 readiness/upload responses with FastAPI stopped. |
+
+**Pending:** Review Phase 1C before Phase 2. Check actual Telugu and Hindi speech, NFC/QR and mobile accessibility as those features are approved. Confirm event rules and dataset/weight permissions. Dedicated MySQL access, real OCR, real freshness and all later features remain deferred.
+
+### Pre-merge and deployment checks
+
+- [x] Commit `276e613` records `backend/mvnw` with Git mode `100755`.
+- [x] Added [Foundation CI](../.github/workflows/foundation-ci.yml) for pull requests targeting `main` and manual runs. The 15-minute job uses GitHub-hosted Ubuntu 24.04, Temurin Java 17 and read-only repository permissions. It checks the executable bit and runs both Maven commands through the wrapper. No project secrets or database are required.
+- [ ] **Linux runtime verification:** After the workflow is pushed to the branch for PR #1, open its **Checks** tab and confirm the **Linux Maven Wrapper** job passes. Check the logs for the executable check, `./mvnw --version`, and `./mvnw -B -ntp clean verify`. No hosted run has been verified yet. Manual runs become available once the workflow file is present on the repository's default branch.
+- [ ] **Required before public deployment:** Bound concurrent upload-body intake and multipart parsing before request bodies are buffered in memory at the Spring gateway. The existing semaphore limits decoding and forwarding after parsing. Verify the limit with concurrent uploads and keep the scaffold loopback-only until the deployment check passes.

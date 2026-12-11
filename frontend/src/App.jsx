@@ -1,0 +1,199 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { languages, queryLocale, savedLocale } from './locales.js'
+import { errorMessage, validFiles } from './upload.js'
+
+function FeatureLinks() {
+  const { t } = useTranslation()
+  return (
+    <div className="feature-grid">
+      <Link className="feature primary-feature" to="/scan/ingredients">
+        <strong>{t('label')}</strong><span>{t('labelHelp')}</span>
+      </Link>
+      <Link className="feature" to="/scan/freshness">
+        <strong>{t('fresh')}</strong><span>{t('freshHelp')}</span>
+      </Link>
+    </div>
+  )
+}
+
+function Home({ assisted, changeLanguage }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <h1>{t(assisted ? 'assistedTitle' : 'title')}</h1>
+      <p className="intro">{t(assisted ? 'assistedIntro' : 'intro')}</p>
+      <FeatureLinks />
+      {assisted && (
+        <div className="assisted-actions">
+          <details><summary>{t('voice')}</summary><p>{t('voiceLater')}</p></details>
+          <button className="secondary" onClick={changeLanguage}>{t('language')}</button>
+          <details><summary>{t('help')}</summary><p>{t('helpText')}</p></details>
+        </div>
+      )}
+    </>
+  )
+}
+
+function FoodScan() {
+  const { t, i18n } = useTranslation()
+  const [files, setFiles] = useState([])
+  const [status, setStatus] = useState({ type: 'idle' })
+  const active = useRef(null)
+  useEffect(() => () => active.current?.abort(), [])
+
+  async function submit(event) {
+    event.preventDefault()
+    if (active.current) return
+    if (!validFiles(files)) {
+      setStatus({ type: 'error', message: 'badFiles' })
+      return
+    }
+    const controller = new AbortController()
+    active.current = controller
+    setStatus({ type: 'loading' })
+    const body = new FormData()
+    files.forEach(file => body.append('images', file))
+    body.append('metadata', new Blob(['{"ocrLanguage":"auto"}'], { type: 'application/json' }))
+    try {
+      const response = await fetch('/api/food/scan', {
+        method: 'POST', body, signal: controller.signal,
+        headers: { 'Accept-Language': i18n.language },
+      })
+      if (!response.ok) {
+        setStatus({ type: 'error', message: errorMessage(response.status) })
+        return
+      }
+      const result = await response.json()
+      if (result.data?.mock !== true) throw new Error('Unexpected result')
+      setStatus({ type: 'mock' })
+    } catch {
+      if (!controller.signal.aborted) setStatus({ type: 'error', message: 'sendError' })
+    } finally {
+      active.current = null
+    }
+  }
+
+  return (
+    <>
+      <h1>{t('label')}</h1>
+      <p className="intro">{t('labelHelp')}</p>
+      <form className="panel" onSubmit={submit} aria-busy={status.type === 'loading'}>
+        <label htmlFor="photos">{t('photo')}</label>
+        <p id="upload-help">{t('uploadHelp')}</p>
+        <input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="upload-help"
+          onChange={event => {
+            setFiles(Array.from(event.target.files))
+            setStatus({ type: 'idle' })
+          }} disabled={status.type === 'loading'} />
+        <button className="primary" type="submit" disabled={status.type === 'loading'}>
+          {t(status.type === 'loading' ? 'uploading' : 'upload')}
+        </button>
+      </form>
+      <div role="status">
+        {status.type === 'loading' && <p>{t('uploading')}</p>}
+        {status.type === 'mock' && (
+          <section className="mock panel">
+            <h2>{t('mockTitle')}</h2><p>{t('mockText')}</p><p>{t('fixture')}</p>
+          </section>
+        )}
+      </div>
+      {status.type === 'error' && <p className="error" role="alert">{t(status.message)}</p>}
+    </>
+  )
+}
+
+function Freshness() {
+  const { t } = useTranslation()
+  return <><h1>{t('fresh')}</h1><p className="panel">{t('freshLater')}</p></>
+}
+
+function ServiceStatus() {
+  const { t, i18n } = useTranslation()
+  const [attempt, setAttempt] = useState(0)
+  const [status, setStatus] = useState('checking')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort('timeout'), 5000)
+    fetch('/api/health/ready', {
+      signal: controller.signal,
+      headers: { 'Accept-Language': i18n.language },
+    }).then(async response => {
+      if (!response.ok || (await response.json()).data?.capabilities?.ocr !== 'ready') {
+        throw new Error('Unavailable')
+      }
+      if (!controller.signal.aborted) setStatus('ready')
+    }).catch(() => {
+      if (!controller.signal.aborted || controller.signal.reason === 'timeout') setStatus('offline')
+    }).finally(() => clearTimeout(timer))
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [attempt, i18n.language])
+
+  return (
+    <footer className="status">
+      <span role="status">{t(status)}</span>
+      {status === 'offline' && (
+        <button className="text-button" onClick={() => {
+          setStatus('checking')
+          setAttempt(previous => previous + 1)
+        }}>{t('tryAgain')}</button>
+      )}
+    </footer>
+  )
+}
+
+export default function App() {
+  const { t, i18n } = useTranslation()
+  const [choose, setChoose] = useState(() => !queryLocale() && !savedLocale())
+  const location = useLocation()
+  const navigate = useNavigate()
+  const assisted = location.pathname === '/assisted'
+
+  useEffect(() => { document.documentElement.lang = i18n.language }, [i18n.language])
+
+  function select(locale) {
+    void i18n.changeLanguage(locale)
+    try { localStorage.setItem('foodwise.locale', locale) } catch { /* Storage may be unavailable. */ }
+    const search = new URLSearchParams(location.search)
+    if (search.has('lang')) {
+      search.delete('lang')
+      navigate({ pathname: location.pathname, search: search.toString() }, { replace: true })
+    }
+    setChoose(false)
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 sm:px-8">
+      <a className="skip" href="#main">{t('skip')}</a>
+      <header className="header">
+        <Link className="brand" to="/" aria-label={t('home')}><span aria-hidden="true">◒</span> FoodWise AI</Link>
+        {!choose && <nav aria-label={t('home')}>
+          <Link to={assisted ? '/' : '/assisted'}>{t(assisted ? 'standard' : 'assisted')}</Link>
+          <button className="text-button" onClick={() => setChoose(true)}>{t('language')}</button>
+        </nav>}
+      </header>
+      <main id="main" tabIndex="-1">
+        {choose ? (
+          <section>
+            <h1>{t('choose')}</h1>
+            <div className="language-options">
+              {Object.entries(languages).map(([code, name]) => (
+                <button key={code} className="secondary" lang={code} onClick={() => select(code)}>{name}</button>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <Routes>
+            <Route path="/assisted" element={<Home assisted changeLanguage={() => setChoose(true)} />} />
+            <Route path="/scan/ingredients" element={<FoodScan />} />
+            <Route path="/scan/freshness" element={<Freshness />} />
+            <Route path="*" element={<Home />} />
+          </Routes>
+        )}
+      </main>
+      {!choose && <ServiceStatus />}
+    </div>
+  )
+}
