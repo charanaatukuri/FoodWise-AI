@@ -12,3 +12,5 @@ target/
 *.h5
 *.pt
 *.pth
+# Local Python test cache
+.pytest_cache/
