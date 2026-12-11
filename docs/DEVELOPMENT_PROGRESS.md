@@ -1,7 +1,7 @@
 ﻿# FoodWise AI — Development progress
 
 **Updated:** 11 December 2026  
-**Stage:** Phase 1 documentation and inspection complete. Remaining setup awaits owner approval.
+**Stage:** Phase 1 planning batch complete. Contract sign-off and implementation approval are pending.
 
 ## Completed
 
@@ -12,6 +12,15 @@
 - [x] Checked installed tools and documented remaining dependencies and compatibility gates.
 - [x] Documented GitHub connection options and proposed folders. The only new directory created was docs/.
 
+## Phase 1 planning batch
+
+- [x] Owner confirmed charanaatukuri/FoodWise-AI as the intended GitHub repository. Retain the existing origin and main tracking configuration.
+- [x] Reviewed AGENTS.md, PROJECT_REQUIREMENTS.md, the approved plan and the prior tracker before drafting.
+- [x] Defined the public and private [API contracts](API_CONTRACTS.md), including labeled mock payloads and no guest persistence.
+- [x] Prepared [mobile wireframes](UI_WIREFRAMES.md) for both scan journeys, assisted mode, localization and recovery states.
+- [x] Checked exact release metadata and CPU wheel availability in the [dependency matrix](DEPENDENCY_MATRIX.md).
+- [x] Defined six independent workstreams and review gates in [team tasks](TEAM_TASKS.md).
+
 ## Workspace snapshot
 
 | Check | Result |
@@ -20,7 +29,7 @@
 | Starting Git state | Clean working tree. Local main tracks origin/main. Both local refs point to e9830f7, the existing initial commit. This is a local observation without fetching from GitHub. |
 | Configured origin | https://github.com/charanaatukuri/FoodWise-AI.git for fetch and push. Remote ownership, access and live state were outside this check. |
 | Tracked project files | AGENTS.md, PROJECT_REQUIREMENTS.md and .gitignore. |
-| Current changes | Two untracked documentation files in docs/. No application scaffolds, manifests, migrations, commits, pushes, downloads or database writes. |
+| Current changes | This batch adds four planning documents and updates this tracker. No application scaffolds, manifests, migrations, commits, pushes, dependency downloads or database writes. |
 | Ignore rules | Existing rules cover .venv, Python caches, node_modules, dist, target, environment files and common trained weight formats. Spot checks confirmed .env.example can be tracked. Select dedicated raw dataset and artifact paths before adding corresponding exclusions. |
 
 ## Environment and compatibility checks
@@ -31,10 +40,10 @@
 | Java | Temurin java and javac 17.0.20.1. | Use Java 17-compatible Spring Boot and matching springdoc. Confirm the chosen Maven distribution runs under this JDK via the wrapper after approval. |
 | Node and npm | Node 26.13.0 and npm.cmd 11.12.1. | Node meets Vite 8's documented minimum. Review engine and peer ranges for the exact React, Vite, Tailwind and PWA versions together. |
 | MySQL | MySQL80 running, client 8.0.46, localhost port 3306 reachable. | Check the server version and credentials through an approved authenticated connection to a dedicated FoodWise schema. Reuse the existing installation. |
-| Git | 2.53.0.windows.2. | Confirm the intended remote and access with the owner before any remote change or push. GitHub's web UI and Git are sufficient. |
+| Git | 2.53.0.windows.2. | The owner confirmed the existing remote. Publishing requires separate approval. |
 | Maven | Global mvn was not found on PATH. The backend wrapper has yet to be scaffolded. | Use the official checked-in wrapper only. Global Maven is unnecessary. |
 
-No hard incompatibility was observed among the installed tools. The exact library combinations remain unverified because the manifests and lockfiles have yet to be created. Main risk areas are Vite plugin peer ranges, Spring Boot/springdoc alignment and Python native wheels, especially the PyTorch/torchvision pair and the NumPy ranges shared by OpenCV and TensorFlow. Select stable versions from publisher metadata first. Then, with download permission, verify dependency resolution, builds and small CPU inference jobs. Benchmark cold startup, RAM and warm latency with both ML stacks before choosing eager or lazy initialization. [Vite requirements](https://vite.dev/blog/announcing-vite8) · [Spring Boot requirements](https://docs.spring.io/spring-boot/system-requirements.html) · [springdoc compatibility](https://springdoc.org/faq.html) · [TensorFlow wheel requirements](https://www.tensorflow.org/install/pip) · [EasyOCR Windows setup](https://github.com/JaidedAI/EasyOCR)
+No hard incompatibility was observed among the installed tools. Exact proposed releases and declared compatibility are in the dependency matrix. Application builds and transitive lock resolution remain pending the approved scaffold. Main risk areas are Vite plugin peer ranges, Spring Boot/springdoc alignment and Python native wheels, especially the PyTorch/torchvision pair and the NumPy ranges shared by OpenCV and TensorFlow. Select stable versions from publisher metadata first. Then, with download permission, verify dependency resolution, builds and small CPU inference jobs. Benchmark cold startup, RAM and warm latency with both ML stacks before choosing eager or lazy initialization. [Vite requirements](https://vite.dev/blog/announcing-vite8) · [Spring Boot requirements](https://docs.spring.io/spring-boot/system-requirements.html) · [springdoc compatibility](https://springdoc.org/faq.html) · [TensorFlow wheel requirements](https://www.tensorflow.org/install/pip) · [EasyOCR Windows setup](https://github.com/JaidedAI/EasyOCR)
 
 ### Dependencies pending approval
 
@@ -51,12 +60,14 @@ No hard incompatibility was observed among the installed tools. The exact librar
 The following items are planned. Continue after the project owner approves the next batch.
 
 - [ ] Confirm hackathon rules covering prebuilt code, outside datasets, pretrained models and downloaded weights. Record allowed sources and applicable attribution.
-- [ ] Confirm the team GitHub destination and access. Review the existing initial commit. Review the documentation diff before requesting approval for the next commit or any push.
+- [x] Confirmed the team GitHub destination and inspected the existing initial commit.
+- [ ] Review the documentation diff and obtain separate approval before any commit or push.
 - [ ] Review the proposed folder tree in the [development plan](DEVELOPMENT_PLAN.md#team-and-repository). Keep docs in the root docs/ folder and create each application directory only when its phase needs it. frontend/ is the UI, backend/ the public Java API, and ai-service/ the private Python analysis service. Keep training, data, SQL, shared tests and hardware guidance in their designated folders.
 - [ ] Agree on the first mobile wireframes for language choice, assisted home, label capture and correction, and the quantity report. Include camera denial and manual entry.
 - [ ] Agree on public Spring and private FastAPI contract examples for health, multipart upload, validation, unavailable services and localized results before parallel implementation.
 - [ ] Establish a dedicated development schema and account plan and a separate test schema plan. Obtain permission before any database setup. Review incremental migrations with the backend owner.
-- [ ] Resolve exact stable package releases against the installed runtimes. Record peer ranges, Python wheel availability and native constraints. Request separate approval before downloads.
+- [x] Selected exact baseline releases and documented declared compatibility and CPU wheel availability.
+- [ ] Recheck advisories, resolve transitives, and verify builds and CPU imports after separate download approval.
 - [ ] When scaffold work is authorized, generate the official wrapper and pin its Maven distribution/checksum. From backend/, verify .\mvnw.cmd --version, .\mvnw.cmd clean install and .\mvnw.cmd test. Document .\mvnw.cmd spring-boot:run. Use ./mvnw on Linux CI.
 - [ ] When scaffold work is authorized, verify npm.cmd ci and the frontend build against a committed lockfile, and verify approved Python requirements using .\.venv\Scripts\python.exe.
 - [ ] Draft README setup steps and placeholder-only environment examples when the real entry points and configuration names exist. Ask a second teammate to reproduce approved setup on Windows.
@@ -64,26 +75,10 @@ The following items are planned. Continue after the project owner approves the n
 - [ ] Before model downloads, review the shortlisted licences, class coverage, specimen grouping and event permissions. Agree on annotation instructions for real Indian food labels and independent test data.
 - [ ] Record checks, errors and deferred items here. Review Phase 1 before starting Phase 2.
 
-## Connecting the existing local repository to GitHub
+## GitHub repository
 
-A remote is a named URL for another copy of the repository. The current origin is already configured. If it is the intended team destination, keep it and confirm access on GitHub. If the team chooses a different new repository, the owner should create an empty GitHub repository without an initial README, licence or ignore file so it can accept the existing history.
+The owner confirmed the existing origin at https://github.com/charanaatukuri/FoodWise-AI.git. Keep this remote and local main tracking origin/main. Use the branches proposed in the team tasks when approved. Wait for separate authorization to commit or push.
 
-From the current project directory, inspect Git first:
-
-```powershell
-git status -sb
-git remote -v
-git log -1 --oneline
-```
-
-Once the team has confirmed the new URL and authorized a local remote change, add it under a different name to keep the current origin available. Replace OWNER and REPOSITORY with the actual values:
-
-```powershell
-git remote add team https://github.com/OWNER/REPOSITORY.git
-git remote -v
-```
-
-If the team explicitly chooses to replace origin, use `git remote set-url origin https://github.com/OWNER/REPOSITORY.git` instead. After separate push approval, the command for the new named remote is `git push -u team main`. For the confirmed origin, use `git push -u origin main`. The -u flag sets the upstream tracking association. Use short-lived feature branches and pull requests once the team is set up. If the new remote has its own commits, inspect its history before publishing. [GitHub remote management](https://docs.github.com/en/get-started/git-basics/managing-remote-repositories)
 
 ## Technical decisions, errors and test results
 
@@ -95,4 +90,10 @@ If the team explicitly chooses to replace origin, use `git remote set-url origin
 | 2026-12-11 | Read-only environment and ignore checks | Node/npm, Java, Git and the MySQL client responded. TCP 3306 responded. Representative ignored paths were excluded and the .env.example placeholder was eligible for tracking. |
 | 2026-12-11 | Build, tests and database login | Application builds and tests await scaffolds and approved dependencies. MySQL login awaits dedicated credentials. Phone and model performance are unmeasured. |
 
-**Next review:** Confirm whether the existing origin is the team destination and authorize the next Phase 1 batch. Begin with contracts, wireframes and exact dependency review. Keep all downloads, implementation, database changes and publishing pending their applicable approvals.
+| 2026-12-11 | Registry review | Direct sandbox requests were blocked. Authorized metadata-only registry checks verified pinned npm/PyPI releases, the Spring Boot BOM, and matching Python 3.12 Windows CPU PyTorch wheel entries. No package artifacts were retrieved. |
+| 2026-12-11 | API and UX decisions | Use one synchronous upload endpoint per scan type, stateless OCR correction, localized payloads, and explicit uncertainty and missing-value fields. Proposed request limits and timeouts require runtime testing. |
+| 2026-12-11 | Planning checks | JSON examples parse, and the four documents and tracker were checked in the working tree. Application tests await approved scaffolds. |
+
+**Remaining gates:** Confirm event rules, review shared contracts and locale copy, obtain approval to scaffold and download dependencies, and check actual phone speech and NFC/QR. Dedicated database access, data/weight permissions, clean builds, resolved dependency locks, model imports and performance tests still need verification at the relevant phase.
+
+**Next milestone:** With approval, scaffold React, Spring Boot with the official Maven Wrapper and FastAPI in the existing .venv. Verify a guest browser → Spring → FastAPI health and labeled upload fixture flow using the exact sequence in the dependency matrix. Review Phase 1 before advancing.
