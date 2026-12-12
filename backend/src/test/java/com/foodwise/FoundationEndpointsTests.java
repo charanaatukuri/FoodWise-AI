@@ -5,14 +5,20 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import javax.imageio.ImageIO;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationContext;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -23,10 +29,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
+@ActiveProfiles("test-no-db")
 @AutoConfigureMockMvc
 class FoundationEndpointsTests {
     @Autowired MockMvc mvc;
     @MockitoBean FastApiClient client;
+
+    @Test
+    void endpointTestsUseOnlyTheDatabaseFreeProfile(@Autowired ApplicationContext context) {
+        assertArrayEquals(new String[]{"test-no-db"}, context.getEnvironment().getActiveProfiles());
+        assertFalse(context.containsBean("migrateFoodwise"));
+        assertTrue(context.getBeansOfType(DataSource.class).isEmpty());
+    }
 
     @Test
     void livenessIsIndependentOfFastApi() throws Exception {

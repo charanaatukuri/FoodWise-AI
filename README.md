@@ -70,6 +70,25 @@ Pop-Location
 
 With all services running, select a language, open Scan packaged food, and upload a JPEG, PNG or WebP test image. The page should display an explicit mock result. The smoke script under tests/ additionally uses a local headless Chrome session with a loopback DevTools port to exercise guest entry, real browser input, upload validation, and the FastAPI-offline path.
 
+## Optional MySQL foundation
+
+The default app and Linux CI run without MySQL, even with the JDBC driver installed. Use the `mysql` profile for the Spring read-only language repository and `mysql-migrate` for a separate, non-web migration run. The profiles accept only loopback URLs targeting `foodwise_dev` or `foodwise_test`. Do not enable both together.
+
+Set the corresponding variables from [backend/.env.example](backend/.env.example) in the launching PowerShell process. Spring does not load this example file. Enter passwords privately via your local secret store or PowerShell 7 masked input such as `$env:FOODWISE_DB_PASSWORD = Read-Host -MaskInput 'FoodWise runtime password'`. Avoid command arguments or committed files containing secrets. Remove the process variables or close that terminal afterward.
+
+After separate approval for provisioning, migrations and test writes, follow [the MySQL setup guide](docs/MYSQL_SETUP.md). From `backend/`, use the wrapper:
+
+```powershell
+# Dedicated migration credentials, authorized schema only
+.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=mysql-migrate'
+
+# Runtime credentials in a separate terminal
+.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=mysql'
+
+# Test-only credentials, after foodwise_test is migrated
+.\mvnw.cmd -B -ntp '-Dtest=MySqlPersistenceIT' '-Dfoodwise.mysql.it=true' test
+```
+
 ## Current limits
 
-The label gateway decodes supported image formats in memory and caps the upload before forwarding. The private fixture checks multipart limits and the image signature and relies on the gateway for full decoding. The mock returns no learned OCR output. The package label review and nutrition features, freshness prediction, voice, NFC/QR/PWA, accounts, weather and MySQL persistence are future work. No dataset, trained weights or heavyweight ML runtime is needed to run this batch.
+The label gateway decodes supported image formats in memory and caps the upload before forwarding. The private fixture checks multipart limits and the image signature and relies on the gateway for full decoding. The mock returns no learned OCR output. MySQL stores only the language catalog in this slice. Guest uploads and reports remain session-only. The package label review and nutrition features, freshness prediction, voice, NFC/QR/PWA, accounts and weather are future work. No dataset, trained weights or heavyweight ML runtime is needed to run this batch.
