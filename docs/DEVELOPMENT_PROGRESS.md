@@ -1,7 +1,8 @@
 # FoodWise AI — Development progress
 
-**Updated:** 11 December 2026  
-**Stage:** Phase 1C scaffold implemented. Review before Phase 2.
+**Updated:** 12 December 2026
+
+**Stage:** Phase 1D. Database verification, guest smoke, and final review fixes passed locally. Hosted CI pending.
 
 ## Completed
 
@@ -122,5 +123,76 @@ The owner confirmed the existing origin at https://github.com/charanaatukuri/Foo
 
 - [x] Commit `276e613` records `backend/mvnw` with Git mode `100755`.
 - [x] Added [Foundation CI](../.github/workflows/foundation-ci.yml) for pull requests targeting `main` and manual runs. The 15-minute job uses GitHub-hosted Ubuntu 24.04, Temurin Java 17 and read-only repository permissions. It checks the executable bit and runs both Maven commands through the wrapper. No project secrets or database are required.
-- [ ] **Linux runtime verification:** After the workflow is pushed to the branch for PR #1, open its **Checks** tab and confirm the **Linux Maven Wrapper** job passes. Check the logs for the executable check, `./mvnw --version`, and `./mvnw -B -ntp clean verify`. No hosted run has been verified yet. Manual runs become available once the workflow file is present on the repository's default branch.
+- [x] **Phase 1C Linux runtime verification:** The project owner confirmed the hosted Linux Maven Wrapper job passed on [PR #1](https://github.com/charanaatukuri/FoodWise-AI/pull/1). The PR was merged into `main` as `fb35b5b`.
 - [ ] **Required before public deployment:** Bound concurrent upload-body intake and multipart parsing before request bodies are buffered in memory at the Spring gateway. The existing semaphore limits decoding and forwarding after parsing. Verify the limit with concurrent uploads and keep the scaffold loopback-only until the deployment check passes.
+
+## Phase 1D — MySQL foundation (12 December 2026)
+
+- [x] Batch 1 added opt-in Spring JDBC and Flyway configuration, an isolated migration profile, two multilingual language migrations, a small JDBC repository, and default and opt-in tests on `feature/database-integration`.
+- [x] Maven Wrapper resolved Boot JDBC and Flyway starters 4.2.0, Spring JDBC 7.1.0, HikariCP 7.1.0, Flyway Core and MySQL 12.11.0, and Connector/J 26.10.0.
+- [x] Offline Maven Wrapper `clean verify` passed on Java 17 with eight tests and no database credentials. Selecting the MySQL integration test without the opt-in flag produced two skips. The sandbox could not launch the wrapper against the existing cache, so both checks ran offline outside the sandbox with approval.
+- [x] Prepared [provisioning SQL and verification steps](MYSQL_SETUP.md) for review. No schema, account, migration, or database write was executed.
+- [x] Flyway V1 and V2 were applied and validated on both dedicated schemas. A repeat run on each schema applied zero migrations.
+- [x] Runtime and test-reader/writer table grants were applied and verified by the owner.
+- [x] JDBC Unicode and persistence checks passed on `foodwise_test`. The owner verified the final database state against the read-only baseline.
+- [x] Owner verified the full guest smoke flow, including default-profile startup, upload rejection, FastAPI outage and recovery, and cleanup.
+- [x] Completed the final Phase 1D security and code review and verified the approved fixes locally.
+- [ ] Verify the credential-free Phase 1D hosted CI run after an approved push.
+- [ ] Have a second teammate reproduce setup. Check Telugu and Hindi speech, NFC/QR entry, and mobile accessibility on physical phones. The upload intake concurrency requirement above still applies before public deployment.
+
+### Batch 2 — Provisioning verified
+
+- [x] Owner approved the reviewed provisioning SQL for the two dedicated schemas, five accounts, and two schema-level migrator grants.
+- [x] Verified that the MySQL process listening on port 3306 is a child of the running `MySQL80` service. The installed server binary reports 8.0.46.
+- [x] Owner confirmed authenticated preflight on the intended local MySQL instance, version 8.0.46 on port 3306. Both existence queries returned zero rows. No CREATE or GRANT statements had been executed at preflight.
+- [x] Owner confirmed that both `foodwise_dev` and `foodwise_test` exist with `utf8mb4` and `utf8mb4_0900_ai_ci`. All five dedicated accounts exist at `127.0.0.1`. Generated passwords were stored privately.
+- [x] Owner confirmed `foodwise_migrator` has `SELECT`, `INSERT`, `CREATE` and `INDEX` on `foodwise_dev` only. The same four privileges apply to `foodwise_test_migrator` on `foodwise_test` only.
+
+### Flyway migrations — Test recovery verified
+
+- [x] Reviewed V1 language table creation and V2 multilingual seeds. The live test run revealed that the original grants omitted the locking-read privilege.
+- [x] Before the first live test migration, an offline Maven Wrapper startup probe activated `mysql-migrate` and stopped at the deliberately invalid URL guard before JDBC. It confirmed the run goal and startup dependencies were cached. Successful process exit was later verified in the live and repeat runs below.
+- [x] Owner confirmed MySQL 8.0.46 authentication as `foodwise_test_migrator@127.0.0.1`, two existing tables (`languages` and `flyway_schema_history`), zero history rows, and schema-only `SELECT`, `INSERT`, `CREATE` and `INDEX` grants. Both runs failed with MySQL 1142 on a locking read of the history table.
+- [x] Inspected cached Flyway 12.11.0 bytecode. Before recording a migration on a database without transactional DDL, Flyway locks the history table using MySQL's `SELECT * FROM … FOR UPDATE`. MySQL 8.0 requires an additional privilege for that read. The proposed narrow grant is table-level `UPDATE` on `foodwise_test.flyway_schema_history` for the test migrator only.
+- [x] Owner verified the empty partial `languages` table matched V1 and had no foreign-key, trigger, or view dependencies. The backup name was unused.
+- [x] Owner applied and verified table-level `UPDATE` on `foodwise_test.flyway_schema_history` for the test migrator only, then preserved the partial table as `foodwise_test.languages_v1_partial_backup`. The backup remains empty.
+- [x] Owner ran the offline Maven Wrapper migration successfully in 7.413 seconds. Flyway applied and validated V1 and V2 and exited normally. History contains exactly versions 1 and 2 with `success = 1`. All three language rows and sort orders were present. Exact Unicode values were later verified through JDBC in the test schema.
+- [x] Owner repeated the offline migration. Flyway validated both versions, reported the schema up to date at V2, applied zero migrations, and exited normally with `BUILD SUCCESS`. History still contains exactly two successful entries.
+- [x] Documented a proposed first-run privilege sequence in [MYSQL_SETUP.md](MYSQL_SETUP.md). It requires separate approval before any `foodwise_dev` grant change or migration.
+
+### Flyway migrations — Development verified
+
+- [x] Owner confirmed the intended MySQL 8.0.46 instance on port 3306, an empty `foodwise_dev` schema with `utf8mb4` and `utf8mb4_0900_ai_ci`, no other sessions using it, and the original schema-scoped migrator grants.
+- [x] Owner applied temporary `UPDATE` on `foodwise_dev.*` for `foodwise_migrator@127.0.0.1`. The first offline Maven Wrapper run applied and validated V1 and V2 and returned `BUILD SUCCESS` in 5.925 seconds.
+- [x] Owner verified two successful Flyway history entries and three ordered language records in `foodwise_dev` through the MySQL client. Exact JDBC Unicode comparison was performed separately against `foodwise_test`.
+- [x] Owner granted `UPDATE` on `foodwise_dev.flyway_schema_history` and revoked the temporary schema-wide `UPDATE`. Final grants preserve `SELECT`, `INSERT`, `CREATE`, and `INDEX` on `foodwise_dev.*`, with `UPDATE` limited to the history table. No `GRANT OPTION` or `foodwise_test` access was granted.
+- [x] Owner repeated the migration with restricted grants. Flyway validated both versions, applied zero migrations, and exited normally with `BUILD SUCCESS`. The schema remains at V2, with two successful history entries and unchanged language records and ordering.
+
+### Runtime and test table grants — Verified
+
+- [x] Owner verified all three loopback accounts initially had only `USAGE ON *.*`, with no unexpected roles or privileges.
+- [x] Owner applied and verified `SELECT` on `foodwise_dev.languages` for `foodwise_app@127.0.0.1` and `SELECT` on `foodwise_test.languages` for `foodwise_test_reader@127.0.0.1`.
+- [x] Owner applied and verified `SELECT`, `INSERT`, and `DELETE` on `foodwise_test.languages` for `foodwise_test_writer@127.0.0.1`. Each account has only its approved table grant and `USAGE ON *.*`.
+
+### JDBC verification — Test schema passed
+
+- [x] Owner rotated all three test account passwords after a reported exposure, discarded secondary passwords, and verified fresh local logins and unchanged grants.
+- [x] Read-only baseline confirmed the three original language records, exact UTF-8 bytes and sort orders, two successful Flyway entries with recorded checksums, and an empty preserved backup.
+- [x] The reader-only integration method passed, verifying exact English, Telugu, and Hindi values, ordering, Telugu lookup, and unknown-code handling.
+- [x] The first writer run failed at connection with MySQL authentication error 1045, before fixture insertion. After private writer password regeneration and secondary-password discard, the owner verified fresh CLI authentication and unchanged grants. The isolated writer retry passed, confirming committed visibility across separate connections and exact-key fixture cleanup.
+- [x] Each successful Maven invocation ran one test with zero failures, errors or skips and returned `BUILD SUCCESS`. The final read-only comparison confirmed three original rows with unchanged UTF-8 bytes and sort orders, zero unexpected rows, both successful Flyway entries with unchanged checksums, and zero rows in the preserved backup.
+
+### Full guest smoke test — Passed
+
+- [x] Owner verified that React, Spring Boot, and FastAPI listened on loopback ports 5173, 8080, and 8000. All five health checks returned HTTP 200. Spring ran with the default profile, initialized no MySQL connection pool, and executed no Flyway migrations.
+- [x] English, Telugu, and Hindi selection, assisted navigation, and the freshness placeholder passed. Synthetic PNG and WebP uploads returned HTTP 200 through React, Spring, and FastAPI. Both responses contained mock: true and MOCK_OCR, and the browser displayed an explicit mock result.
+- [x] Unsupported media returned HTTP 415 with UNSUPPORTED_IMAGE_TYPE. An oversized upload returned HTTP 413 with IMAGE_TOO_LARGE. Both errors had structured JSON and request IDs.
+- [x] With only FastAPI stopped, React and Spring stayed running. Spring liveness returned HTTP 200, readiness returned HTTP 503 with OCR unavailable, and the browser upload returned HTTP 503. Restarting FastAPI restored HTTP 200 for its liveness check, Vite-proxied readiness, and the browser PNG upload.
+- [x] Owner stopped the three application services and verified their ports were no longer listening. MySQL80 stayed running. Temporary rejection files and synthetic fixtures were removed. The owner found no sensitive information in the service logs.
+
+### Final review follow-up
+
+- [x] Both ordinary Spring test contexts now select `test-no-db` explicitly. Their assertions check the effective profile and absence of the migration runner and datasource. Application profile configuration and the opt-in MySQL integration class are unchanged.
+- [x] Root ignore rules now cover `.smoke-output/` and local `*.log` files. `git check-ignore` confirmed the output paths are ignored and that sample fixture paths outside that directory and `.env.example` remain eligible for tracking.
+- [x] Offline Maven Wrapper `clean verify` passed without credentials (9 tests, 0 failures, 0 errors, 0 skipped). Separate runs inheriting `mysql-migrate` and `mysql` each passed seven tests with no failures, errors, or skips. Both contexts reported only `test-no-db`. The URLs were invalid sentinels, so even accidental profile activation could not reach MySQL. No real credentials were used and temporary variables were confined to the verification process.
+- [x] Selecting `MySqlPersistenceIT` without the opt-in flag skipped both tests. No JDBC integration tests executed.
