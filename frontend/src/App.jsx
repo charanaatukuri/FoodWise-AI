@@ -22,13 +22,13 @@ function Home({ assisted, changeLanguage }) {
   const { t } = useTranslation()
   return (
     <>
-      <h1>{t(assisted ? 'assistedTitle' : 'title')}</h1>
+      <h1 tabIndex={-1}>{t(assisted ? 'assistedTitle' : 'title')}</h1>
       <p className="intro">{t(assisted ? 'assistedIntro' : 'intro')}</p>
       <FeatureLinks />
       {assisted && (
         <div className="assisted-actions">
           <details><summary>{t('voice')}</summary><p>{t('voiceLater')}</p></details>
-          <button className="secondary" onClick={changeLanguage}>{t('language')}</button>
+          <button id="assisted-language" className="secondary" onClick={changeLanguage}>{t('language')}</button>
           <details><summary>{t('help')}</summary><p>{t('helpText')}</p></details>
         </div>
       )}
@@ -41,7 +41,19 @@ function FoodScan() {
   const [files, setFiles] = useState([])
   const [status, setStatus] = useState({ type: 'idle' })
   const active = useRef(null)
+  const photos = useRef(null)
+  const submitButton = useRef(null)
+  const resultHeading = useRef(null)
+  const invalidFiles = status.message === 'badFiles'
   useEffect(() => () => active.current?.abort(), [])
+
+  useEffect(() => {
+    if (status.type === 'mock') resultHeading.current.focus()
+    if (status.type === 'error') {
+      if (status.message === 'badFiles') photos.current.focus()
+      else if (document.activeElement === document.body) submitButton.current.focus()
+    }
+  }, [status])
 
   async function submit(event) {
     event.preventDefault()
@@ -77,36 +89,39 @@ function FoodScan() {
 
   return (
     <>
-      <h1>{t('label')}</h1>
+      <h1 tabIndex={-1}>{t('label')}</h1>
       <p className="intro">{t('labelHelp')}</p>
       <form className="panel" onSubmit={submit} aria-busy={status.type === 'loading'}>
         <label htmlFor="photos">{t('photo')}</label>
         <p id="upload-help">{t('uploadHelp')}</p>
-        <input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="upload-help"
+        <input ref={photos} id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple
+          aria-invalid={invalidFiles || undefined} aria-describedby={invalidFiles ? 'upload-error' : 'upload-help'}
           onChange={event => {
             setFiles(Array.from(event.target.files))
             setStatus({ type: 'idle' })
           }} disabled={status.type === 'loading'} />
-        <button className="primary" type="submit" disabled={status.type === 'loading'}>
+        <button ref={submitButton} className="primary" type="submit" disabled={status.type === 'loading'}>
           {t(status.type === 'loading' ? 'uploading' : 'upload')}
         </button>
       </form>
       <div role="status">
         {status.type === 'loading' && <p>{t('uploading')}</p>}
-        {status.type === 'mock' && (
-          <section className="mock panel">
-            <h2>{t('mockTitle')}</h2><p>{t('mockText')}</p><p>{t('fixture')}</p>
-          </section>
-        )}
       </div>
-      {status.type === 'error' && <p className="error" role="alert">{t(status.message)}</p>}
+      {status.type === 'mock' && (
+        <section className="mock panel">
+          <h2 ref={resultHeading} tabIndex={-1}>{t('mockTitle')}</h2><p>{t('mockText')}</p><p>{t('fixture')}</p>
+        </section>
+      )}
+      {status.type === 'error' && (
+        <p id="upload-error" className="error" role={invalidFiles ? undefined : 'alert'}>{t(status.message)}</p>
+      )}
     </>
   )
 }
 
 function Freshness() {
   const { t } = useTranslation()
-  return <><h1>{t('fresh')}</h1><p className="panel">{t('freshLater')}</p></>
+  return <><h1 tabIndex={-1}>{t('fresh')}</h1><p className="panel">{t('freshLater')}</p></>
 }
 
 function ServiceStatus() {
@@ -150,8 +165,28 @@ export default function App() {
   const location = useLocation()
   const navigate = useNavigate()
   const assisted = location.pathname === '/assisted'
+  const main = useRef(null)
+  const previousScreen = useRef({ pathname: location.pathname, choose })
+  const languageTrigger = useRef(null)
 
   useEffect(() => { document.documentElement.lang = i18n.language }, [i18n.language])
+
+  useEffect(() => {
+    const previous = previousScreen.current
+    previousScreen.current = { pathname: location.pathname, choose }
+    if (previous.pathname === location.pathname && previous.choose === choose) return
+
+    const trigger = !choose && previous.choose && previous.pathname === location.pathname && languageTrigger.current
+    const opener = trigger ? document.getElementById(trigger) : null
+    const target = opener ?? main.current.querySelector('h1')
+    if (!choose) languageTrigger.current = null
+    target?.focus()
+  }, [choose, location.pathname])
+
+  function openLanguages(event) {
+    languageTrigger.current = event.currentTarget.id
+    setChoose(true)
+  }
 
   function select(locale) {
     void i18n.changeLanguage(locale)
@@ -171,13 +206,13 @@ export default function App() {
         <Link className="brand" to="/" aria-label={t('home')}><span aria-hidden="true">◒</span> FoodWise AI</Link>
         {!choose && <nav aria-label={t('home')}>
           <Link to={assisted ? '/' : '/assisted'}>{t(assisted ? 'standard' : 'assisted')}</Link>
-          <button className="text-button" onClick={() => setChoose(true)}>{t('language')}</button>
+          <button id="header-language" className="text-button" onClick={openLanguages}>{t('language')}</button>
         </nav>}
       </header>
-      <main id="main" tabIndex="-1">
+      <main ref={main} id="main" tabIndex={-1}>
         {choose ? (
           <section>
-            <h1>{t('choose')}</h1>
+            <h1 tabIndex={-1}>{t('choose')}</h1>
             <div className="language-options">
               {Object.entries(languages).map(([code, name]) => (
                 <button key={code} className="secondary" lang={code} onClick={() => select(code)}>{name}</button>
@@ -186,7 +221,7 @@ export default function App() {
           </section>
         ) : (
           <Routes>
-            <Route path="/assisted" element={<Home assisted changeLanguage={() => setChoose(true)} />} />
+            <Route path="/assisted" element={<Home assisted changeLanguage={openLanguages} />} />
             <Route path="/scan/ingredients" element={<FoodScan />} />
             <Route path="/scan/freshness" element={<Freshness />} />
             <Route path="*" element={<Home />} />

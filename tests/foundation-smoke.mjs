@@ -88,24 +88,112 @@ if (process.argv.includes('--without-ai')) {
     return result.result.value
   }
 
+  async function selectFixture() {
+    const { root: documentNode } = await send('DOM.getDocument')
+    const { nodeId } = await send('DOM.querySelector', { nodeId: documentNode.nodeId, selector: '#photos' })
+    await send('DOM.setFileInputFiles', { nodeId, files: [validImagePath] })
+  }
+
   try {
     await send('Page.navigate', { url: root + '/scan/ingredients' })
     await until(() => browser('document.body.innerText.includes("Choose your language")'), 'language screen')
+    for (const [key, windowsVirtualKeyCode] of [['Tab', 9], ['Enter', 13]]) {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode })
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode })
+    }
+    assert.equal(await browser('document.activeElement.id'), 'main')
     await browser('Array.from(document.querySelectorAll("button")).find(button => button.textContent === "తెలుగు").click()')
     await until(() => browser('document.documentElement.lang === "te" && !!document.querySelector("#photos")'),
       'Telugu upload screen')
+    assert.equal(await browser('location.pathname'), '/scan/ingredients')
+    await until(() => browser('document.activeElement === document.querySelector("main h1")'), 'destination heading focus')
+    await browser('document.querySelector("form").requestSubmit()')
+    await until(() => browser('document.activeElement.id === "photos" && document.activeElement.getAttribute("aria-invalid") === "true"'),
+      'invalid selection focus')
     const png = await browser('document.createElement("canvas").toDataURL("image/png").split(",")[1]')
     await writeFile(validImagePath, Buffer.from(png, 'base64'))
     const webp = await browser('document.createElement("canvas").toDataURL("image/webp").split(",")[1]')
     const webpResponse = await upload(new Blob([Buffer.from(webp, 'base64')], { type: 'image/webp' }), 'label.webp')
     assert.equal(webpResponse.status, 200)
-    const { root: documentNode } = await send('DOM.getDocument')
-    const { nodeId } = await send('DOM.querySelector', { nodeId: documentNode.nodeId, selector: '#photos' })
-    await send('DOM.setFileInputFiles', { nodeId, files: [validImagePath] })
-    await browser('document.querySelector("form").requestSubmit()')
+    await selectFixture()
+    await browser(`(() => {
+      const originalFetch = window.fetch
+      window.scanRequests = 0
+      window.fetch = (url, options) => {
+        if (url !== "/api/food/scan") return originalFetch(url, options)
+        window.scanRequests++
+        return window.scanRequests === 1 ? Promise.resolve(new Response(null, { status: 503 })) : originalFetch(url, options)
+      }
+      document.querySelector("form button").focus()
+      document.querySelector("form").requestSubmit()
+    })()`)
+    await until(() => browser('!!document.querySelector("[role=alert]") && document.activeElement === document.querySelector("form button")'),
+      'service error and retry focus')
+    await browser('document.querySelector("form").requestSubmit(); document.querySelector("form").requestSubmit()')
     await until(() => browser('document.querySelector(".mock")?.innerText.includes("నమూనా ఫలితం")'),
       'clearly labeled Telugu mock result')
+    await until(() => browser('document.activeElement === document.querySelector(".mock h2")'), 'result heading focus')
+    assert.equal(await browser('window.scanRequests'), 2)
+    assert.equal(await browser('document.querySelector(".mock").closest("[role=status]") === null'), true)
+
+    await browser(`(() => {
+      const originalFetch = window.fetch
+      window.fetch = (url, options) => {
+        if (url !== "/api/food/scan") return originalFetch(url, options)
+        window.fetch = originalFetch
+        return new Promise((resolve, reject) => {
+          options.signal.addEventListener("abort", () => {
+            window.uploadAborted = true
+            reject(options.signal.reason)
+          }, { once: true })
+        })
+      }
+      document.querySelector("form").requestSubmit()
+    })()`)
+    await until(() => browser('document.querySelector("form").getAttribute("aria-busy") === "true"'), 'active upload')
+    await browser('document.querySelector(\'nav a[href="/assisted"]\').click()')
+    await until(() => browser('window.uploadAborted && location.pathname === "/assisted" && document.activeElement === document.querySelector("main h1")'),
+      'aborted upload and assisted heading focus')
+    await browser('document.querySelector("#assisted-language").click()')
+    await until(() => browser('document.activeElement === document.querySelector("main h1") && !!document.querySelector("button[lang=hi]")'),
+      'language chooser focus')
+    await browser('document.querySelector("button[lang=hi]").click()')
+    await until(() => browser('document.documentElement.lang === "hi" && location.pathname === "/assisted" && document.activeElement.id === "assisted-language"'),
+      'language switch returns focus to its opener')
+    await browser('document.querySelector(\'main a[href="/scan/ingredients"]\').click()')
+    await until(() => browser('!!document.querySelector("#photos") && document.activeElement === document.querySelector("main h1")'),
+      'scanner heading focus after assisted navigation')
+    assert.equal(await browser('!!document.querySelector(".mock, [role=alert]")'), false)
+    for (const [locale, expected] of [
+      ['hi', 'सेवा अभी व्यस्त है। थोड़ी देर में फिर कोशिश करें।'],
+      ['en', 'The service is temporarily busy. Try again shortly.'],
+      ['te', 'సేవ ప్రస్తుతం బిజీగా ఉంది. కొద్దిసేపటికి మళ్లీ ప్రయత్నించండి.'],
+    ]) {
+      if (await browser('document.documentElement.lang') !== locale) {
+        await browser('document.querySelector("#header-language").click()')
+        const selector = JSON.stringify('button[lang="' + locale + '"]')
+        await until(() => browser('!!document.querySelector(' + selector + ')'), 'language options')
+        await browser('document.querySelector(' + selector + ').click()')
+        await until(() => browser('!!document.querySelector("#photos")'), 'scanner after language switch')
+      }
+      await selectFixture()
+      await browser(`(() => {
+        const originalFetch = window.fetch
+        window.fetch = (url, options) => {
+          if (url !== "/api/food/scan") return originalFetch(url, options)
+          window.fetch = originalFetch
+          return Promise.resolve(new Response(null, { status: 429 }))
+        }
+        document.querySelector("form button").click()
+      })()`)
+      await until(() => browser('document.querySelector("[role=alert]")?.textContent === ' + JSON.stringify(expected)),
+        'localized busy alert: ' + locale)
+    }
+    await browser('document.querySelector("form button").click()')
+    await until(() => browser('document.activeElement === document.querySelector(".mock h2")'), 'manual retry after 429')
     console.log('PASS: Chrome guest entry, Telugu UI, upload through React/Spring/FastAPI and WebP support')
+    console.log('PASS: skip link, destination and result focus, validation, retry, duplicate prevention, upload cancellation and language switch')
+    console.log('PASS: localized English, Telugu and Hindi 429 alerts and successful manual retry')
   } finally {
     socket.close()
   }
@@ -114,5 +202,13 @@ if (process.argv.includes('--without-ai')) {
     415, 'UNSUPPORTED_IMAGE_TYPE')
   await checkError(await upload(new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: 'image/png' }), 'large.png'),
     413, 'IMAGE_TOO_LARGE')
-  console.log('PASS: invalid media and oversized upload rejected')
+  const aggregate = new FormData()
+  const part = new Blob([new Uint8Array(4 * 1024 * 1024 + 1)], { type: 'image/png' })
+  for (let index = 0; index < 4; index++) aggregate.append('images', part, 'label.png')
+  aggregate.append('metadata', new Blob(['{"ocrLanguage":"auto"}'], { type: 'application/json' }))
+  const encoded = new Request(root + '/api/food/scan', { method: 'POST', body: aggregate })
+  await checkError(await fetch(encoded.url, {
+    method: 'POST', headers: encoded.headers, body: encoded.body, duplex: 'half',
+  }), 413, 'IMAGE_TOO_LARGE')
+  console.log('PASS: invalid media and individual and aggregate upload limits')
 }

@@ -4,7 +4,6 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.Semaphore;
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 import org.springframework.http.MediaType;
@@ -13,8 +12,6 @@ import org.springframework.web.multipart.MultipartFile;
 final class LabelImages {
     private static final int MAX_BYTES = 5 * 1024 * 1024;
     private static final long MAX_PIXELS = 20_000_000L;
-    // Cap work at the gateway before decoding or sending image bytes upstream.
-    static final Semaphore SLOTS = new Semaphore(2);
 
     record Image(byte[] bytes, MediaType contentType, String filename) {}
 

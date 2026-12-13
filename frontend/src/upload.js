@@ -9,6 +9,7 @@ export function validFiles(files) {
 export function errorMessage(status) {
   if (status === 413) return 'tooLarge'
   if (status === 415 || status === 422) return 'invalidImage'
+  if (status === 429) return 'busy'
   if (status === 503 || status === 502) return 'unavailable'
   if (status === 504) return 'timeout'
   return 'sendError'
