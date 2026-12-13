@@ -15,4 +15,5 @@ test('maps upstream failures to localized message keys', () => {
   assert.equal(errorMessage(503), 'unavailable')
   assert.equal(errorMessage(504), 'timeout')
   assert.equal(errorMessage(415), 'invalidImage')
+  assert.equal(errorMessage(429), 'busy')
 })

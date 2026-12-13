@@ -73,3 +73,58 @@ Grant verification and the initial live JDBC verification are complete. Obtain s
 The owner ran the reader and writer methods separately against `foodwise_test`. The reader verified exact English, Telugu, and Hindi strings, ordering, Telugu lookup, and unknown-code handling. The first writer attempt failed authentication before any insert. After private password regeneration, secondary-password discard, and verification of a fresh CLI login with unchanged grants, the writer retry passed. It inserted one committed fixture, read it from a separate connection, and deleted it by its generated key. Each successful method run reported one test, zero failures, errors or skips, and `BUILD SUCCESS`.
 
 The final read-only comparison matched the baseline. All three original records retained their UTF-8 bytes and sort orders, no fixture remained, both Flyway entries stayed successful with identical checksums, and the preserved backup contained zero rows.
+
+## Development runtime lookup
+
+Run this read-only check only after live verification is approved. Use the existing MySQL instance and the dedicated `foodwise_app@127.0.0.1` account. The test checks the real Spring Boot `mysql` profile in a non-web context and closes the connection pool when finished.
+
+In a private PowerShell terminal, check the service and connect using the MySQL client's password prompt.
+
+```powershell
+Get-Service -Name MySQL80 | Select-Object Name, Status
+Test-NetConnection -ComputerName 127.0.0.1 -Port 3306 -InformationLevel Quiet
+mysql.exe --protocol=TCP --host=127.0.0.1 --port=3306 --user=foodwise_app --password --database=foodwise_dev
+```
+
+Expect `Running` and `True`. In the MySQL client, run:
+
+```sql
+SELECT VERSION(), DATABASE(), CURRENT_USER();
+SHOW GRANTS;
+SELECT code, native_name, HEX(native_name) AS utf8_hex, sort_order
+FROM languages
+ORDER BY sort_order;
+EXIT;
+```
+
+Expect `foodwise_dev` and `foodwise_app@127.0.0.1`, with only `USAGE ON *.*` and `SELECT` on `foodwise_dev.languages`. Expect `en | English | 1`, `te | తెలుగు | 2`, and `hi | हिन्दी | 3`. Stop if the instance, account, grants, or catalog rows differ.
+
+From the repository root, use a fresh private terminal for the test. The password prompt is masked. The password is passed to the Maven test process through its temporary environment and removed from the shell afterward.
+
+```powershell
+Set-Location backend
+if (Get-ChildItem Env: | Where-Object Name -match '^(SPRING[_.]|FOODWISE[_.]|JAVA_TOOL_OPTIONS$|JDK_JAVA_OPTIONS$|MAVEN_OPTS$|MAVEN_ARGS$)') {
+    throw 'Use a fresh terminal without inherited application or JVM overrides.'
+}
+
+$password = Read-Host 'Password for foodwise_app' -AsSecureString
+try {
+    $env:FOODWISE_DB_URL = 'jdbc:mysql://127.0.0.1:3306/foodwise_dev'
+    $env:FOODWISE_DB_USERNAME = 'foodwise_app'
+    $env:FOODWISE_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $password).Password
+    .\mvnw.cmd -o -B -ntp '-Dtest=MySqlRuntimeIT' '-Dfoodwise.mysql.runtime.it=true' test
+    if ($LASTEXITCODE -ne 0) { throw 'Runtime verification failed. Stop and review the result.' }
+} finally {
+    Remove-Item Env:FOODWISE_DB_URL, Env:FOODWISE_DB_USERNAME, Env:FOODWISE_DB_PASSWORD -ErrorAction SilentlyContinue
+    $password.Dispose()
+    Remove-Variable password
+}
+```
+
+Expect `BUILD SUCCESS` with 1 test, 0 failures, 0 errors and 0 skipped. The test verifies the authenticated JDBC identity, the ordered catalog, each individual lookup, the unknown-code result, and the absence of the migration runner and Flyway. An explicitly selected test without the opt-in flag reports a skip. Ordinary builds and hosted Foundation CI do not select the test.
+
+### Verified development runtime results
+
+The project owner confirmed MySQL service connectivity and successful authentication as `foodwise_app@127.0.0.1` on `foodwise_dev`. The initial login returned MySQL Error 1045. A subsequent attempt succeeded without password rotation or permission changes. The owner verified the approved read-only grants and all three ordered language records with exact Unicode values.
+
+The owner confirmed that `MySqlRuntimeIT` returned `BUILD SUCCESS` with 1 test, 0 failures, 0 errors and 0 skipped. The final database baseline was unchanged and the temporary database environment variables were removed.

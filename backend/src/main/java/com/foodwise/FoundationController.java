@@ -39,7 +39,7 @@ class FoundationController {
     }
 
     @Operation(summary = "Validate label images and return a clearly labeled OCR fixture")
-    @PostMapping(path = "/api/food/scan", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(path = UploadAdmissionFilter.SCAN_PATH, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ApiContract.Envelope<ApiContract.ScanResult> scan(
             @RequestPart("images") List<MultipartFile> images,
             @Valid @RequestPart("metadata") ApiContract.ScanMetadata metadata,
@@ -49,15 +49,8 @@ class FoundationController {
                 !List.of("images", "metadata").contains(key))) {
             throw new ApiFailure(400, "MALFORMED_REQUEST", "errors.invalidInput", false);
         }
-        if (!LabelImages.SLOTS.tryAcquire()) {
-            throw new ApiFailure(429, "TOO_MANY_REQUESTS", "errors.tryAgain", true);
-        }
-        try {
-            var result = client.scan(RequestContext.from(request), LabelImages.validate(images), metadata);
-            return envelope(request, result, List.of(new ApiContract.Warning("MOCK_OCR", "ocr.mockResult")));
-        } finally {
-            LabelImages.SLOTS.release();
-        }
+        var result = client.scan(RequestContext.from(request), LabelImages.validate(images), metadata);
+        return envelope(request, result, List.of(new ApiContract.Warning("MOCK_OCR", "ocr.mockResult")));
     }
 
     private <T> ApiContract.Envelope<T> envelope(HttpServletRequest request, T data,

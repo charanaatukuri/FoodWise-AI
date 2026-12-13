@@ -1,6 +1,6 @@
 ﻿# FoodWise AI
 
-FoodWise AI is a guest-first food analysis project by VISIONARY6. Phase 1C connects the React interface to Spring Boot and a private FastAPI fixture service. Upload only synthetic or non-sensitive test images. The result is a fixed demo response, visibly labeled in the API and UI.
+FoodWise AI is a guest-first food analysis project by VISIONARY6. The Phase 2 candidate connects React, Spring Boot, and a private FastAPI fixture service for loopback development. Upload only synthetic or non-sensitive test images. The result is a fixed demo response, visibly labeled in the API and UI.
 
 | Directory | Role |
 |---|---|
@@ -70,6 +70,8 @@ Pop-Location
 
 With all services running, select a language, open Scan packaged food, and upload a JPEG, PNG or WebP test image. The page should display an explicit mock result. The smoke script under tests/ additionally uses a local headless Chrome session with a loopback DevTools port to exercise guest entry, real browser input, upload validation, and the FastAPI-offline path.
 
+For the browser smoke run, launch Chrome with a fresh, dedicated temporary user-data directory. The script expects the language chooser on first entry. Use a disposable path for the generated PNG and remove the temporary profile and image after stopping that Chrome session.
+
 ## Optional MySQL foundation
 
 The default app and Linux CI run without MySQL, even with the JDBC driver installed. Use the `mysql` profile for the Spring read-only language repository and `mysql-migrate` for a separate, non-web migration run. The profiles accept only loopback URLs targeting `foodwise_dev` or `foodwise_test`. Do not enable both together.
@@ -90,5 +92,13 @@ After separate approval for provisioning, migrations and test writes, follow [th
 ```
 
 ## Current limits
+
+Phase 2 includes the multilingual guest flow, assisted navigation, keyboard focus handling, and a separately verified read-only MySQL runtime profile. The default guest flow is database-free. Independent teammate reproduction, full manual accessibility acceptance, and physical-phone testing remain open. Public deployment is blocked pending the controls below. See the [development progress](docs/DEVELOPMENT_PROGRESS.md) for verification results.
+
+Spring admits at most two concurrent scanner uploads per process, before multipart parsing. A request arriving while both slots are occupied receives HTTP 429 with a request ID and localized retry guidance. Uploads are limited to three images, 5 MiB per image, 16 MiB per multipart request, and 20 million pixels per image.
+
+Public deployment requires additional ingress controls. Enforce upload size, body and header deadlines, connection and request rates, and service-wide concurrency at the reverse proxy. Verify multipart part and header limits and rejected-body draining with the deployed connector. Measure memory usage with two maximum-size accepted uploads, restrict public API documentation and management routes, and keep FastAPI private. Review npm, Python, and Maven advisories and select compatible patched versions before exposure.
+
+The current embedded Tomcat defaults allow 50 multipart parts, 512 bytes of headers per part, and 2 MiB of rejected-body draining. An oversized fixed-length request that keeps writing after rejection can see a connection reset. Verify a client-readable HTTP 413 at the deployment ingress.
 
 The label gateway decodes supported image formats in memory and caps the upload before forwarding. The private fixture checks multipart limits and the image signature and relies on the gateway for full decoding. The mock returns no learned OCR output. MySQL stores only the language catalog in this slice. Guest uploads and reports remain session-only. The package label review and nutrition features, freshness prediction, voice, NFC/QR/PWA, accounts and weather are future work. No dataset, trained weights or heavyweight ML runtime is needed to run this batch.

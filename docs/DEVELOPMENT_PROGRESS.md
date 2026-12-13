@@ -2,7 +2,7 @@
 
 **Updated:** 12 December 2026
 
-**Stage:** Phase 1D. Database verification, guest smoke, and final review fixes passed locally. Hosted CI pending.
+**Stage:** Phase 2F local candidate verified on `feature/phase-2-acceptance`. Git release awaits approval. Public deployment remains blocked.
 
 ## Completed
 
@@ -137,7 +137,7 @@ The owner confirmed the existing origin at https://github.com/charanaatukuri/Foo
 - [x] JDBC Unicode and persistence checks passed on `foodwise_test`. The owner verified the final database state against the read-only baseline.
 - [x] Owner verified the full guest smoke flow, including default-profile startup, upload rejection, FastAPI outage and recovery, and cleanup.
 - [x] Completed the final Phase 1D security and code review and verified the approved fixes locally.
-- [ ] Verify the credential-free Phase 1D hosted CI run after an approved push.
+- [x] Credential-free Phase 1D hosted Foundation CI passed on PR #2. See the closure record below.
 - [ ] Have a second teammate reproduce setup. Check Telugu and Hindi speech, NFC/QR entry, and mobile accessibility on physical phones. The upload intake concurrency requirement above still applies before public deployment.
 
 ### Batch 2 — Provisioning verified
@@ -196,3 +196,55 @@ The owner confirmed the existing origin at https://github.com/charanaatukuri/Foo
 - [x] Root ignore rules now cover `.smoke-output/` and local `*.log` files. `git check-ignore` confirmed the output paths are ignored and that sample fixture paths outside that directory and `.env.example` remain eligible for tracking.
 - [x] Offline Maven Wrapper `clean verify` passed without credentials (9 tests, 0 failures, 0 errors, 0 skipped). Separate runs inheriting `mysql-migrate` and `mysql` each passed seven tests with no failures, errors, or skips. Both contexts reported only `test-no-db`. The URLs were invalid sentinels, so even accidental profile activation could not reach MySQL. No real credentials were used and temporary variables were confined to the verification process.
 - [x] Selecting `MySqlPersistenceIT` without the opt-in flag skipped both tests. No JDBC integration tests executed.
+
+### Phase 1D closure
+
+- [x] [PR #2](https://github.com/charanaatukuri/FoodWise-AI/pull/2) merged successfully into `main`. Feature commit `4a6372832f5008d66f1daef8397c03664c95ae51` and merge commit `fd4624c4e4e98a22f4c1db2487636322b3dac561` are in `main` history.
+- [x] Hosted Foundation CI passed in 39 seconds. The Linux Maven Wrapper job passed in 34 seconds.
+- [x] Post-merge credential-free offline Maven Wrapper `clean verify` passed with 9 tests, 0 failures, 0 errors and 0 skipped.
+- [x] The completed `feature/database-integration` branch was deleted locally and remotely. `feature/project-foundation` was preserved. Before Phase 2A branched, local `main` was clean and synchronized with live remote `main` at the approved merge commit.
+- [x] Phase 1D is formally complete. Teammate setup reproduction and physical-phone accessibility checks remain open. Upload concurrency protection before multipart buffering remains mandatory before public deployment.
+
+## Phase 2 — Acceptance review
+
+- [x] Phase 2A acceptance preparation and the Phase 2A–2F plan were approved by the project owner.
+- [x] Phase 2B.1 teammate setup guide preparation is complete. The guide uses the approved merged `main` commit and the database-free Windows guest workflow.
+- [x] The project owner confirmed GitHub repository access has been granted to all team members.
+- [ ] Independent teammate access verification, fresh Windows workstation reproduction, and independent acceptance testing remain pending. The owner approved deferring Phase 2B.2–2B.8 because teammates are unavailable. Development may continue on the owner's existing workstation. Complete the deferred checks when teammates become available.
+- [x] Phase 2C desktop batch verified database-free loopback startup, all five health endpoints, guest entry, multilingual navigation, assisted controls, the freshness placeholder, synthetic PNG/WebP mock results, upload rejections and FastAPI outage recovery.
+- [x] Chrome found no measured horizontal overflow or text clipping on the Telugu and Hindi routes at 320, 360, 390, 430, 768, 1024 and 1440 px and at 667 × 375 px in landscape. Measured main-content controls met the 48 × 48 CSS px target. The skip link moved focus to main. Focus fell back to the page body after language selection and successful uploads.
+- [x] Added focus handoffs to destination and result headings. Language switching returns focus to the control that opened the chooser. Invalid file selection focuses the file field with its error description, and a service failure can restore focus to the retry button. Loading uses a status region, with the focused mock heading outside it. The README documents a fresh temporary Chrome profile for browser smoke testing.
+- [x] Post-fix automated verification passed. Frontend: 2 tests, 0 failed, 0 skipped, production build passed. FastAPI: 4 tests passed, 0 failed, 0 skipped. Credential-free offline Maven Wrapper `clean verify`: 9 tests, 0 failures, 0 errors, 0 skipped.
+- [x] Fresh-profile Chrome smoke regression passed. It verified the skip link, preserved direct scanner destination, destination and result heading focus, invalid-file focus, retry after a simulated HTTP 503, duplicate-submit prevention, cancellation when leaving an active upload, assisted-mode language switching with focus restored to its opener, and no stale result when returning to the scanner. Live PNG/WebP upload and HTTP 415/413 rejection checks passed. Test services stopped and temporary fixtures and the browser profile were removed.
+- [x] The owner accepted the Phase 2C Chrome focus regression and authorized Phase 2D.
+- [ ] Full accessibility acceptance remains open. The owner deferred 200% zoom, full keyboard walkthrough, visual Telugu and Hindi glyph checks, Narrator announcements, file selection and recovery, and browser-restart preference persistence so Phase 2D can proceed.
+- [ ] Physical-phone verification awaits separate approval. Teammate reproduction remains deferred. Public deployment requires upload concurrency protection before multipart buffering.
+
+### Phase 2D — API and database runtime validation
+
+- [x] Reused Phase 2C evidence for database-free guest startup, five health endpoints, mock PNG/WebP uploads, HTTP 415/413 rejection, and FastAPI outage and recovery. Windows reported the existing `MySQL80` service running. No authenticated database checks were run.
+- [x] Reviewed the runtime and migration profiles, target guard, SELECT-only repository, and scoped grants. The intended live check uses `foodwise_app@127.0.0.1` on `foodwise_dev.languages`.
+- [x] Added `MySqlRuntimeIT` as a separate, explicitly opted-in test. It checks the exact development URL and runtime username before bootstrapping Spring, rejects inherited Spring and FoodWise overrides, and loads the repository configuration without a web listener. It verifies the authenticated account, catalog, ordered Unicode records, individual lookups, and absence of the migration runner and Flyway. The existing `MySqlPersistenceIT` remains unchanged.
+- [x] Offline Maven Wrapper `clean verify` passed with 9 tests, 0 failures, 0 errors and 0 skipped. Explicitly selecting `MySqlRuntimeIT` without its opt-in flag produced 1 skipped test and `BUILD SUCCESS`. Hosted CI still selects the ordinary verification suite.
+- [x] Six credential-free negative cases rejected a missing URL, wrong URL, wrong username, missing password, inherited migration profile, and JVM datasource override. Each reported one expected configuration error before Spring startup. No live database connection was made.
+- [x] The project owner confirmed live, read-only runtime verification. The initial `foodwise_app` login returned MySQL Error 1045. A subsequent attempt succeeded without password rotation or permission changes. The owner verified service connectivity, the expected schema and authenticated account, approved read-only grants, and all three ordered language records with exact Unicode values.
+- [x] The owner confirmed `MySqlRuntimeIT` returned `BUILD SUCCESS` with 1 test, 0 failures, 0 errors and 0 skipped. The final database baseline was unchanged and temporary database environment variables were removed. Phase 2D is complete.
+
+### Phase 2E — Security review and implementation planning
+
+- [x] Reviewed the upload path and located the two-permit limit in the scanner controller after Spring multipart resolution. The proposed fix moves admission ahead of resolution and preserves the existing structured HTTP 429 contract.
+- [x] Moved the two upload permits to an ordered servlet filter after request-context initialization and before MVC multipart resolution. Saturation returns a localized, retryable HTTP 429 with the same request ID in the header and body. The controller no longer acquires permits. The frontend shows explicit retry guidance in English, Telugu and Hindi.
+- [x] The filter-level test forbids body, part, parameter, and downstream-chain access on rejection. Embedded Tomcat tests held two uploads using latches, verified a third received HTTP 429 without multipart resolver access, confirmed both health endpoints responded, and verified full capacity after completion, exceptions, malformed or invalid uploads, and client disconnect after servlet unwind. Existing HTTP 415, 503, individual and streamed aggregate HTTP 413, and recovery passed.
+- [x] Credential-free offline Maven Wrapper `clean verify` passed with 13 tests, 0 failures, 0 errors and 0 skipped. The frontend passed 2 tests and its production build, and FastAPI passed 4 tests with a clean `pip check`. Live MySQL integration tests stayed outside the ordinary build.
+- [x] Fresh-profile Chrome smoke passed guest and focus regressions, live PNG/WebP mock results, and English, Telugu and Hindi retry alerts with simulated HTTP 429 responses followed by a real successful manual retry. Live HTTP 415 and individual and streamed aggregate HTTP 413 checks passed. A controlled FastAPI outage returned HTTP 503, and a mock upload succeeded after restart. Test-owned processes and temporary fixtures were removed.
+- [ ] Public deployment remains gated on ingress request-size and deadline enforcement, connection and rate limits, service-wide concurrency, connector overhead and draining checks, memory measurement with two maximum accepted uploads, private FastAPI routing, an endpoint exposure policy, and a full dependency advisory review with compatible patched versions. The current Tomcat defaults are 50 parts, 512 bytes of headers per part and a 2 MiB rejected-body drain limit. A fixed-length aggregate overrun produced a connector reset during testing. The streamed case returned structured HTTP 413.
+- [ ] Independent teammate reproduction, full manual accessibility acceptance, and physical-phone testing remain outstanding.
+
+### Phase 2F — Final local development candidate
+
+- [x] Reviewed the complete Phase 2 tracked and untracked changes on `feature/phase-2-acceptance`. Local `main`, `origin/main`, and live remote `main` matched the approved merge `fd4624c4e4e98a22f4c1db2487636322b3dac561`. The candidate contains no identified credentials, temporary fixtures, datasets, logs, or generated build artifacts.
+- [x] Final ordinary regression passed: frontend 2 tests and successful production build, FastAPI 4 tests and a clean `pip check`, Spring Boot 13 tests and offline Maven Wrapper `BUILD SUCCESS`. Total: 19 tests, 0 failures, 0 errors, 0 skipped. Database-free Spring contexts remained isolated from MySQL and Flyway. Explicit selection without opt-in skipped both `MySqlPersistenceIT` tests and the single `MySqlRuntimeIT` test. The owner-confirmed live MySQL verification from Phase 2D was reused.
+- [x] The application-layer admission gate was verified by the filter and embedded Tomcat tests. It retains two permits per Spring process and rejects excess requests with a structured HTTP 429 before multipart resolution.
+- [x] Final fresh-profile Chrome smoke passed guest entry, keyboard focus, live mock PNG/WebP upload, localized HTTP 429 alerts with explicit retry, HTTP 415, and individual and streamed aggregate HTTP 413. Controlled FastAPI outage returned HTTP 503 and a live upload passed after restart. Test services and Chrome stopped, test ports were released, and temporary fixtures and browser data were removed.
+- [ ] Local development release awaits approval to stage and commit, followed by an approved push, pull request, and passing hosted Linux Foundation CI. Public deployment remains blocked by the Phase 2E ingress, fixed-length rejection, memory, endpoint exposure, and dependency requirements above.
+- [ ] Manual accessibility acceptance, independent teammate reproduction, and physical-phone checks remain outstanding. Phase 3 implementation has not started.
