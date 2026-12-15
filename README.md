@@ -1,21 +1,24 @@
 ﻿# FoodWise AI
 
-FoodWise AI is a guest-first food analysis project by VISIONARY6. The Phase 2 candidate connects React, Spring Boot, and a private FastAPI fixture service for loopback development. Upload only synthetic or non-sensitive test images. The result is a fixed demo response, visibly labeled in the API and UI.
+FoodWise AI is a guest-first food label analysis prototype by VISIONARY6. Paste printed label text to review ingredients, allergen declarations, nutrition and optional consumption totals in English, Telugu or Hindi. Image uploads still return an explicitly labeled mock OCR result. Use synthetic or non-sensitive inputs for loopback development.
 
 | Directory | Role |
 |---|---|
-| frontend/ | React, Vite and Tailwind. English, Telugu and Hindi, standard and assisted home, label upload, and freshness placeholder. |
-| backend/ | Java 17 and Spring Boot. Public health routes, validated multipart uploads and the FastAPI gateway. |
-| ai-service/ | Private FastAPI health and mock label endpoint using the project .venv. |
+| frontend/ | React, Vite and Tailwind. Standard and assisted text analysis, image upload and a freshness placeholder. |
+| backend/ | Java 17 and Spring Boot. Guest health, validated image upload and manual text analysis API. |
+| ai-service/ | Private FastAPI service with a manual label analysis engine, small cited ingredient catalog and mock OCR endpoint. |
 | docs/ | [Plan](docs/DEVELOPMENT_PLAN.md), [progress](docs/DEVELOPMENT_PROGRESS.md), [contracts](docs/API_CONTRACTS.md), [wireframes](docs/UI_WIREFRAMES.md) and [dependencies](docs/DEPENDENCY_MATRIX.md). |
 
 ## Prerequisites and installation
 
-Use PowerShell from this Git repository. The verified baseline is Python 3.12.10 in .venv, JDK 17, Node 26.13.0 and npm 11.12.1. Global Maven is unnecessary. The first wrapper run downloads the pinned Maven 3.9.16 distribution and verifies the configured SHA-256. The first build fetches Java dependencies. Obtain approval before downloads or installs.
+Use PowerShell from the repository root with Python 3.12.10, Temurin 17.0.21.1+2 and Node.js 26.13.0 LTS with npm. Set `JAVA_HOME` to the patched JDK directory and verify it with the Maven Wrapper. The first wrapper run downloads Maven 3.9.16 and verifies its configured SHA-256. Dependency installation and the first backend build require network access.
 
 ```powershell
-# From the repository root. Omit -dev from the requirements path for runtime only.
-.\.venv\Scripts\python.exe -m pip install -r ai-service/requirements-dev.txt
+# On a fresh Windows checkout, create the environment once.
+py -3.12 --version
+py -3.12 -m venv .venv
+$foodwisePython = '.\.venv\Scripts\python.exe'
+& $foodwisePython -m pip install --only-binary=:all: -r ai-service/requirements-dev.txt -r ai-service/requirements-preprocess.txt
 
 Push-Location frontend
 npm.cmd ci
@@ -23,43 +26,53 @@ Pop-Location
 
 Push-Location backend
 .\mvnw.cmd --version
-.\mvnw.cmd clean install
+.\mvnw.cmd clean verify
 Pop-Location
 ```
 
-Python pins and resolved Windows constraints are under ai-service/. The frontend uses package-lock.json. The Spring Boot parent manages versions in backend/pom.xml; direct exceptions are pinned there. The environment examples contain only local addresses and ports. PowerShell can set environment variables before starting processes. Vite also reads the optional local frontend/.env file.
+Confirm `py -3.12 --version` reports 3.12.10 for the reproduced Windows baseline. For runtime-only Python setup, install `ai-service/requirements.txt` instead. The full test setup also installs NumPy for offline preprocessing tests. Both use the committed Python constraints. The frontend uses `package-lock.json`, and the Spring Boot parent and overrides in `backend/pom.xml` manage Java dependencies.
+
+On the workstation that ran Phase 3J.6A, use the validated Python interpreter below. The original project `.venv` serves as a rollback environment on that workstation. Use the fresh-checkout commands to reproduce the candidate on another computer.
+
+```powershell
+$foodwisePython = Join-Path $env:LOCALAPPDATA 'FoodWiseTools\foodwise-phase-3j6a-py312\Scripts\python.exe'
+& $foodwisePython --version
+& $foodwisePython -m pip check
+```
 
 ## Run locally
 
-Use three PowerShell terminals, initially at the repository root.
+Use three PowerShell terminals, initially at the repository root. Set `$foodwisePython` in the first terminal using the path for your environment above. The default guest flow uses loopback addresses and starts without MySQL credentials. The environment examples document optional overrides.
 
 ```powershell
-# Terminal 1. Private fixture service
-.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir ai-service --host 127.0.0.1 --port 8000 --no-access-log
+# Terminal 1. Private AI service
+& $foodwisePython -m uvicorn main:app --app-dir ai-service --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 ```powershell
 # Terminal 2. Public API on loopback
 Set-Location backend
-.\mvnw.cmd spring-boot:run
+.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=default'
 ```
 
 ```powershell
 # Terminal 3. React
 Set-Location frontend
-npm.cmd run dev
+npm.cmd run dev -- --host 127.0.0.1 --strictPort
 ```
 
 Open [FoodWise AI](http://127.0.0.1:5173) or [assisted mode](http://127.0.0.1:5173/assisted?lang=te). Spring listens on 8080 and serves [/api/health/live](http://127.0.0.1:8080/api/health/live), [/api/health/ready](http://127.0.0.1:8080/api/health/ready) and [/v3/api-docs](http://127.0.0.1:8080/v3/api-docs). FastAPI listens privately on 8000 with [/health/live](http://127.0.0.1:8000/health/live), [/health/ready](http://127.0.0.1:8000/health/ready), and [/openapi.json](http://127.0.0.1:8000/openapi.json). The browser uses /api through the Vite proxy. Stop the local services with Ctrl+C. If a proposed port is already in use, either stop the owner-approved process or change the service and its corresponding caller together.
 
+Open [manual label analysis](http://127.0.0.1:5173/analyze/text) or [assisted manual analysis](http://127.0.0.1:5173/assisted/analyze/text). Paste label text and optionally enter a consumed quantity. The browser calls `POST /api/food/text-analysis` through the proxy. Spring forwards it to the private `POST /internal/v1/text-analysis` route. See the [API contract](docs/API_CONTRACTS.md#phase-3j1-manual-text-analysis) for an example.
+
 ## Test
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -m pytest ai-service/tests
+& $foodwisePython -m pip check
+& $foodwisePython -m pytest ai-service/tests
 
 Push-Location backend
-.\mvnw.cmd test
+.\mvnw.cmd -B -ntp clean verify
 Pop-Location
 
 Push-Location frontend
@@ -93,7 +106,7 @@ After separate approval for provisioning, migrations and test writes, follow [th
 
 ## Current limits
 
-Phase 2 includes the multilingual guest flow, assisted navigation, keyboard focus handling, and a separately verified read-only MySQL runtime profile. The default guest flow is database-free. Independent teammate reproduction, full manual accessibility acceptance, and physical-phone testing remain open. Public deployment is blocked pending the controls below. See the [development progress](docs/DEVELOPMENT_PROGRESS.md) for verification results.
+Manual analysis uses the text you provide and a small identity catalog. The result can be incomplete or ambiguous. Printed allergen claims and ingredient identities do not establish food safety. Physical-phone and screen-reader testing, representative real-label evaluation and teammate reproduction remain open. Public deployment is blocked pending the controls below. See the [development progress](docs/DEVELOPMENT_PROGRESS.md) for verification results.
 
 Spring admits at most two concurrent scanner uploads per process, before multipart parsing. A request arriving while both slots are occupied receives HTTP 429 with a request ID and localized retry guidance. Uploads are limited to three images, 5 MiB per image, 16 MiB per multipart request, and 20 million pixels per image.
 
@@ -101,4 +114,4 @@ Public deployment requires additional ingress controls. Enforce upload size, bod
 
 The current embedded Tomcat defaults allow 50 multipart parts, 512 bytes of headers per part, and 2 MiB of rejected-body draining. An oversized fixed-length request that keeps writing after rejection can see a connection reset. Verify a client-readable HTTP 413 at the deployment ingress.
 
-The label gateway decodes supported image formats in memory and caps the upload before forwarding. The private fixture checks multipart limits and the image signature and relies on the gateway for full decoding. The mock returns no learned OCR output. MySQL stores only the language catalog in this slice. Guest uploads and reports remain session-only. The package label review and nutrition features, freshness prediction, voice, NFC/QR/PWA, accounts and weather are future work. No dataset, trained weights or heavyweight ML runtime is needed to run this batch.
+The label gateway decodes supported images in memory and caps uploads before forwarding. The private fixture checks multipart limits and image signatures. Real OCR, freshness prediction, voice, NFC/QR/PWA, accounts and weather remain future work. The prototype and CI use synthetic test data and run without trained weights or a heavyweight ML runtime.

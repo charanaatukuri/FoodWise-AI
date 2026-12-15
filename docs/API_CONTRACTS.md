@@ -1,6 +1,6 @@
 ﻿# FoodWise AI API contracts
 
-Phase 1 contract for review. **Every request and response below is a mock fixture.** Names, values, identifiers, model versions and weather are illustrative. Fixtures in an application must carry an unmistakable demo label and stay out of production data.
+The original Phase 1 examples remain mock fixtures. The Phase 3J.1 text-analysis section documents a working endpoint and uses illustrative manual text. Image scanning still returns an explicitly labeled mock OCR fixture.
 
 ## Transport and ownership
 
@@ -29,11 +29,20 @@ React calls Spring on the same origin under /api. Spring validates requests, gen
 
 ## Public and private route map
 
+### Implemented routes
+
 | Public Spring route | Private FastAPI route | Content |
 |---|---|---|
 | GET /api/health/live | GET /health/live | Independent process status |
 | GET /api/health/ready | GET /health/ready | Configured capability readiness |
 | POST /api/food/scan | POST /internal/v1/ocr | Multipart label images |
+| POST /api/food/text-analysis | POST /internal/v1/text-analysis | Implemented manual label text with optional consumption |
+| GET /v3/api-docs | GET /openapi.json | Each service exposes its own OpenAPI document |
+
+### Planned routes
+
+| Public Spring route | Private FastAPI route | Content |
+|---|---|---|
 | POST /api/food/analyze | POST /internal/v1/ingredients | Confirmed evidence and initial portion |
 | POST /api/food/nutrition | POST /internal/v1/nutrition | Recalculate with confirmed nutrition |
 | POST /api/food/alternatives | POST /internal/v1/alternatives | JSON ranking parameters |
@@ -45,7 +54,65 @@ React calls Spring on the same origin under /api. Spring validates requests, gen
 | GET /api/access/qr | None | Allowlisted URL for client-side QR |
 | POST /api/voice/intent | None initially | Spring accepts optional transcript intent matching |
 
-Private POST requests use the same input fields and HTTP/response envelope as their public counterparts. Spring strips unrecognized data and user-supplied diagnostic fields, maps private errors to public codes, and exposes no upstream stack traces. Private health uses the same response form. Public liveness measures Spring only. Public readiness consults private readiness with a short timeout and reports only named capabilities. The configured required profiles determine status 503; pending MVP capabilities are disabled and optional weather failure does not fail readiness.
+The implemented POST routes validate their documented request schemas. Both text-analysis boundaries reject unknown fields, including caller-supplied provenance or diagnostics, with HTTP 422. The scanner also rejects unknown fields in its metadata JSON. Spring maps private failures to public error codes and omits upstream stack traces. Public liveness measures Spring only. Public readiness consults FastAPI with a short timeout and returns HTTP 503 when the required mock OCR capability is unavailable.
+
+## Phase 3J.1 manual text analysis
+
+`POST /api/food/text-analysis` is the guest entry point. Spring forwards the validated body to `POST /internal/v1/text-analysis` on the private FastAPI service. Neither route requires an account or MySQL.
+
+- Use UTF-8 `application/json`, with optional `charset=UTF-8` and identity content encoding. Both boundaries cap the request at **128 KiB** and count at most **16,384 Unicode code points** of nonblank label text. The wire-size cap also applies when text is JSON-escaped. Duplicate JSON keys, invalid UTF-8, trailing JSON and unknown fields are rejected. The server sets `source` to `manual`.
+- Send `text` and optionally `consumption`. Omit it or send `null` to skip consumption. When present, it must contain exactly `amount` and `unit`. Amount is a nonnegative decimal **string**, with up to seven integer digits and six fractional digits, no exponent, no sign and no redundant leading zero. Accepted units are `packets`, `servings`, `g` and `mL`. Maxima are 10,000 packets or servings and 1,000,000 g or mL. Zero is allowed. Units are case-sensitive.
+- Both services admit at most two concurrent text requests per process, separately from image admission. Spring has a two-second upstream connect timeout and a ten-second text response deadline, with no automatic retry. Both services cap the encoded result at 4 MiB. Spring checks upstream correlation, schema version, provenance, echoed text, section structure and decimal encoding.
+- Success uses the existing `requestId`, `locale`, `warnings` and `data` envelope. Inside `data`, existing schema-v1 keys retain their snake_case names. These include `schema_version`, `status`, `source`, `original_text`, `normalized_text`, `ingredients`, `allergens`, `nutrition`, `whole_packet`, `consumption` and orchestration `warnings`. Sections have their own `status` and `data` with evidence and warnings. Status is `complete`, `partial`, `unavailable` or `ambiguous`. Decimal values remain strings. Source spans index Unicode code points in `original_text`, and are end-exclusive. Unresolved evidence can accompany HTTP 200. An absence claim remains printed evidence.
+- Allergen statements can include `alternative_groups`. Each group has candidate `allergens` and `unresolved_terms`. The parent statement retains its declaration kind, original text and span. Candidate alternatives do not appear in the parent `allergens` list and produce an `ambiguous_allergen_alternatives` warning.
+- Explicit net weight and volume declarations carry `expected_dimension`. A contradictory printed unit remains in `amount` as evidence and produces a `contradictory_package_unit` warning. Calculations that depend on the disputed net quantity are withheld. Independent results can remain available.
+- Responses include `X-Request-Id`, `Content-Language`, `Vary: Accept-Language` and `Cache-Control: no-store`. The services process text in memory. Keep label text in the JSON body and keep body logging disabled at gateways and proxies.
+
+Illustrative manual request:
+
+```json
+{
+  "text": "Ingredients: Citric acid\nAllergens: milk\nNutrition Facts: per packet\nProtein 4.25 g",
+  "consumption": {"amount": "0.5", "unit": "packets"}
+}
+```
+
+Response excerpt, with other sections and nested evidence omitted:
+
+```json
+{
+  "requestId": "c319fea9-7d36-4189-b3c8-5239592e811a",
+  "locale": "en",
+  "warnings": [],
+  "data": {
+    "schema_version": 1,
+    "status": "complete",
+    "source": "manual",
+    "consumption": {
+      "status": "complete",
+      "data": {
+        "requested": {"amount": "0.5", "unit": "packets"},
+        "normalized_amount": "0.5",
+        "normalized_unit": "packets",
+        "nutrients": [{"nutrient": "protein", "status": "value", "unit": "g", "value": "2.125"}]
+      }
+    }
+  }
+}
+```
+
+| HTTP | Error code | Condition |
+|---|---|---|
+| 400 | `MALFORMED_REQUEST` | Invalid JSON, encoding or duplicate keys |
+| 413 | `REQUEST_TOO_LARGE` | Declared or streamed body exceeds the byte cap |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Unsupported media type or encoding |
+| 422 | `INVALID_INPUT` | Invalid fields, text, quantity or unit |
+| 422 | `ANALYSIS_RESULT_TOO_LARGE` | Result exceeds the response cap |
+| 429 | `TOO_MANY_REQUESTS` | Both text admission slots are occupied |
+| 503 | `ANALYSIS_UNAVAILABLE` | Private service failure or unexpected response |
+| 504 | `ANALYSIS_TIMEOUT` | Spring's upstream response deadline expired |
+
+Errors use the existing envelope with generic message keys and no copy of the submitted text or upstream body. Loopback operation remains the supported deployment. Per-process limits do not replace public ingress limits, connection deadlines, abuse controls or private-service network isolation.
 
 ## Label scan and correction
 

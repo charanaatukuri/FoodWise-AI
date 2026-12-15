@@ -1,0 +1,247 @@
+"""Parse label text without assigning meanings to ingredients or additive codes."""
+
+import re
+import unicodedata
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Literal
+
+MAX_TEXT_LENGTH = 16_384
+MAX_NESTING = 8
+_PUNCTUATION = str.maketrans("，（）％：", ",()%:")
+_INGREDIENTS = r"ingredients?|ingredient list|పదార్థాలు|కావలసిన పదార్థాలు|సామగ్రి|सामग्री|सामग्रियाँ|घटक"
+_OTHER_SECTIONS = (
+    r"nutrition(?:al)?(?: facts| information| values)?|allergens?(?: advice| information| declaration)?"
+    r"|పోషక(?:ాహార)? (?:విలువలు|సమాచారం)|అలెర్జీ (?:సమాచారం|హెచ్చరిక)"
+    r"|पोषण(?: संबंधी)? (?:जानकारी|तथ्य|मूल्य)|एलर्जी (?:की जानकारी|सूचना|चेतावनी)"
+)
+_DECLARATIONS = (
+    r"may contain|(?:manufactured|processed) (?:in|on) (?:a |the )?"
+    r"(?:facility|equipment)|contains"
+)
+_HEADING = re.compile(
+    rf"(?<!\w)(?:(?P<ingredients>{_INGREDIENTS})|(?P<other>{_OTHER_SECTIONS}))"
+    r"(?=[ \t]*:)|^[ \t]*(?:(?P<ingredient_line>" + _INGREDIENTS
+    + r")|" + _OTHER_SECTIONS + r")[ \t]*(?=$|\r)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_DECLARATION = re.compile(
+    rf"(?:(?<!\S)|(?<=[.;,।]))(?:{_DECLARATIONS})(?!\w)", re.IGNORECASE
+)
+_POSTFIX_DECLARATION = re.compile(
+    r"(?:^|(?<=[.;।\n]))[^\r\n.;।:]*?"
+    r"(?:ఉండవచ్చు|కలిగి ఉంది|हो सकता है|हो सकते हैं|शामिल हैं)"
+    r"(?=[ \t]*(?:[.;।\r\n]|$))"
+)
+_CODE = re.compile(
+    r"(?<!\w)(?P<system>INS|E)[ \t-]*(?P<number>[0-9]{3,4})"
+    r"(?P<suffix>[a-z]|[ \t]*\([ivxlcdm]{1,6}\))?(?![\w(])",
+    re.IGNORECASE,
+)
+_PERCENT = re.compile(r"(?<![\w.+,\-−])(?P<value>[+\-−]?\d+(?:[.,]\d+)?)\s*%")
+_PERCENT_ONLY = re.compile(r"[+\-−]?\d+(?:[.,]\d+)?\s*%")
+_WS = re.compile(r"\s+")
+
+Span = tuple[int, int]
+
+
+@dataclass(frozen=True)
+class ParseWarning:
+    code: str
+    span: Span
+
+
+@dataclass(frozen=True)
+class AdditiveCode:
+    system: Literal["INS", "E"]
+    number: str
+    suffix: str | None
+    original_text: str
+    span: Span
+
+
+@dataclass(frozen=True)
+class Ingredient:
+    name: str
+    original_text: str
+    normalized_text: str
+    span: Span
+    percentages: tuple[Decimal, ...]
+    additive_codes: tuple[AdditiveCode, ...]
+    children: tuple["Ingredient", ...]
+
+
+@dataclass(frozen=True)
+class ParseResult:
+    original_text: str | None
+    normalized_text: str | None
+    section_span: Span | None
+    ingredients: tuple[Ingredient, ...]
+    warnings: tuple[ParseWarning, ...]
+
+
+def _normalize(text: str) -> str:
+    return _WS.sub(" ", unicodedata.normalize("NFC", text.translate(_PUNCTUATION))).strip()
+
+
+def _trim(text: str, start: int, end: int) -> Span:
+    while start < end and text[start].isspace():
+        start += 1
+    while end > start and text[end - 1].isspace():
+        end -= 1
+    return start, end
+
+
+def _find_section(text: str, warnings: list[ParseWarning]) -> Span:
+    # Matching punctuation is length-preserving. NFC is only used for display.
+    events = [
+        (match.start(), match.end(), bool(match["ingredients"] or match["ingredient_line"]))
+        for match in _HEADING.finditer(text)
+    ]
+    events.extend((match.start(), match.end(), False) for match in _DECLARATION.finditer(text))
+    events.extend((match.start(), match.end(), False) for match in _POSTFIX_DECLARATION.finditer(text))
+    events.sort()
+    headings = [event for event in events if event[2]]
+    if headings:
+        _, start, _ = headings[0]
+        while start < len(text) and text[start] in " \t:":
+            start += 1
+        if len(headings) > 1:
+            warnings.append(ParseWarning("multiple_ingredient_sections", headings[1][:2]))
+    else:
+        start = 0
+        warnings.append(ParseWarning("missing_ingredient_heading", (0, 0)))
+    end = next((offset for offset, _, _ in events if offset >= start), len(text))
+    start, end = _trim(text, start, end)
+    if end > start and text[end - 1] in ".;।":
+        end -= 1
+    return _trim(text, start, end)
+
+
+class _SectionParser:
+    def __init__(self, original: str, text: str, warnings: list[ParseWarning]) -> None:
+        self.original = original
+        self.text = text
+        self.warnings = warnings
+        self.closing: dict[int, int] = {}
+
+    def validate_parentheses(self, start: int, end: int) -> bool:
+        openings: list[int] = []
+        for index in range(start, end):
+            char = self.text[index]
+            if char == "(":
+                openings.append(index)
+                if len(openings) > MAX_NESTING:
+                    self.warnings.append(ParseWarning("nesting_limit", (index, index + 1)))
+                    return False
+            elif char == ")":
+                if not openings:
+                    self.warnings.append(ParseWarning("unmatched_closing_parenthesis", (index, index + 1)))
+                    return False
+                self.closing[openings.pop()] = index
+        if openings:
+            index = openings[0]
+            self.warnings.append(ParseWarning("unclosed_parenthesis", (index, index + 1)))
+        return not openings
+
+    def parse_list(self, start: int, end: int) -> tuple[Ingredient, ...]:
+        ingredients: list[Ingredient] = []
+        decimal_commas = {
+            match.start("value") + match["value"].index(",")
+            for match in _PERCENT.finditer(self.text, start, end)
+            if "," in match["value"]
+        }
+        token_start = index = start
+        while index < end:
+            if index in self.closing:
+                index = self.closing[index]
+            elif self.text[index] == "," and index not in decimal_commas:
+                self.append_token(ingredients, token_start, index)
+                token_start = index + 1
+            index += 1
+        self.append_token(ingredients, token_start, end)
+        return tuple(ingredients)
+
+    def append_token(self, ingredients: list[Ingredient], start: int, end: int) -> None:
+        start, end = _trim(self.text, start, end)
+        if start == end:
+            self.warnings.append(ParseWarning("empty_ingredient", (start, end)))
+            return
+        ingredients.append(self.parse_token(start, end))
+
+    def parse_token(self, start: int, end: int) -> Ingredient:
+        children: list[Ingredient] = []
+        code_parentheses = {
+            opening
+            for match in _CODE.finditer(self.text, start, end)
+            if (opening := self.text.find("(", match.start(), match.end())) != -1
+        }
+        # Mask nested lists with spaces to preserve absolute source offsets.
+        own = list(self.text[start:end])
+        index = start
+        while index < end:
+            if index not in self.closing:
+                index += 1
+                continue
+            close = self.closing[index]
+            if index not in code_parentheses:
+                content = self.text[index + 1:close].strip()
+                if _PERCENT_ONLY.fullmatch(content) or _CODE.fullmatch(content):
+                    own[index - start] = own[close - start] = " "
+                else:
+                    parsed = self.parse_list(index + 1, close)
+                    if len(parsed) == 1:
+                        self.warnings.append(ParseWarning("ambiguous_parenthetical", (index, close + 1)))
+                    children.extend(parsed)
+                    own[index - start:close + 1 - start] = " " * (close + 1 - index)
+            index = close + 1
+
+        local = "".join(own)
+        percentages: list[Decimal] = []
+        for match in _PERCENT.finditer(local):
+            raw = match["value"].replace(",", ".").replace("−", "-")
+            span = (start + match.start(), start + match.end())
+            if len(raw) <= 32 and 0 <= (value := Decimal(raw)) <= 100:
+                percentages.append(value)
+            else:
+                self.warnings.append(ParseWarning("invalid_percentage", span))
+        if len(percentages) > 1:
+            self.warnings.append(ParseWarning("multiple_percentages", (start, end)))
+
+        codes: list[AdditiveCode] = []
+        for match in _CODE.finditer(local):
+            first, last = start + match.start(), start + match.end()
+            suffix = match["suffix"]
+            codes.append(AdditiveCode(
+                "INS" if match["system"].upper() == "INS" else "E",
+                match["number"], suffix.strip().lower() if suffix else None,
+                self.original[first:last], (first, last),
+            ))
+        name = _normalize(_PERCENT.sub(" ", local))
+        if not name:
+            self.warnings.append(ParseWarning("missing_ingredient_name", (start, end)))
+        original = self.original[start:end]
+        return Ingredient(
+            name, original, _normalize(original), (start, end),
+            tuple(percentages), tuple(codes), tuple(children),
+        )
+
+
+def parse_ingredients(text: str) -> ParseResult:
+    """Parse one ingredient section. Spans index the original Python string."""
+    if len(text) > MAX_TEXT_LENGTH:
+        return ParseResult(None, None, None, (), (ParseWarning("input_too_long", (0, len(text))),))
+    normalized = _normalize(text)
+    if not normalized:
+        return ParseResult(text, normalized, None, (), (ParseWarning("empty_input", (0, len(text))),))
+
+    warnings: list[ParseWarning] = []
+    matching_text = text.translate(_PUNCTUATION)
+    start, end = _find_section(matching_text, warnings)
+    parser = _SectionParser(text, matching_text, warnings)
+    ingredients = ()
+    if start == end:
+        warnings.append(ParseWarning("empty_ingredient_section", (start, end)))
+    elif parser.validate_parentheses(start, end):
+        ingredients = parser.parse_list(start, end)
+    return ParseResult(text, normalized, (start, end), ingredients, tuple(warnings))

@@ -1,0 +1,353 @@
+"""Parse printed nutrition values without deriving consumption amounts."""
+
+import re
+from dataclasses import dataclass
+from decimal import Decimal, localcontext
+from typing import Literal
+
+from ingredients.parser import MAX_TEXT_LENGTH, ParseWarning, Span, _normalize, _trim
+
+Basis = Literal["per_100_g", "per_100_ml", "per_serving", "per_packet", "unknown"]
+Dimension = Literal["mass", "volume", "energy", "count", "percent"]
+AmountStatus = Literal["number", "trace", "missing", "invalid"]
+QuantityKind = Literal["nutrient", "daily_value"]
+
+
+@dataclass(frozen=True)
+class Amount:
+    original_text: str
+    span: Span
+    status: AmountStatus
+    original_value: str | None = None
+    original_unit: str | None = None
+    qualifier: str | None = None
+    value: Decimal | None = None
+    normalized_value: Decimal | None = None
+    normalized_unit: str | None = None
+    dimension: Dimension | None = None
+
+
+@dataclass(frozen=True)
+class NutritionValue:
+    nutrient: str
+    original_name: str
+    name_span: Span
+    basis: Basis
+    kind: QuantityKind
+    column: int
+    basis_span: Span | None
+    amount: Amount
+
+
+@dataclass(frozen=True)
+class PackageMeasure:
+    name: str
+    original_name: str
+    name_span: Span
+    amount: Amount
+    expected_dimension: Dimension | None = None
+
+    @property
+    def has_unit_conflict(self) -> bool:
+        return (
+            self.expected_dimension is not None and self.amount.dimension is not None
+            and self.expected_dimension != self.amount.dimension
+        )
+
+
+@dataclass(frozen=True)
+class NutritionResult:
+    original_text: str | None
+    normalized_text: str | None
+    values: tuple[NutritionValue, ...]
+    package_measures: tuple[PackageMeasure, ...]
+    warnings: tuple[ParseWarning, ...]
+
+
+@dataclass(frozen=True)
+class _Column:
+    basis: Basis
+    kind: QuantityKind
+    span: Span | None = None
+
+
+_NUTRIENTS = {
+    "energy": ("energy", "calories", "శక్తి", "కేలరీలు", "ऊर्जा", "कैलोरी"),
+    "protein": ("protein", "proteins", "ప్రోటీన్", "మాంసకృత్తులు", "प्रोटीन"),
+    "carbohydrates": ("carbohydrate", "carbohydrates", "total carbohydrate", "total carbohydrates",
+                      "కార్బోహైడ్రేట్లు", "कार्बोहाइड्रेट", "कुल कार्बोहाइड्रेट"),
+    "sugars": ("sugar", "sugars", "total sugar", "total sugars", "చక్కెరలు", "మొత్తం చక్కెరలు",
+               "शर्करा", "चीनी", "कुल शर्करा"),
+    "added_sugars": ("added sugar", "added sugars", "includes added sugar", "includes added sugars",
+                     "జోడించిన చక్కెరలు", "కలిపిన చక్కెర", "अतिरिक्त शर्करा", "मिलाई गई चीनी"),
+    "fat": ("fat", "fats", "total fat", "కొవ్వు", "మొత్తం కొవ్వు", "वसा", "कुल वसा"),
+    "saturated_fat": ("saturated fat", "సంతృప్త కొవ్వు", "संतृप्त वसा"),
+    "trans_fat": ("trans fat", "ట్రాన్స్ కొవ్వు", "ट्रांस वसा"),
+    "fibre": ("fiber", "fibre", "dietary fiber", "dietary fibre", "పీచు", "ఆహార పీచు",
+              "फाइबर", "आहार रेशा"),
+    "sodium": ("sodium", "సోడియం", "सोडियम"),
+    "cholesterol": ("cholesterol", "కొలెస్ట్రాల్", "कोलेस्ट्रॉल"),
+}
+_NET_DIMENSIONS: dict[str, Dimension] = {
+    "net weight": "mass", "నికర బరువు": "mass", "शुद्ध वजन": "mass", "शुद्ध वज़न": "mass",
+    "net volume": "volume", "నికర ఘనపరిమాణం": "volume", "నికర ఘన పరిమాణం": "volume",
+    "शुद्ध आयतन": "volume",
+}
+_PACKAGE = {
+    "serving_size": ("serving size", "పరిమాణం ప్రతి సర్వింగ్", "సర్వింగ్ పరిమాణం", "परोसने का आकार",
+                     "सर्विंग का आकार"),
+    "net_quantity": ("net quantity", "నికర పరిమాణం", "शुद्ध मात्रा", *_NET_DIMENSIONS),
+    "servings_per_packet": ("servings per packet", "servings per pack", "servings per package",
+                            "servings per container", "ప్యాకెట్‌కు సర్వింగ్‌లు", "ప్యాకెట్‌కు సర్వింగులు",
+                            "प्रति पैकेट सर्विंग", "प्रति पैकेट सर्विंग्स"),
+}
+_LABELS = {alias: name for group in (_NUTRIENTS, _PACKAGE) for name, aliases in group.items() for alias in aliases}
+_LABEL_PATTERN = "|".join(re.escape(label) for label in sorted(_LABELS, key=len, reverse=True))
+_LABEL = re.compile(rf"^(?P<name>{_LABEL_PATTERN})(?=$|[ ():：])", re.IGNORECASE)
+_HEADING = re.compile(
+    r"^(?:nutrition(?:al)?(?: facts| information| values)?|పోషక(?:ాహార)? (?:సమాచారం|విలువలు)"
+    r"|पोषण(?: संबंधी)? (?:जानकारी|तथ्य|मूल्य))(?=$|[ (:：])", re.IGNORECASE,
+)
+_TABLE_LABEL = re.compile(r"(?:nutrients?|nutrient name|పోషకం|పోషకాలు|पोषक तत्व)", re.IGNORECASE)
+_OTHER_SECTION = re.compile(
+    r"^(?:ingredients?|allergens?|allergen information|పదార్థాలు|అలెర్జీ సమాచారం|सामग्री"
+    r"|एलर्जी सूचना|एलर्जी की जानकारी)\s*(?::|$)", re.IGNORECASE,
+)
+_PER = r"(?:per|ప్రతి|కు|प्रति)"
+_MASS = r"(?:g|gm|grams?|గ్రా(?:ములు)?|ग्राम)"
+_VOLUME = r"(?:ml|millilit(?:er|re)s?|మి\.?లీ\.?|మిల్లీలీటర్లు|मि\.?ली\.?|मिलीलीटर)"
+_SERVING = r"(?:serving|సర్వింగ్|सर्विंग|परोस)"
+_PACKET = r"(?:packet|pack|package|container|ప్యాకెట్|पैकेट)"
+_BASES: tuple[tuple[Basis, str], ...] = (
+    ("per_100_g", rf"{_PER}\s*100\s*{_MASS}|100\s*{_MASS}\s*(?:కు|के लिए)"),
+    ("per_100_ml", rf"{_PER}\s*100\s*{_VOLUME}|100\s*{_VOLUME}\s*(?:కు|के लिए)"),
+    ("per_serving", rf"{_PER}\s*{_SERVING}|{_SERVING}\s*(?:కు|के लिए)"),
+    ("per_packet", rf"{_PER}\s*{_PACKET}|{_PACKET}\s*(?:కు|के लिए)"),
+)
+_DAILY = re.compile(r"(?:%\s*(?:dv|rda)|(?:dv|rda)\s*%|%\s*daily value|రోజువారీ విలువ\s*%|दैनिक मूल्य\s*%)", re.I)
+_COLUMN_CUE = re.compile(
+    rf"^(?:amount(?:\s|$)|per\b|ప్రతి|प्रति|%\s*(?:dv|rda|daily\b)|\d+\s*(?:{_MASS}|{_VOLUME})$)",
+    re.I,
+)
+_SEPARATORS = re.compile(r"\||\t|;| {2,}")
+_FIELD_UNIT = re.compile(r"^\s*\(\s*([^()]+?)\s*\)")
+_QUANTITY = re.compile(r"(?P<qualifier><=|>=|[<>≤≥~≈])?\s*(?P<number>\+?\d+(?:[.,]\d+)?)\s*(?P<unit>[^\d\s].*?)?")
+_TRACE = re.compile(r"(?P<trace>traces?|స్వల్పం|అతి స్వల్పం|अल्प मात्रा|नाममात्र)(?:\s+(?P<unit>.+))?", re.I)
+_MISSING = {"", "-", "—", "–", "n/a", "na", "not declared", "లేదు", "उपलब्ध नहीं"}
+
+_UNIT_ROWS: tuple[tuple[Dimension, str, str, tuple[str, ...]], ...] = (
+    ("mass", "g", "1", ("g", "gm", "gram", "grams", "గ్రా", "గ్రాములు", "ग्राम")),
+    ("mass", "g", "1000", ("kg", "kilogram", "kilograms", "కిలోగ్రాములు", "किग्रा", "किलोग्राम")),
+    ("mass", "g", "0.001", ("mg", "milligram", "milligrams", "మి.గ్రా.", "మి.గ్రా", "मिलीग्राम", "मिग्रा")),
+    ("mass", "g", "0.000001", ("µg", "μg", "ug", "mcg", "microgram", "micrograms", "माइक्रोग्राम")),
+    ("volume", "mL", "1", ("ml", "milliliter", "milliliters", "millilitre", "millilitres",
+                          "మి.లీ", "మి.లీ.", "మిల్లీలీటర్లు", "मिलीलीटर", "मि.ली", "मि.ली.")),
+    ("volume", "mL", "1000", ("l", "litre", "liter", "litres", "liters", "లీటర్", "लीटर")),
+    ("energy", "kJ", "1", ("kj", "kilojoule", "kilojoules", "కిలోజౌల్స్", "किलोजूल")),
+    ("energy", "kJ", "4.184", ("kcal", "kilocalorie", "kilocalories", "కిలోకేలరీలు", "किलोकैलोरी")),
+    ("count", "servings", "1", ("serving", "servings", "సర్వింగులు", "सर्विंग", "सर्विंग्स")),
+    ("percent", "%", "1", ("%",)),
+)
+_UNITS = {
+    alias: (dimension, target, Decimal(factor))
+    for dimension, target, factor, aliases in _UNIT_ROWS
+    for alias in aliases
+}
+
+
+def _column(text: str, span: Span) -> _Column | None:
+    text = _normalize(text).casefold().strip(" :()")
+    # Decimal digits may be printed in Telugu or Devanagari.
+    text = "".join(str(int(ch)) if ch.isdecimal() else ch for ch in text)
+    if _DAILY.fullmatch(text):
+        return _Column("unknown", "daily_value", span)
+    text = text.removeprefix("amount ")
+    for basis, pattern in _BASES:
+        if re.fullmatch(pattern, text):
+            return _Column(basis, "nutrient", span)
+    return None
+
+
+def _cells(text: str, start: int, end: int) -> list[Span]:
+    if "|" in text[start:end]:
+        if text[start] == "|" and text[end - 1] == "|":
+            start, end = start + 1, end - 1
+        separators = re.compile(r"\|")
+    elif "\t" in text[start:end]:
+        separators = re.compile(r"\t")
+    elif ";" in text[start:end]:
+        separators = re.compile(";")
+    else:
+        separators = _SEPARATORS
+    cells = []
+    for separator in separators.finditer(text, start, end):
+        cells.append(_trim(text, start, separator.start()))
+        start = separator.end()
+    cells.append(_trim(text, start, end))
+    return cells
+
+
+def _parse_amount(
+    text: str, span: Span, inherited_unit: str | None, dimensions: set[Dimension],
+    warnings: list[ParseWarning],
+) -> Amount:
+    original = text[slice(*span)]
+    raw = original.translate(str.maketrans("％", "%"))
+    if _normalize(raw).casefold() in _MISSING:
+        return Amount(original, span, "missing")
+    trace = _TRACE.fullmatch(raw)
+    match = trace or _QUANTITY.fullmatch(raw)
+    if not match:
+        warnings.append(ParseWarning("invalid_amount", span))
+        return Amount(original, span, "invalid", original)
+    number = original[slice(*match.span("trace" if trace else "number"))]
+    unit = original[slice(*match.span("unit"))] if match["unit"] else inherited_unit
+    qualifier = None if trace else match["qualifier"]
+    unit_key = _normalize(unit).casefold() if unit else ""
+    if not unit_key and dimensions == {"count"}:
+        unit_key = "servings"
+    unit_info = _UNITS.get(unit_key)
+    if trace and not unit_key:
+        return Amount(original, span, "trace", number)
+    if unit_info is None or unit_info[0] not in dimensions:
+        warnings.append(ParseWarning("ambiguous_or_incompatible_unit", span))
+        return Amount(original, span, "invalid", number, unit, qualifier)
+    dimension, normalized_unit, factor = unit_info
+    if trace:
+        return Amount(original, span, "trace", number, unit, dimension=dimension, normalized_unit=normalized_unit)
+    if len(number) > 32 or ("," in number and len(number.split(",")[1]) == 3):
+        warnings.append(ParseWarning("ambiguous_or_oversized_number", span))
+        return Amount(original, span, "invalid", number, unit, qualifier, dimension=dimension)
+    value = Decimal(number.replace(",", "."))
+    with localcontext() as context:
+        context.prec = 40
+        normalized = value * factor
+    return Amount(original, span, "number", number, unit, qualifier, value, normalized, normalized_unit, dimension)
+
+
+def _dimensions(name: str) -> set[Dimension]:
+    if name == "energy":
+        return {"energy"}
+    if name == "servings_per_packet":
+        return {"count"}
+    if name in _PACKAGE:
+        return {"mass", "volume"}
+    return {"mass"}
+
+
+def _flag_conflicts(
+    values: list[NutritionValue], measures: list[PackageMeasure], warnings: list[ParseWarning],
+) -> None:
+    seen: dict[tuple[str, ...], set[tuple[Decimal | None, str | None, str | None]]] = {}
+    records = [
+        ((row.nutrient, row.basis, row.kind), row.amount) for row in values
+    ] + [((item.name,), item.amount) for item in measures]
+    for key, amount in records:
+        if amount.status not in ("number", "trace"):
+            continue
+        signature = (amount.normalized_value, amount.normalized_unit, amount.qualifier)
+        previous = seen.setdefault(key, set())
+        if previous and signature not in previous:
+            warnings.append(ParseWarning("conflicting_values", amount.span))
+        previous.add(signature)
+
+
+def parse_nutrition(text: str) -> NutritionResult:
+    """Return ordered evidence with original code-point offsets."""
+    if len(text) > MAX_TEXT_LENGTH:
+        return NutritionResult(None, None, (), (), (ParseWarning("input_too_long", (0, len(text))),))
+    normalized = _normalize(text)
+    if not normalized:
+        return NutritionResult(text, normalized, (), (), (ParseWarning("empty_input", (0, len(text))),))
+
+    columns: tuple[_Column, ...] = (_Column("unknown", "nutrient"),)
+    values: list[NutritionValue] = []
+    measures: list[PackageMeasure] = []
+    warnings: list[ParseWarning] = []
+    active = True
+    for line in re.finditer(r"[^\r\n]+", text):
+        start, end = line.span()
+        if "\t" not in line[0]:
+            start, end = _trim(text, start, end)
+        if start == end:
+            continue
+        row = text[start:end]
+        if _OTHER_SECTION.match(_normalize(row)):
+            active = False
+            continue
+        heading = _HEADING.match(row)
+        if heading:
+            active = True
+            start, end = _trim(text, start + heading.end(), end)
+            if start < end and text[start] in ":：":
+                start, end = _trim(text, start + 1, end)
+            columns = (_Column("unknown", "nutrient"),)
+            if start == end:
+                continue
+        cells = _cells(text, start, end)
+        first = text[slice(*cells[0])]
+        label = _LABEL.match(first)
+        if not label:
+            if not active:
+                continue
+            header_cells = cells[1:] if _TABLE_LABEL.fullmatch(first) or (not first and len(cells) > 1) else cells
+            candidates = [_column(text[slice(*span)], span) for span in header_cells]
+            header_like = any(_COLUMN_CUE.match(_normalize(text[slice(*span)])) for span in header_cells)
+            if any(candidates) or heading or _TABLE_LABEL.fullmatch(first) or header_like:
+                basis_keys = {(col.basis, col.kind) for col in candidates if col is not None}
+                if len(basis_keys) == len(candidates) and None not in candidates:
+                    columns = tuple(col for col in candidates if col is not None)
+                else:
+                    columns = ()
+                    warnings.append(ParseWarning("ambiguous_columns", (start, end)))
+            continue
+
+        name_span = (cells[0][0], cells[0][0] + label.end("name"))
+        original_name = text[slice(*name_span)]
+        name = _LABELS[original_name.casefold()]
+        if not active and name not in _PACKAGE:
+            continue
+        field_start, field_end = name_span[1], cells[0][1]
+        field_unit = _FIELD_UNIT.match(text[field_start:field_end])
+        inherited_unit = field_unit[1] if field_unit else None
+        if field_unit:
+            field_start += field_unit.end()
+        field_start, _ = _trim(text, field_start, field_end)
+        if field_start < field_end and text[field_start] in ":：":
+            field_start += 1
+        inline = _trim(text, field_start, field_end)
+        data = ([inline] if inline[0] != inline[1] or len(cells) == 1 else []) + cells[1:]
+        if name in _PACKAGE:
+            if len(data) != 1:
+                warnings.append(ParseWarning("ambiguous_package_measure", (start, end)))
+                continue
+            expected = _NET_DIMENSIONS.get(original_name.casefold())
+            # Retain the recognized printed dimension so the evidence can show the mismatch.
+            dimensions = {info[0] for info in _UNITS.values()} if expected else _dimensions(name)
+            amount = _parse_amount(text, data[0], inherited_unit, dimensions, warnings)
+            measure = PackageMeasure(name, original_name, name_span, amount, expected)
+            if measure.has_unit_conflict:
+                warnings.append(ParseWarning("contradictory_package_unit", amount.span))
+            measures.append(measure)
+            continue
+        if not columns or len(data) != len(columns):
+            warnings.append(ParseWarning("ambiguous_columns", (start, end)))
+            continue
+        for index, (column, span) in enumerate(zip(columns, data, strict=True)):
+            units = {"percent"} if column.kind == "daily_value" else _dimensions(name)
+            unit = "%" if column.kind == "daily_value" else inherited_unit
+            if span[0] == span[1]:
+                # Empty delimited cells still occupy their printed column.
+                amount = Amount("", span, "missing")
+            else:
+                amount = _parse_amount(text, span, unit, units, warnings)
+            values.append(NutritionValue(
+                name, original_name, name_span, column.basis, column.kind, index, column.span, amount,
+            ))
+            if column.kind == "nutrient" and column.basis == "unknown":
+                warnings.append(ParseWarning("unknown_basis", span))
+
+    _flag_conflicts(values, measures, warnings)
+    if not values and not measures:
+        warnings.append(ParseWarning("no_nutrition_values", (0, len(text))))
+    return NutritionResult(text, normalized, tuple(values), tuple(measures), tuple(warnings))
