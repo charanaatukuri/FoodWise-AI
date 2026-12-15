@@ -1,5 +1,6 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import { textAnalysisLocale } from './textAnalysisLocales.js'
 
 export const languages = { en: 'English', te: 'తెలుగు', hi: 'हिन्दी' }
 
@@ -92,6 +93,10 @@ export const savedLocale = () => {
 i18n.use(initReactI18next).init({
   lng: queryLocale() || savedLocale() || 'en',
   fallbackLng: 'en',
-  resources: { en: { translation: en }, te: { translation: te }, hi: { translation: hi } },
+  resources: {
+    en: { translation: { ...en, text: textAnalysisLocale('en') } },
+    te: { translation: { ...te, text: textAnalysisLocale('te') } },
+    hi: { translation: { ...hi, text: textAnalysisLocale('hi') } },
+  },
   interpolation: { escapeValue: false },
 })

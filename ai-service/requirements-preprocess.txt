@@ -1,0 +1,3 @@
+# Partial preprocessing dependencies. Image decoding and OCR are separate.
+-r requirements.txt
+numpy==2.2.6

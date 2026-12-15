@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "catalog_version": "1.0.0",
+  "reviewed_on": "2026-12-15",
+  "sources": [
+    {
+      "id": "codex_rep25_fa",
+      "publisher": "Codex Alimentarius Commission (FAO/WHO)",
+      "title": "Report of the Fifty-fifth Session of the Codex Committee on Food Additives",
+      "url": "https://www.fao.org/fao-who-codexalimentarius/sh-proxy/de/?lnk=1&url=https%253A%252F%252Fworkspace.fao.org%252Fsites%252Fcodex%252FMeetings%252FCX-711-55%252F%25E2%2598%2585Final%252520report%252FREP25_FAe.pdf#page=60",
+      "jurisdiction": "International",
+      "version_or_date": "REP25/FA (2025)",
+      "locator": "INS 300 and INS 330 rows in the proposed GSFA table amendments",
+      "evidence_limitations": "Used for the names, INS identifiers and a subset of functional classes. The proposal is not used as evidence of local adoption, allowable use or dose."
+    },
+    {
+      "id": "fssai_appendix_c",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Food Products Standards and Food Additives Regulations Compendium, Appendix C",
+      "url": "https://www.fssai.gov.in/upload/uploadfiles/files/Appendix%20C%282%29.pdf#page=46",
+      "jurisdiction": "India",
+      "version_or_date": "Version 2 (2025-08-01)",
+      "locator": "Printed page 46, entries 58 and 60",
+      "evidence_limitations": "Processing-aid compendium entries corroborate carbonate names and INS identifiers. No permission, food category or use level is carried into this catalog."
+    },
+    {
+      "id": "jecfa_hydrogen_carbonate",
+      "publisher": "Joint FAO/WHO Expert Committee on Food Additives",
+      "title": "Sodium Hydrogen Carbonate Specifications",
+      "url": "https://www.fao.org/fileadmin/user_upload/jecfa_additives/docs/Monograph1/Additive-407.pdf#page=1",
+      "jurisdiction": "International",
+      "version_or_date": "FAO JECFA Monographs 1 (2006), specifications revised in 2002",
+      "locator": "Synonyms and definition",
+      "evidence_limitations": "Used for identity, INS identifier and English aliases only. Evaluation and intake conclusions are outside this record."
+    },
+    {
+      "id": "jecfa_sodium_carbonate",
+      "publisher": "Joint FAO/WHO Expert Committee on Food Additives",
+      "title": "Sodium Carbonate Specification Index",
+      "url": "https://www.fao.org/food/food-safety-quality/scientific-advice/jecfa/jecfa-additives/detail/en/c/197/",
+      "jurisdiction": "International",
+      "version_or_date": "Specification Monograph 1 (2006)",
+      "locator": "Additive, synonyms and INS number",
+      "evidence_limitations": "Used for identity and the English synonym only."
+    },
+    {
+      "id": "efsa_carbonates",
+      "publisher": "European Food Safety Authority",
+      "title": "Call for scientific data on miscellaneous food additives, 2012–2013",
+      "url": "https://www.efsa.europa.eu/en/consultations/call/call-scientific-data-miscellaneous-food-additives-permitted-eu-and",
+      "jurisdiction": "European Union",
+      "version_or_date": "2012-07-05",
+      "locator": "Annex 1, acidity regulators, E 500 (i) and E 500 (ii)",
+      "evidence_limitations": "The expired call corroborates code-to-name mappings and the acidity-regulator category. It is not a current approval or a safety opinion."
+    },
+    {
+      "id": "eu_additive_specs",
+      "publisher": "European Commission via EUR-Lex",
+      "title": "Commission Regulation (EU) No 231/2012, food additive specifications",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A02012R0231-20261108",
+      "jurisdiction": "European Union",
+      "version_or_date": "Consolidated text 2026-11-08",
+      "locator": "Annex entries E 300, E 330, E 500 (i), and E 500 (ii)",
+      "evidence_limitations": "Specification headings corroborate identifiers and identities. Food-specific permission, purity testing of a product and current regulatory status are outside this catalog."
+    }
+  ],
+  "records": [
+    {
+      "id": "l_ascorbic_acid",
+      "canonical_name": "L-Ascorbic acid",
+      "aliases": {
+        "en": ["Ascorbic acid"],
+        "te": ["ఆస్కార్బిక్ ఆమ్లం", "ఎల్-ఆస్కార్బిక్ ఆమ్లం"],
+        "hi": ["एस्कॉर्बिक अम्ल", "एल-एस्कॉर्बिक अम्ल"]
+      },
+      "codes": ["INS 300", "E 300"],
+      "functional_categories": ["antioxidant", "acidity_regulator"],
+      "source_ids": ["codex_rep25_fa", "eu_additive_specs"]
+    },
+    {
+      "id": "citric_acid",
+      "canonical_name": "Citric acid",
+      "aliases": {
+        "en": [],
+        "te": ["సిట్రిక్ ఆమ్లం", "సిట్రిక్ యాసిడ్"],
+        "hi": ["सिट्रिक अम्ल", "सिट्रिक एसिड"]
+      },
+      "codes": ["INS 330", "E 330"],
+      "functional_categories": ["acidity_regulator", "antioxidant"],
+      "source_ids": ["codex_rep25_fa", "eu_additive_specs"]
+    },
+    {
+      "id": "sodium_carbonate",
+      "canonical_name": "Sodium carbonate",
+      "aliases": {
+        "en": ["Soda ash"],
+        "te": ["సోడియం కార్బోనేట్"],
+        "hi": ["सोडियम कार्बोनेट"]
+      },
+      "codes": ["INS 500(i)", "E 500(i)"],
+      "functional_categories": ["acidity_regulator"],
+      "source_ids": ["fssai_appendix_c", "jecfa_sodium_carbonate", "efsa_carbonates", "eu_additive_specs"]
+    },
+    {
+      "id": "sodium_hydrogen_carbonate",
+      "canonical_name": "Sodium hydrogen carbonate",
+      "aliases": {
+        "en": ["Sodium bicarbonate", "Bicarbonate of soda", "Baking soda"],
+        "te": ["సోడియం బైకార్బోనేట్", "సోడియం హైడ్రోజన్ కార్బోనేట్", "బేకింగ్ సోడా"],
+        "hi": ["सोडियम बाइकार्बोनेट", "सोडियम हाइड्रोजन कार्बोनेट", "बेकिंग सोडा"]
+      },
+      "codes": ["INS 500(ii)", "E 500(ii)"],
+      "functional_categories": ["acidity_regulator"],
+      "source_ids": ["fssai_appendix_c", "jecfa_hydrogen_carbonate", "efsa_carbonates", "eu_additive_specs"]
+    }
+  ]
+}

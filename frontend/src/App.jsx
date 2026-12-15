@@ -3,13 +3,17 @@ import { Link, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { languages, queryLocale, savedLocale } from './locales.js'
 import { errorMessage, validFiles } from './upload.js'
+import TextAnalysis from './TextAnalysis.jsx'
 
-function FeatureLinks() {
+function FeatureLinks({ assisted }) {
   const { t } = useTranslation()
   return (
     <div className="feature-grid">
       <Link className="feature primary-feature" to="/scan/ingredients">
         <strong>{t('label')}</strong><span>{t('labelHelp')}</span>
+      </Link>
+      <Link className="feature" to={assisted ? '/assisted/analyze/text' : '/analyze/text'}>
+        <strong>{t('text.title')}</strong><span>{t('text.entryHelp')}</span>
       </Link>
       <Link className="feature" to="/scan/freshness">
         <strong>{t('fresh')}</strong><span>{t('freshHelp')}</span>
@@ -24,7 +28,7 @@ function Home({ assisted, changeLanguage }) {
     <>
       <h1 tabIndex={-1}>{t(assisted ? 'assistedTitle' : 'title')}</h1>
       <p className="intro">{t(assisted ? 'assistedIntro' : 'intro')}</p>
-      <FeatureLinks />
+      <FeatureLinks assisted={assisted} />
       {assisted && (
         <div className="assisted-actions">
           <details><summary>{t('voice')}</summary><p>{t('voiceLater')}</p></details>
@@ -91,6 +95,7 @@ function FoodScan() {
     <>
       <h1 tabIndex={-1}>{t('label')}</h1>
       <p className="intro">{t('labelHelp')}</p>
+      <Link className="analysis-route-link" to="/analyze/text">{t('text.title')}</Link>
       <form className="panel" onSubmit={submit} aria-busy={status.type === 'loading'}>
         <label htmlFor="photos">{t('photo')}</label>
         <p id="upload-help">{t('uploadHelp')}</p>
@@ -164,7 +169,12 @@ export default function App() {
   const [choose, setChoose] = useState(() => !queryLocale() && !savedLocale())
   const location = useLocation()
   const navigate = useNavigate()
-  const assisted = location.pathname === '/assisted'
+  const assisted = location.pathname === '/assisted' || location.pathname.startsWith('/assisted/')
+  const textAnalysis = ['/analyze/text', '/assisted/analyze/text'].includes(location.pathname)
+  const modeDestination = assisted
+    ? (textAnalysis ? '/analyze/text' : '/')
+    : (textAnalysis ? '/assisted/analyze/text' : '/assisted')
+  const modeLabel = assisted ? (textAnalysis ? 'text.standardMode' : 'standard') : 'assisted'
   const main = useRef(null)
   const previousScreen = useRef({ pathname: location.pathname, choose })
   const languageTrigger = useRef(null)
@@ -205,7 +215,7 @@ export default function App() {
       <header className="header">
         <Link className="brand" to="/" aria-label={t('home')}><span aria-hidden="true">◒</span> FoodWise AI</Link>
         {!choose && <nav aria-label={t('home')}>
-          <Link to={assisted ? '/' : '/assisted'}>{t(assisted ? 'standard' : 'assisted')}</Link>
+          <Link to={modeDestination}>{t(modeLabel)}</Link>
           <button id="header-language" className="text-button" onClick={openLanguages}>{t('language')}</button>
         </nav>}
       </header>
@@ -222,6 +232,8 @@ export default function App() {
         ) : (
           <Routes>
             <Route path="/assisted" element={<Home assisted changeLanguage={openLanguages} />} />
+            <Route path="/analyze/text" element={<TextAnalysis key="manual-standard" />} />
+            <Route path="/assisted/analyze/text" element={<TextAnalysis key="manual-assisted" assisted />} />
             <Route path="/scan/ingredients" element={<FoodScan />} />
             <Route path="/scan/freshness" element={<Freshness />} />
             <Route path="*" element={<Home />} />

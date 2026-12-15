@@ -1,12 +1,22 @@
+import asyncio
 import json
+import re
+from decimal import Decimal
+from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartParser
+from starlette.requests import ClientDisconnect
 
+from analysis import analyze_label
+from ingredients.parser import MAX_TEXT_LENGTH
+from nutrition import ConsumptionQuantity
+from nutrition.consumption import MAX_MASS_OR_VOLUME, MAX_PACKET_OR_SERVING_COUNT
 from schemas import (
     Envelope, ErrorDetail, ErrorEnvelope, ExtractedField, FieldError,
     Health, Page, Readiness, ScanMetadata, ScanResult, Warning,
@@ -15,17 +25,22 @@ from schemas import (
 MAX_IMAGE = 5 * 1024 * 1024
 MAX_REQUEST = 16 * 1024 * 1024
 MAX_METADATA = 4096
+MAX_TEXT_BODY = 128 * 1024
+MAX_TEXT_RESPONSE = 4 * 1024 * 1024
+TEXT_MEDIA = re.compile(r'application/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?', re.I)
+AMOUNT_PATTERN = r"^(0|[1-9][0-9]{0,6})(\.[0-9]{1,6})?$"
+text_admission = asyncio.Semaphore(2)
 # Keep this bounded fixture endpoint entirely in memory.
 MultiPartParser.spool_max_size = MAX_REQUEST
 MEDIA_SIGNATURES = {"image/webp": b"RIFF", "image/jpeg": b"\xff\xd8\xff", "image/png": b"\x89PNG\r\n\x1a\n"}
 
-app = FastAPI(title="FoodWise AI private fixture service", version="1.0.0")
+app = FastAPI(title="FoodWise AI private service", version="1.0.0")
 
 
 class ApiError(Exception):
-    def __init__(self, status, code, key, fields=()):
+    def __init__(self, status, code, key, fields=(), *, retryable=False):
         self.status = status
-        self.detail = ErrorDetail(code=code, messageKey=key, fieldErrors=list(fields))
+        self.detail = ErrorDetail(code=code, messageKey=key, fieldErrors=list(fields), retryable=retryable)
 
 
 def locale_for(header):
@@ -73,6 +88,97 @@ def envelope(request, data, warnings=()):
         "requestId": request.state.request_id, "locale": request.state.locale,
         "warnings": list(warnings), "data": data,
     }
+
+
+class TextConsumption(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    amount: str = Field(pattern=AMOUNT_PATTERN, max_length=14)
+    unit: Literal["packets", "servings", "g", "mL"]
+
+
+class TextAnalysisRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    text: str = Field(min_length=1, max_length=MAX_TEXT_LENGTH)
+    consumption: TextConsumption | None = None
+
+
+def unique_json_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON field")
+        result[key] = value
+    return result
+
+
+def reject_json_constant(_value):
+    raise ValueError("Nonfinite JSON constant")
+
+
+async def read_text_request(request):
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_TEXT_BODY:
+            raise ApiError(413, "REQUEST_TOO_LARGE", "errors.invalidInput")
+        body.extend(chunk)
+    raw = json.loads(body.decode("utf-8"), object_pairs_hook=unique_json_fields,
+                     parse_constant=reject_json_constant)
+    if isinstance(raw, dict) and isinstance(raw.get("text"), str):
+        raw["text"].encode("utf-8")  # JSON escapes can encode lone surrogates.
+    return TextAnalysisRequest.model_validate(raw)
+
+
+@app.post(
+    "/internal/v1/text-analysis", response_model=Envelope[dict],
+    responses={code: {"model": ErrorEnvelope} for code in (400, 413, 415, 422, 429, 503)},
+    openapi_extra={"requestBody": {"required": True, "content": {
+        "application/json": {"schema": {
+            "type": "object", "required": ["text"], "additionalProperties": False,
+            "properties": {
+                "text": {"type": "string", "minLength": 1, "maxLength": MAX_TEXT_LENGTH},
+                "consumption": {"anyOf": [TextConsumption.model_json_schema(), {"type": "null"}]},
+            },
+        }},
+    }}},
+)
+async def text_analysis(request: Request):
+    media = request.headers.get("content-type", "").strip()
+    encoding = request.headers.get("content-encoding", "identity").strip().lower()
+    if not TEXT_MEDIA.fullmatch(media) or encoding != "identity":
+        raise ApiError(415, "UNSUPPORTED_MEDIA_TYPE", "errors.invalidInput")
+    length = request.headers.get("content-length")
+    if length is not None and (not length.isascii() or not length.isdecimal()):
+        raise ApiError(400, "MALFORMED_REQUEST", "errors.invalidInput")
+    if length is not None and (len(length) > 18 or int(length) > MAX_TEXT_BODY):
+        raise ApiError(413, "REQUEST_TOO_LARGE", "errors.invalidInput")
+    if text_admission.locked():
+        raise ApiError(429, "TOO_MANY_REQUESTS", "errors.tryAgain", retryable=True)
+    async with text_admission:
+        try:
+            payload = await read_text_request(request)
+        except ValidationError:
+            raise ApiError(422, "INVALID_INPUT", "errors.invalidInput") from None
+        except (ValueError, RecursionError, ClientDisconnect):
+            raise ApiError(400, "MALFORMED_REQUEST", "errors.invalidInput") from None
+        if not payload.text.strip():
+            raise ApiError(422, "INVALID_INPUT", "errors.invalidInput")
+        quantity = None
+        if payload.consumption is not None:
+            amount = Decimal(payload.consumption.amount)
+            unit = payload.consumption.unit
+            maximum = MAX_PACKET_OR_SERVING_COUNT if unit in {"packets", "servings"} else MAX_MASS_OR_VOLUME
+            if amount > maximum:
+                raise ApiError(422, "INVALID_INPUT", "errors.invalidInput")
+            quantity = ConsumptionQuantity(amount, unit)
+        try:
+            result = await run_in_threadpool(analyze_label, payload.text, source="manual", consumption=quantity)
+            response = JSONResponse(envelope(request, result.to_dict()))
+        except Exception:
+            # Do not send or log errors that might contain caller text.
+            raise ApiError(503, "ANALYSIS_UNAVAILABLE", "errors.analysisUnavailable", retryable=True) from None
+        if len(response.body) > MAX_TEXT_RESPONSE:
+            raise ApiError(422, "ANALYSIS_RESULT_TOO_LARGE", "errors.invalidInput")
+        return response
 
 
 @app.get("/health/live", response_model=Envelope[Health])

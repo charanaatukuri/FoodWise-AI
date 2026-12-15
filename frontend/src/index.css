@@ -43,3 +43,47 @@ input[type=file]::file-selector-button { border: 1px solid #c4d8cc; border-radiu
 .error { margin-top: 1rem; padding: .65rem; color: #7a2018; border-inline-start: .3rem solid; }
 .status { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; border-top: 1px solid #d6e2d8; padding: .8rem 0; }
 @media (min-width: 38rem) { .feature-grid { grid-template-columns: 1fr 1fr; } }
+
+.analysis-screen { overflow-wrap: anywhere; }
+.analysis-route-link, .analysis-details a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: #123d32;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.analysis-screen textarea, .analysis-screen input, .analysis-screen select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: .65rem .75rem;
+  border: 1px solid #648476;
+  border-radius: .5rem;
+  background: #fff;
+  color: #172b25;
+}
+.analysis-screen textarea { resize: vertical; }
+.analysis-screen [aria-invalid=true] { border-color: #7a2018; }
+.analysis-quantity { min-width: 0; padding: .6rem 0; }
+.analysis-quantity legend, .analysis-section h3 { color: #123d32; font-weight: 740; }
+.analysis-quantity-grid, .analysis-actions { display: grid; gap: .75rem; margin-top: .5rem; }
+.analysis-actions [aria-disabled=true] { opacity: .7; cursor: wait; }
+.analysis-result { margin-top: 2rem; }
+.analysis-section-status { color: #325b4c; font-weight: 650; }
+.analysis-tree, .analysis-rows, .analysis-details ul { display: grid; gap: .6rem; }
+.analysis-tree { list-style: decimal; padding-inline-start: 1.4rem; }
+.analysis-tree .analysis-tree { margin-top: .5rem; }
+.analysis-rows > li { padding: .6rem 0; border-bottom: 1px solid #d6e2d8; }
+.analysis-details { margin-top: .45rem; padding: 0 .65rem .35rem; }
+.analysis-details p { white-space: pre-wrap; }
+.analysis-assisted { font-size: 1.13rem; }
+.analysis-assisted .analysis-actions { grid-template-columns: 1fr; }
+.analysis-assisted .analysis-actions button, .analysis-assisted .analysis-route-link,
+.analysis-assisted summary, .analysis-assisted select, .analysis-assisted input { min-height: 56px; }
+@media (min-width: 38rem) {
+  .analysis-quantity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analysis-actions { display: flex; flex-wrap: wrap; }
+  .analysis-assisted .analysis-actions { display: grid; }
+}
