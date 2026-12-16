@@ -58,6 +58,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Test Linux OCR preflight checks
+        run: /usr/bin/python3 -B -m unittest discover -s .github/scripts -p test_ocr_linux_preflight.py
+
       - name: Set up Python 3.12
         uses: actions/setup-python@v6.1.0
         with:
