@@ -1,0 +1,153 @@
+"""Inventory the proposed OCR build tools without installing or compiling anything."""
+
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+import apt_pkg
+
+
+SECURITY_FLOORS = {
+    "glibc": ("2.39-0ubuntu8.13", "USN-9730-1"),
+    "gcc-13": ("13.3.0-6ubuntu2~24.04.2", "USN-9787-1"),
+    "gcc-14": ("14.2.0-4ubuntu2~24.04.2", "USN-9787-1"),
+}
+
+TOOLS = (
+    "/usr/bin/gcc-13", "/usr/bin/g++-13", "/usr/bin/as", "/usr/bin/ld.bfd",
+    "/usr/bin/ar", "/usr/bin/ranlib", "/usr/bin/readelf", "/usr/bin/make",
+    "/usr/bin/git", "/usr/bin/curl", "/usr/bin/bash", "/usr/bin/python3",
+    "/usr/bin/sha256sum", "/usr/bin/install", "/usr/bin/mktemp", "/usr/bin/sort",
+    "/usr/bin/find", "/usr/bin/grep", "/usr/bin/awk", "/usr/bin/sed",
+)
+
+
+def output(*command):
+    return subprocess.check_output(command, text=True, timeout=10).strip()
+
+
+def package_owner(path):
+    resolved = path.resolve(strict=True)
+    # On usrmerged Ubuntu, dpkg may retain a pre-merge /lib path.
+    aliases = [str(path), str(resolved), str(resolved).removeprefix("/usr")]
+    for alias in dict.fromkeys(aliases):
+        result = subprocess.run(
+            ["dpkg-query", "-S", alias], capture_output=True, text=True, timeout=10
+        )
+        if result.returncode == 0:
+            owners = [line.split(": ", 1)[0] for line in result.stdout.splitlines()
+                      if line.endswith(f": {alias}")]
+            if len(owners) == 1 and "," not in owners[0]:
+                return owners[0]
+    return None
+
+
+def installed_closure(cache, roots):
+    pending = [cache[name].current_ver for name in sorted(roots)]
+    if any(version is None for version in pending):
+        raise RuntimeError("A required package is missing from the installed APT database")
+    closure = {}
+    while pending:
+        version = pending.pop()
+        key = (version.parent_pkg.name, version.arch)
+        if key in closure:
+            continue
+        closure[key] = version
+        for kind in ("PreDepends", "Depends"):
+            for alternatives in version.depends_list.get(kind, ()):
+                installed = [target for dependency in alternatives
+                             for target in dependency.all_targets()
+                             if target == target.parent_pkg.current_ver]
+                if not installed:
+                    raise RuntimeError(f"Unresolved {kind} for {key}: {alternatives}")
+                pending.extend(installed)
+    return closure
+
+
+def main():
+    if (os.environ.get("RUNNER_ARCH") != "X64" or
+            os.freedesktop_os_release().get("VERSION_CODENAME") != "noble" or
+            output("dpkg", "--print-architecture") != "amd64"):
+        raise RuntimeError("Expected the Ubuntu 24.04 amd64 runner")
+    print(f"Runner image: {os.environ.get('ImageVersion', 'unknown')}")
+    cmake = shutil.which("cmake")
+    if not cmake:
+        raise RuntimeError("CMake is missing")
+
+    tools = [Path(path) for path in (*TOOLS, cmake)]
+    tools.append(Path(output("/usr/bin/git", "--exec-path")) / "git-remote-https")
+    for driver, helpers in (("/usr/bin/gcc-13", ("cc1", "collect2", "lto-wrapper")),
+                            ("/usr/bin/g++-13", ("cc1plus",))):
+        tools.extend(Path(output(driver, f"-print-prog-name={helper}")) for helper in helpers)
+
+    for executable in ("/usr/bin/gcc-13", "/usr/bin/g++-13", "/usr/bin/ld.bfd", cmake):
+        print(f"{executable}: {output(executable, '--version').splitlines()[0]}")
+    print(output("getconf", "GNU_LIBC_VERSION"))
+
+    roots = {"libc6:amd64", "libc6-dev:amd64", "libc-bin:amd64", "libgcc-s1:amd64",
+             "libstdc++6:amd64", "libstdc++-13-dev:amd64", "linux-libc-dev:amd64",
+             "binutils", "ca-certificates", "python3-apt"}
+    gaps = set()
+    print("\nTool paths and existing dynamic libraries:")
+    for tool in tools:
+        resolved = tool.resolve(strict=True)
+        print(f"{tool} -> {resolved}")
+        owner = package_owner(tool)
+        if owner:
+            roots.add(owner)
+        else:
+            gaps.add(f"Non-dpkg tool: {resolved}. Verify publisher and bundled components.")
+        with resolved.open("rb") as executable_file:
+            if executable_file.read(4) != b"\x7fELF":
+                raise RuntimeError(f"Tool resolved to a non-ELF executable: {resolved}")
+        # Only inspect runner-provided tools. This preflight never obtains or loads OCR binaries.
+        elf = output("/usr/bin/readelf", "-l", str(resolved))
+        if "Requesting program interpreter:" not in elf:
+            gaps.add(f"No dynamic interpreter for {resolved}. Review statically linked components.")
+            continue
+        libraries = output("/usr/bin/ldd", str(resolved))
+        if "not found" in libraries:
+            raise RuntimeError(f"Missing dynamic library for {resolved}: {libraries}")
+        for line in libraries.splitlines():
+            match = re.search(r"(?:=>\s+|^\s*)(/\S+)\s+\(0x", line)
+            if not match:
+                if not line.strip().startswith("linux-vdso.so."):
+                    raise RuntimeError(f"Unexpected loader entry for {resolved}: {line}")
+                continue
+            path = Path(match[1])
+            owner = package_owner(path)
+            print(f"  {path} ({owner or 'owner unknown'})")
+            if owner:
+                roots.add(owner)
+            else:
+                gaps.add(f"Unmapped dynamic library: {path}")
+
+    apt_pkg.init()
+    apt_pkg.config.set("Dir::Cache::pkgcache", "")
+    apt_pkg.config.set("Dir::Cache::srcpkgcache", "")
+    cache = apt_pkg.Cache(None)
+    closure = installed_closure(cache, roots)
+    print("\nBinary package\tRevision\tSource package\tSource revision")
+    outdated = []
+    for (name, arch), version in sorted(closure.items()):
+        print(f"{name}:{arch}\t{version.ver_str}\t{version.source_name}\t{version.source_version}")
+        if version.source_name in SECURITY_FLOORS:
+            floor, notice = SECURITY_FLOORS[version.source_name]
+            passed = apt_pkg.version_compare(version.source_version, floor) >= 0
+            print(f"  {'PASS' if passed else 'BELOW FIX'} {notice}: require {floor} or newer")
+            if not passed:
+                outdated.append(f"{name}:{arch}")
+
+    for gap in sorted(gaps):
+        print(f"REVIEW: {gap}")
+    print("Full security approval requires review of all recorded sources and any bundled components.")
+    if outdated:
+        print("\nCandidate binary revisions from the runner's existing APT indexes:")
+        print(output("apt-cache", "policy", *outdated))
+        raise SystemExit("One or more installed revisions are below a verified Ubuntu security fix")
+
+
+if __name__ == "__main__":
+    main()
