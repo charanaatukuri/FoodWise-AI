@@ -1,0 +1,35 @@
+name: Windows OCR build proof
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-ocr-build-proof
+  cancel-in-progress: false
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out reviewed workflow source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and inspect without running OCR
+        run: ./.github/scripts/build-ocr-windows.ps1
+
+      - name: Upload inspected build proof
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: foodwise-ocr-windows-x64-build-proof
+          path: ${{ runner.temp }}/foodwise-ocr-${{ github.run_id }}-${{ github.run_attempt }}/proof/
+          retention-days: 3
+          if-no-files-found: error
