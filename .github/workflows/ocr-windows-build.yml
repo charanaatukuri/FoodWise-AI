@@ -24,6 +24,8 @@ jobs:
           persist-credentials: false
 
       - name: Build and inspect without running OCR
+        env:
+          OCR_PROVENANCE_TOKEN: ${{ github.token }}
         run: ./.github/scripts/build-ocr-windows.ps1
 
       - name: Upload inspected build proof

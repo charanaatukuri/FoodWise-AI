@@ -559,4 +559,10 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 ### Phase 3B.2A — GitHub-hosted Windows x64 build preparation
 
 - [x] Drafted a manual-only Windows build workflow and its isolated build and PE inspection script. The workflow pins both upstream source commits and official action SHAs, records the dependency inventory, and uploads checked artifacts with a SHA-256 manifest. Foundation CI was preserved.
-- [ ] Review and publish the workflow before approving a single hosted dispatch. Confirm available compute allowance and artifact storage. No hosted build, binary execution or model download has occurred. See the [runner, cost and approval details](OCR_WINDOWS_BUILD.md#phase-3b2a--proposed-hosted-proof).
+- [x] Published the workflow in PR #6. The owner confirmed $11.93 of included compute allowance and 0.5 GB of artifact storage before approving one manual dispatch. See the [runner, cost and approval details](OCR_WINDOWS_BUILD.md#phase-3b2a--proposed-hosted-proof).
+
+### Phase 3B.2C — First hosted Windows OCR build
+
+- The [first manual run](https://github.com/charanaatukuri/FoodWise-AI/actions/runs/49732398119) failed after 25 seconds. The unauthenticated GitHub API request for the signed Tesseract tag hit the rate limit before source fetch or compilation. PE, DLL, linker and SHA-256 checks were unreached, and no artifact was generated.
+- Scoped the existing read-only Actions token to the build step. The script removes it from the process environment before using it for the fixed HTTPS tag request, disables redirects, and reports API failures without logging request details. Tag signature and commit checks still gate the build.
+- Hosted authentication and the build proof remain pending a separately approved dispatch. The first run used `windows-2025-vs2026`; compatibility with the script's Visual Studio 2022 and v143 requirements remains unverified. No OCR binaries were executed and no language models were downloaded.
