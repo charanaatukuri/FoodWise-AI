@@ -571,3 +571,15 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 
 - The [second manual run](https://github.com/charanaatukuri/FoodWise-AI/actions/runs/49753291679) passed authenticated tag verification and checked out both pinned source commits. It failed after 23 seconds because the `windows-2025-vs2026` image lacked the Visual Studio 2022 x64 MSVC installation the script requires. Compilation and binary inspection were unreached, and no artifact was produced.
 - Changed the OCR workflow runner to `windows-2022`. Its published inventory lists Visual Studio 2022, x64 MSVC tools, Windows SDK 10.0.26100.0 and CMake 3.31.6. The 20-minute timeout and existing build and inspection script are unchanged. Hosted build verification awaits separate dispatch approval. See the [official Windows Server 2022 inventory](https://github.com/actions/runner-images/blob/main/images/windows/Windows2022-Readme.md).
+
+### Phase 3B.3A — Local OCR binary validation
+
+- The [Windows build proof](https://github.com/charanaatukuri/FoodWise-AI/actions/runs/49754700682) passed. Reverified the ZIP SHA-256 and all 10 manifest entries before extraction, then rehashed the extracted files in `%LOCALAPPDATA%\FoodWiseTools\tesseract-5.5.5-win-x64-49754700682`.
+- Static checks passed for AMD64 PE32+, the 15 expected DLL imports, local Windows and Microsoft runtime files, and both upstream licenses. Build metadata identifies Tesseract 5.5.5 and Leptonica 1.88.0 development.
+- Windows Application Control blocked process creation for `--version`. Stopped there. The executable did not run and `--help` was not attempted. Runtime version confirmation and OCR remain pending. See the [dependency matrix](DEPENDENCY_MATRIX.md#local-windows-ocr-build-proof) for hashes and rollback.
+
+### Phase 3B.3D — Hosted OCR runtime validation preparation
+
+- Correlated Code Integrity events 3077, 3089 and 3118 to the verified unsigned executable. The enforced `VerifiedAndReputableDesktop` policy identifies Windows Smart App Control as the local blocker. The local artifact and policy were preserved.
+- Prepared a separate manual-only `windows-2022` job with a five-minute timeout. It pins artifact `16978551655` to run `49754700682`, verifies the archive and all ten manifest entries, and extracts only allowlisted files into runner temp. The download token is scoped to artifact retrieval. The smoke step verifies the executable digest again and runs only `--version` and `--help`, with a ten-second timeout per invocation and no images or language models.
+- Artifact metadata currently lists an expiry of **2026-12-19 08:38:41 UTC**. Hosted execution awaits approval. An expired artifact or policy rejection stops validation. Local OCR and language validation remain pending.
