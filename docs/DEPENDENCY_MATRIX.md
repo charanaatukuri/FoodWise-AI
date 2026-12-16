@@ -226,6 +226,18 @@ An isolated worker can enforce process memory, execution deadline and process-tr
 - To roll back, verify the full installation path and remove only the versioned directory above. The extraction made no global PATH, runtime installation, or application configuration changes.
 - The correlated Code Integrity events identify Smart App Control's `VerifiedAndReputableDesktop` policy as the local block. The separate manual hosted job uses the same pinned archive on `windows-2022` under the runner's existing policy. It checks only CLI startup and reported versions. Artifact `16978551655` expires on **2026-12-19 at 08:38:41 UTC**. Hosted execution and local runtime compatibility remain unverified. See [Microsoft's inbox policy list](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/operations/inbox-appcontrol-policies).
 
+### Linux OCR toolchain remediation
+
+The last hosted preflight observed GCC and G++ below the reviewed fix. It did not finish the package inventory. The following exact amd64 candidates are published in Ubuntu Noble's security pocket. They are starting pins for the reviewed advisories. Approve a complete closure before creating the build environment.
+
+| Binary packages | Exact candidate | Evidence |
+| --- | --- | --- |
+| `gcc-13`, `g++-13`, `libstdc++-13-dev` | `13.3.0-6ubuntu2~24.04.2` | [Canonical USN-9787-1](https://ubuntu.com/security/notices/USN-9787-1) · [Ubuntu GCC 13 publication](https://launchpad.net/ubuntu/+source/gcc-13/13.3.0-6ubuntu2~24.04.2) |
+| `libc6`, `libc-bin`, `libc6-dev` | `2.39-0ubuntu8.13` | [Canonical USN-9730-1](https://ubuntu.com/security/notices/USN-9730-1) · [Ubuntu glibc publication](https://launchpad.net/ubuntu/+source/glibc/2.39-0ubuntu8.13) |
+| `libstdc++6`, `libgcc-s1` | `14.2.0-4ubuntu2~24.04.2` | [Canonical USN-9787-1](https://ubuntu.com/security/notices/USN-9787-1) · [Ubuntu GCC 14 publication](https://launchpad.net/ubuntu/+source/gcc-14/14.2.0-4ubuntu2~24.04.2) |
+
+Prefer a published Ubuntu 24.04 amd64 runner image whose actual package inventory meets current fixes. If a suitable image is unavailable, propose a separately approved disposable Noble amd64 build image with its base pinned by digest and APT fixed to a timestamped, signed Ubuntu archive snapshot that contains the reviewed versions. Resolve the exact package pins from `noble`, `noble-updates` and `noble-security` on that base in a simulation without recommended packages. Confirm no downgrades, removals, unresolved alternatives or unapproved packages. Review the resolved source versions and CMake's provenance and bundled libraries against current advisories. Record the snapshot timestamp, signed index digests, repository and pocket, architecture, source and binary revisions, and SHA-256 for each resolved package. Provision only the approved lock in the disposable build image, record the image digest and rerun the corrected inventory against it before compiling. Keep distribution Leptonica outside the recipe and verify the pinned static Leptonica library in the eventual final link. [Ubuntu Snapshot Service](https://snapshot.ubuntu.com/) · [Ubuntu security data](https://documentation.ubuntu.com/security/security-updates/oval/)
+
 ### Offline CPU OCR candidates
 
 All candidates require trusted model assets, explicit local paths and offline testing. Engine and model quality on packaged labels, CPU latency, and peak RAM are unmeasured. The budgets below are planning ranges for one worker and do not establish two-upload capacity.
