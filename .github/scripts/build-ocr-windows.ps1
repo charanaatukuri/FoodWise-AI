@@ -20,7 +20,25 @@ $leptonicaCommit = 'c493a776e6bc6cfb1d8d15152a0b74f3d15b33fd'
 $tessSource = Join-Path $root 'tesseract'
 $leptSource = Join-Path $root 'leptonica'
 
-$tag = Invoke-RestMethod -Uri "https://api.github.com/repos/tesseract-ocr/tesseract/git/tags/$tesseractTag" -TimeoutSec 30
+$provenanceToken = $env:OCR_PROVENANCE_TOKEN
+Remove-Item Env:OCR_PROVENANCE_TOKEN -ErrorAction SilentlyContinue
+if ([string]::IsNullOrWhiteSpace($provenanceToken)) {
+    throw 'The GitHub Actions provenance token is missing.'
+}
+try {
+    # This fixed public endpoint is the only recipient of the authorization header.
+    $tag = Invoke-RestMethod -Method Get `
+        -Uri "https://api.github.com/repos/tesseract-ocr/tesseract/git/tags/$tesseractTag" `
+        -Authentication Bearer -Token (ConvertTo-SecureString $provenanceToken -AsPlainText -Force) `
+        -Headers @{ Accept = 'application/vnd.github+json' } -MaximumRedirection 0 -TimeoutSec 30 `
+        -Verbose:$false -Debug:$false
+}
+catch {
+    throw 'Authenticated access to the upstream Tesseract tag API failed or returned a redirect.'
+}
+finally {
+    Remove-Variable provenanceToken
+}
 if ($tag.sha -cne $tesseractTag -or $tag.tag -cne '5.5.5' -or $tag.object.sha -cne $tesseractCommit -or
     $tag.object.type -cne 'commit' -or -not $tag.verification.verified) {
     throw 'Tesseract annotated tag verification failed.'
