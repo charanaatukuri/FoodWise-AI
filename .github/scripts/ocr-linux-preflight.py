@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import subprocess
@@ -55,7 +56,7 @@ def installed_closure(cache, roots):
         if key in closure:
             continue
         closure[key] = version
-        for kind in ("PreDepends", "Depends"):
+        for kind in ("Pre-Depends", "Depends"):
             for alternatives in version.depends_list.get(kind, ()):
                 installed = [target for dependency in alternatives
                              for target in dependency.all_targets()
@@ -66,11 +67,33 @@ def installed_closure(cache, roots):
     return closure
 
 
-def main():
-    if (os.environ.get("RUNNER_ARCH") != "X64" or
-            os.freedesktop_os_release().get("VERSION_CODENAME") != "noble" or
+def require_noble_amd64():
+    release = platform.freedesktop_os_release()
+    if (os.environ.get("RUNNER_ARCH") != "X64" or release.get("ID") != "ubuntu" or
+            release.get("VERSION_CODENAME") != "noble" or
             output("dpkg", "--print-architecture") != "amd64"):
         raise RuntimeError("Expected the Ubuntu 24.04 amd64 runner")
+
+
+def installed_revisions(records):
+    revisions = {}
+    for line in records.splitlines():
+        if not line.startswith("installed\t"):
+            continue
+        _, name, arch, binary_version, source, source_version = line.split("\t")
+        if not all((name, arch, binary_version, source, source_version)):
+            raise RuntimeError(f"Incomplete dpkg metadata for {name}:{arch}")
+        revisions[name, arch] = binary_version, source, source_version
+    return revisions
+
+
+def meets_security_floor(source, revision):
+    floor, _ = SECURITY_FLOORS[source]
+    return apt_pkg.version_compare(revision, floor) >= 0
+
+
+def main():
+    require_noble_amd64()
     print(f"Runner image: {os.environ.get('ImageVersion', 'unknown')}")
     cmake = shutil.which("cmake")
     if not cmake:
@@ -129,13 +152,20 @@ def main():
     apt_pkg.config.set("Dir::Cache::srcpkgcache", "")
     cache = apt_pkg.Cache(None)
     closure = installed_closure(cache, roots)
+    revisions = installed_revisions(output(
+        "dpkg-query", "-W", "-f=${db:Status-Status}\t${Package}\t${Architecture}\t"
+        "${Version}\t${source:Package}\t${source:Version}\n"
+    ))
     print("\nBinary package\tRevision\tSource package\tSource revision")
     outdated = []
     for (name, arch), version in sorted(closure.items()):
-        print(f"{name}:{arch}\t{version.ver_str}\t{version.source_name}\t{version.source_version}")
-        if version.source_name in SECURITY_FLOORS:
-            floor, notice = SECURITY_FLOORS[version.source_name]
-            passed = apt_pkg.version_compare(version.source_version, floor) >= 0
+        binary_version, source, source_version = revisions[name, arch]
+        if binary_version != version.ver_str:
+            raise RuntimeError(f"APT and dpkg revisions differ for {name}:{arch}")
+        print(f"{name}:{arch}\t{binary_version}\t{source}\t{source_version}")
+        if source in SECURITY_FLOORS:
+            floor, notice = SECURITY_FLOORS[source]
+            passed = meets_security_floor(source, source_version)
             print(f"  {'PASS' if passed else 'BELOW FIX'} {notice}: require {floor} or newer")
             if not passed:
                 outdated.append(f"{name}:{arch}")

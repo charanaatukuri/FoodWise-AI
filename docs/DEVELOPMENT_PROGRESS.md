@@ -604,3 +604,8 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 
 - Prepared a manual five-minute inventory on `ubuntu-24.04` with read-only repository access. It records actual tool and package revisions when dispatched, resolves installed package dependencies and trusted runner tool ELF libraries, and checks the reviewed Canonical security floors with Debian version ordering. The [acceptance and remediation criteria](OCR_LINUX_PREFLIGHT.md) require review of the whole reported closure and any bundled components before the Linux OCR build can proceed.
 - Hosted inventory and any runner remediation await approval. No package installation or compilation was performed.
+
+### Phase 3B.4E — Linux preflight correction
+
+- The [first Linux preflight](https://github.com/charanaatukuri/FoodWise-AI/actions/runs/49761965284) stopped before collecting package versions because the script looked for `freedesktop_os_release` in `os`. Corrected it to use `platform` and require Ubuntu Noble amd64.
+- Reviewed the remaining package APIs. Corrected APT's `Pre-Depends` key and read source-package revisions from documented `dpkg-query` fields, cross-checking observed binary versions with the APT closure. Added Foundation CI tests for OS detection, revision parsing, Debian version ordering and installed pre-dependency providers. The manual preflight remains read-only with a five-minute timeout.
