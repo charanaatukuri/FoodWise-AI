@@ -38,4 +38,9 @@ class MySqlConfiguration {
     LanguageRepository languageRepository(DataSource dataSource) {
         return new LanguageRepository(JdbcClient.create(dataSource));
     }
+
+    @Bean
+    IngredientKnowledgeRepository ingredientKnowledgeRepository(DataSource dataSource) {
+        return new IngredientKnowledgeRepository(JdbcClient.create(dataSource));
+    }
 }

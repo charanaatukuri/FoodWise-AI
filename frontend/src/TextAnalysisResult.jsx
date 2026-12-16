@@ -62,7 +62,8 @@ function IngredientTree({ nodes, t }) {
         <summary>{t(node.status === 'confirmed' ? 'evidence' : 'candidates')}</summary>
         <ul>{candidates.map(record => <li key={record.id}>
           {node.status !== 'confirmed' && <strong lang="en">{record.canonical_name}</strong>}
-          <p>{items(record.functional_categories).map(key => translated(t, key)).join(', ')}</p>
+          {items(record.functional_categories).length > 0 &&
+            <p>{record.functional_categories.map(key => translated(t, key)).join(', ')}</p>}
           <References sources={record.sources} t={t} />
         </li>)}</ul>
       </details>}
@@ -168,6 +169,7 @@ export default function TextAnalysisResult({ result, heading, t }) {
     </Section>
     <Section title="ingredients" section={ingredients} t={t}>
       {ingredients?.data?.catalog_version && <p>{t('catalogVersion')} · {ingredients.data.catalog_version}</p>}
+      {ingredients?.data?.catalog_version && <p>{t('catalogAliases')}</p>}
       <IngredientTree nodes={ingredients?.data?.ingredients} t={t} />
     </Section>
   </section>

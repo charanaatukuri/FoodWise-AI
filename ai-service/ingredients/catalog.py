@@ -18,7 +18,10 @@ _CATALOG_PATH = Path(__file__).with_name("catalog_v1.json")
 _ID = re.compile(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*")
 _VERSION = re.compile(r"[1-9][0-9]*\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
 _LANGUAGES = {"en", "te", "hi"}
-_FUNCTIONS = {"acidity_regulator", "anticaking_agent", "antioxidant", "raising_agent"}
+_FUNCTIONS = {
+    "acidity_regulator", "anticaking_agent", "antioxidant", "colour", "emulsifier",
+    "flavour_enhancer", "preservative", "raising_agent", "stabilizer", "sweetener", "thickener",
+}
 _DASHES = str.maketrans({"‐": "-", "‑": "-", "–": "-"})
 
 
