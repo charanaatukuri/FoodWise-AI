@@ -7,6 +7,33 @@ if ((Get-FileHash -LiteralPath $exe).Hash -ine '1467ea700fb3e70cc35c3727d8dfa475
     throw 'Extracted Tesseract executable SHA-256 mismatch.'
 }
 
+function Write-OcrDiagnostic {
+    param([string]$Argument, [string]$Stream, [string]$Text)
+
+    $limit = 2048
+    $escaped = [Text.StringBuilder]::new()
+    foreach ($character in $Text.ToCharArray()) {
+        $code = [int]$character
+        # Escape control characters, non-ASCII text and workflow command delimiters.
+        $segment = if ($code -lt 32 -or $code -gt 126 -or $character -in ':', '\') {
+            '\u{0:X4}' -f $code
+        } else { [string]$character }
+        if ($escaped.Length + $segment.Length -gt $limit) { break }
+        $null = $escaped.Append($segment)
+    }
+    Write-Host "Tesseract $Argument ${Stream}: $escaped"
+}
+
+function Assert-OcrVersion {
+    param([string]$Output)
+
+    # The pinned Leptonica MSVC build includes its build timestamp and compiler configuration.
+    $leptonica = '(?m)^[ \t]*leptonica-1\.88\.0 \([A-Z][a-z]{2} [ 0-9][0-9] [0-9]{4}, [0-9]{2}:[0-9]{2}:[0-9]{2}\) \[MSC v\.[0-9]+ LIB Release x64\][ \t]*\r?$'
+    if ($Output -cnotmatch '(?m)^tesseract[ \t]+v?5\.5\.5[ \t]*\r?$' -or $Output -cnotmatch $leptonica) {
+        throw 'Unexpected Tesseract or Leptonica version output.'
+    }
+}
+
 function Invoke-OcrCheck {
     param([ValidateSet('--version', '--help')][string]$Argument)
 
@@ -28,17 +55,18 @@ function Invoke-OcrCheck {
             $process.Kill($true)
             throw "Tesseract $Argument exceeded the ten-second timeout."
         }
+        $standardOutput = $stdout.GetAwaiter().GetResult()
+        $standardError = $stderr.GetAwaiter().GetResult()
+        Write-OcrDiagnostic $Argument 'stdout' $standardOutput
+        Write-OcrDiagnostic $Argument 'stderr' $standardError
         if ($process.ExitCode -ne 0) { throw "Tesseract $Argument exited with code $($process.ExitCode)." }
-        $stdout.GetAwaiter().GetResult() + "`n" + $stderr.GetAwaiter().GetResult()
+        $standardOutput + "`n" + $standardError
     }
     finally { $process.Dispose() }
 }
 
 $version = Invoke-OcrCheck '--version'
-if ($version -notmatch '(?im)^tesseract[ \t]+v?5\.5\.5[ \t]*\r?$' -or
-    $version -notmatch '(?im)^[ \t]*leptonica-1\.88\.0[ \t]*\r?$') {
-    throw 'Unexpected Tesseract or Leptonica version output.'
-}
+Assert-OcrVersion $version
 Write-Output 'Tesseract 5.5.5 and Leptonica 1.88.0 version check passed.'
 
 $help = Invoke-OcrCheck '--help'
