@@ -543,3 +543,20 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Audited all 46 curated profiles against their cited assessments and checked English, Telugu and Hindi wording for scope and semantic consistency. Snapshot 1.2.1 clarifies the modelled locust bean gum exposure, separate E 471 and xanthan infant assessments, the applicable Indian aspartame label warning, and that an ingredient name alone cannot establish dose. The four unassessed identities remain unchanged.
 - [x] Passed 485 credential-free Python tests, including six new locale and population-scope regressions, and `pip check`. The existing Starlette warning remains.
 - [ ] Obtain independent scientific and native-language sign-off using the [audit and review checklist](HEALTH_EVIDENCE_REVIEW.md) before controlled user-facing API integration. No independent reviewer sign-off or Phase 3E permission-cleared label testing has occurred.
+
+### Phase 3B.1 — OCR dependency blocker reassessment
+
+- [x] Created `feature/real-ocr-integration` from clean `main` at `b7f5fb19660b8f849424d11fe1d3614d181a8698`. Rechecked upstream and Windows package metadata without running the blocked Miniforge bootstrap.
+- [x] Confirmed Tesseract 5.5.5 remains the engine candidate. The previous Windows Leptonica 1.87.0 build has no verified fix for CVE-2026-137063. Newer libmamba and libarchive builds accept zstd 1.6.x, but the installed bootstrap, patched Windows Leptonica package and complete zlib closure remain unresolved.
+- [ ] Review and separately approve a Windows source-build proof with pinned Tesseract and patched Leptonica, unused codecs and network support disabled. Keep Java decode-once, bounded offline CPU execution, and English, Telugu and Hindi language evaluation. Local deployment, model downloads and real OCR integration remain pending. See the [dependency reassessment](DEPENDENCY_MATRIX.md#phase-3b1--ocr-dependency-blocker-reassessment).
+
+### Phase 3B.2 — Windows x64 OCR build-only proof
+
+- [x] Verified the signed Tesseract 5.5.5 tag and its engine commit through upstream GitHub metadata. Verified the exact Leptonica fix commit against the CNA's CVE-2026-137063 reference and checked the pinned source build options.
+- [x] Documented the isolated x64 build recipe, native dependency checks, output manifest and rollback in the [Windows OCR build proof](OCR_WINDOWS_BUILD.md).
+- [ ] Build and PE import verification are blocked on toolchain approval. No usable local x64 C++ compiler, Windows SDK or CMake was found. No OCR output was built or executed. Approve official MSVC/SDK/CMake installation or a build on an existing approved Windows runner before proceeding.
+
+### Phase 3B.2A — GitHub-hosted Windows x64 build preparation
+
+- [x] Drafted a manual-only Windows build workflow and its isolated build and PE inspection script. The workflow pins both upstream source commits and official action SHAs, records the dependency inventory, and uploads checked artifacts with a SHA-256 manifest. Foundation CI was preserved.
+- [ ] Review and publish the workflow before approving a single hosted dispatch. Confirm available compute allowance and artifact storage. No hosted build, binary execution or model download has occurred. See the [runner, cost and approval details](OCR_WINDOWS_BUILD.md#phase-3b2a--proposed-hosted-proof).
