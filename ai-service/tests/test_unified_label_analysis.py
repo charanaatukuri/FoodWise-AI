@@ -91,10 +91,11 @@ def test_json_precision_references_nested_evidence_formulas_bounds_and_provenanc
         "Ingredients: spice (Citric acid 1.25%, baking soda)\nMay contain soy.\n"
         "Nutrition Facts | Per serving | %DV\nSodium | ≤0.250 mg | 2%\nServings per packet: 2"
     )
+    catalog = load_catalog()
     result = analyze_label(
         text, source="synthetic_fixture",
         consumption=ConsumptionQuantity(Decimal("0.3333333333333333333333333333"), "servings"),
-        catalog=load_catalog(),
+        catalog=catalog,
     )
     payload = json.loads(json.dumps(result.to_dict(), ensure_ascii=False, allow_nan=False))
     assert payload["source"] == "synthetic_fixture"
@@ -106,7 +107,7 @@ def test_json_precision_references_nested_evidence_formulas_bounds_and_provenanc
     assert text[start:end] == child["ingredient"]["original_text"] == "Citric acid 1.25%"
     assert child["ingredient"]["percentages"] == ["1.25"]
     assert child["candidates"][0]["sources"][0]["evidence_limitations"]
-    assert payload["ingredients"]["data"]["catalog_reviewed_on"] == "2026-12-15"
+    assert payload["ingredients"]["data"]["catalog_reviewed_on"] == catalog.reviewed_on.isoformat()
     assert payload["allergens"]["data"]["statements"][0]["kind"] == "precautionary"
     assert payload["whole_packet"]["data"]["nutrients"][0]["upper"] == {"value": "0.000500", "inclusive": True}
     consumed = payload["consumption"]["data"]

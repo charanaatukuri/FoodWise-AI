@@ -474,3 +474,72 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Updated README for manual analysis, loopback startup, the validated Windows environment and fresh checkout setup. Separated implemented and planned API routes and documented unknown-field rejection.
 - [x] Verified the Linux x64 Temurin and Node downloads in publisher metadata, Python 3.12 availability for Ubuntu 24.04 and compatible Linux wheels for NumPy and pydantic-core. Parsed the workflow as YAML 1.2 and checked each Bash step for syntax. Local `pip check`, 379 Python tests, 11 frontend tests and the production build passed using existing dependencies. The unchanged backend build and tests retain the 19-test Phase 3J.6B baseline.
 - [ ] Confirm the pinned Java setup and all three jobs on the first hosted pull-request run. The workflow can run without MySQL credentials, private datasets or OCR weights.
+
+### Phase 3D.3 — Ingredient catalog expansion
+
+- [x] Expanded the versioned catalog from 4 to 50 cited identities in snapshot `1.1.0`, with 38 additives and 12 common ingredients. Kept catalog schema 1 and exact lookup behavior. The new additive records cover preservatives, colours, sweeteners, emulsifiers, stabilizers, thickeners, antioxidants, acidity regulators and flavour enhancers.
+- [x] Verified the selected INS identities and functional classes against Codex CXG 36-1989, and verified equivalent E identifiers against the EU list where the identity scope matched. FSSAI standards support the common ingredient records and selected Indian INS references. JECFA and EFSA references corroborate selected identities. The catalog leaves broad INS 100 and lecithin family codes unresolved, and common ingredients carry no additive codes or classes.
+- [x] Added exact English lookups and FoodWise-authored Telugu and Hindi aliases. The regional aliases are project translations or transliterations. Functional labels and the alias note have English, Telugu and Hindi UI copy. References establish only the evidence stated in each source entry.
+- [x] Passed 390 Python tests, `pip check`, 19 offline Maven Wrapper tests on patched Temurin with zero failures, errors or skips, and 11 frontend tests plus the production build. No package changes were needed. Regressions cover catalog integrity, evidence, multilingual enrichment, suffixes and preservation of conflicts.
+- [ ] Expand coverage only with verified evidence and evaluate the catalog on representative permission-cleared labels. Regional alias review, real OCR, accessibility acceptance and public deployment verification remain pending.
+
+### Phase 3D.4A — MySQL ingredient knowledge foundation
+
+- [x] Prepared Flyway V3 for eight version-scoped catalog tables and V4 for the deterministic seed from JSON snapshot 1.1.0. The seed preserves 50 identities, 14 sources, exact multilingual aliases and codes, selected categories, and all evidence limitations. V1 and V2 retain their original contents.
+- [x] Added profile-scoped read-only JDBC lookup by snapshot, identity, exact name key and exact code. A name lookup preserves all matching identities in catalog order. The default guest analysis uses the existing JSON snapshot and remains database-free.
+- [x] Added database-free schema and seed parity tests using SQLite in memory and JDBC repository tests using mocked connections. These tests exercise relational constraints, evidence round trips, bound parameters and ambiguous matches. Live MySQL/Flyway compatibility remains pending.
+- [x] Passed 393 Python tests and `pip check`, 23 credential-free backend tests through offline Maven Wrapper, and 11 frontend tests plus the production build. The explicit live-test selector skipped its single test without opt-in.
+- [ ] Obtain approval for test-schema preflight and temporary migrator `REFERENCES`, then live V3/V4 migration and verification. Obtain separate approval for the read-only reader grants and opt-in JDBC verification. Review the test evidence before authorizing development-schema rollout. See [MySQL setup](MYSQL_SETUP.md#phase-3d4a-ingredient-knowledge-proposal).
+
+### Phase 3D.4B — Test schema migration and repository verification
+
+- [x] The project owner confirmed V3/V4 applied to `foodwise_test`, seed verification passed, temporary `REFERENCES` was revoked, and the repeat migration applied zero changes. History contains four successful entries with unchanged checksums.
+- [x] The project owner verified ten reader grants covering `USAGE` and table-level `SELECT` on `languages` and the eight catalog tables. The original live JDBC smoke test passed with 1 test, 0 failures, 0 errors and 0 skipped.
+- [x] Added an opt-in JDBC comparison against JSON snapshot 1.1.0 for all 50 identities, ordered aliases, exact additive codes, categories, and source metadata and evidence links. Credential-free coverage exercises an ambiguous lookup with two ordered candidates using mocked JDBC.
+- [x] The project owner confirmed that both opt-in JDBC tests passed against `foodwise_test` as `foodwise_test_reader` (2 tests, 0 failures, 0 errors, 0 skipped). Final seed counts, table inventory, grants, language records and Flyway checksums matched the saved baseline.
+- [x] The project owner confirmed development V3/V4 migration, seed verification, temporary `REFERENCES` revocation, the repeat migration no-op, and nine runtime grants for `foodwise_app` (USAGE and eight table-level SELECT grants).
+- [x] Added `MySqlIngredientRuntimeIT`, gated by `-Dfoodwise.mysql.ingredient.runtime.it=true`. It checks the exact development URL and runtime account before creating a non-web context, asserts that only `mysql` is active and no Flyway bean or migration runner is present, and performs read-only catalog lookups.
+- [x] Offline Maven Wrapper `clean verify` on patched Temurin passed 23 ordinary tests with zero failures, errors or skips. Explicit selection of both ingredient integration classes without opt-in skipped all three live tests with zero failures or errors.
+- [x] The project owner confirmed the private development runtime JDBC test succeeded and the database baseline was unchanged. Phase 3D.4 is complete.
+
+### Phase 3E.1 — Ingredient-derived allergen detection
+
+- [x] Added a standalone analyzer that preserves printed declarations, precautionary and shared-facility statements, and printed uncertainty separately from ingredient-derived, ambiguous and unknown evidence. Findings retain label text, character offsets and source references.
+- [x] Added curated English, Telugu and Hindi names based on FSSAI food groups and FDA examples of source-qualified ingredients and milk proteins. Exact matching covers nested lists and selected derivatives. Alternatives, ambiguous parentheses and conflicting absence claims remain unresolved. No allergen absence or safety conclusion is produced.
+- [x] Passed 407 credential-free Python tests in the existing validated environment, with one existing Starlette warning. Live APIs and Flyway migrations were preserved.
+- [ ] Review permission-cleared real-label examples and regional aliases before proposing integration into the analysis API.
+
+### Phase 3E.2 — Allergen mapping validation
+
+- [x] Audited the mappings against FSSAI regulation 5(14) and FDA guidance for named derivatives and U.S. categories. Made reference jurisdiction explicit and reviewed exact multilingual aliases as FoodWise-authored terms.
+- [x] Added named cereal and crustacean coverage and source-backed sesame recognition. Added regressions for conjunctions, alternatives, unheaded text, negated nested labels, conflicting source qualifiers, and source-neutral derivatives.
+- [x] Passed 416 credential-free Python tests, including nine new synthetic regression cases. The existing Starlette deprecation warning remains.
+- [ ] Execute the [permission-cleared real-label checklist](ALLERGEN_VALIDATION.md) and obtain regional alias review before controlled API integration. No real-label coverage has been measured.
+
+### Phase 3H.1 — Evidence-based ingredient health knowledge
+
+- [x] Added standalone health knowledge schema 1, snapshot 1.0.0, keyed to exact identity IDs in ingredient catalog 1.1.0. The initial profiles cover white sugar, aspartame and xanthan gum, with localized explanations and limitations in English, Telugu and Hindi.
+- [x] Cited WHO free-sugars guidance, IARC hazard classification, JECFA dietary risk assessment, FSSAI label context and EFSA exposure assessments. Evidence levels distinguish established findings, limited evidence, scoped assessments and label requirements. Missing profiles carry no assessment. The module does not estimate exposure or individual risk, issue intake thresholds, or assign safety scores.
+- [x] Passed 429 credential-free Python tests, including 13 new cases, and `pip check`. The existing Starlette warning remains.
+- [ ] Obtain independent review of health translations before user-facing integration. Phase 3E real-label validation and allergen API integration remain pending.
+
+### Phase 3H.2 — Health knowledge expansion
+
+- [x] Expanded snapshot 1.1.0 to 19 of 50 exact catalog identities. Added six preservatives, four colours, three sweeteners, lecithin, monosodium glutamate and honey. The schema remains version 1 and the identity catalog remains version 1.1.0.
+- [x] Localized each new explanation and limitation in English, Telugu and Hindi. EFSA dietary scenarios retain European scope, and WHO's honey guidance retains its infant-specific scope. Group assessments are shared only by individually covered ingredients. The sucralose high-heat uncertainty and erythritol observational evidence stay separate from documented exposure findings.
+- [x] Passed 449 credential-free Python tests, including 20 additional cases, and `pip check`. The existing Starlette warning remains.
+- [ ] The other 31 identities return no health assessment. Expand only after curating ingredient-specific evidence and reviewing the translations independently. Health API integration and Phase 3E real-label validation and API integration remain pending.
+
+### Phase 3H.2B — Remaining health knowledge coverage
+
+- [x] Reviewed the remaining 31 identities and added 27 profiles. Snapshot 1.2.0 covers 46 of 50 exact IDs. It adds evidence for wheat products, cane jaggery, culinary turmeric and ginger, and assessed colours, sweeteners, emulsifiers, gums, antioxidants and acidity regulators. Evidence retains authoring jurisdiction, population, exposure and uncertainty.
+- [x] Audited the 19 earlier profiles for source scope and consistency across the three languages. Clarified the exposure qualifier for nitrite's methaemoglobin effect in all locales. Kept limited evidence, dietary exposure models, and regulatory label context separate. Regional translations still require independent review.
+- [x] Kept four IDs explicitly unassessed. FSSAI identifies `besan` as Bengal gram flour, but the reviewed standard does not substantiate a product-level health effect or a personal allergen inference. For `cumin`, `coriander_seed`, and `black_pepper`, the reviewed standards establish culinary identity and use. They do not support assigning effects from extracts, isolated compounds, or supplements to a packaged-food serving. See the [FSSAI food standards compendium](https://fssai.gov.in/food-law/regulations/compendium/food-products-standards).
+- [x] Passed 479 credential-free Python tests and `pip check`, 23 credential-free backend tests with patched Temurin and offline Maven Wrapper, and 11 frontend tests plus the production build. Existing Starlette and Node deprecation warnings remain.
+- [ ] Independently review Telugu and Hindi health translations and reassess references before API integration. Phase 3E permission-cleared label validation and API integration remain pending.
+
+### Phase 3H.3 — Health evidence and translation validation
+
+- [x] Audited all 46 curated profiles against their cited assessments and checked English, Telugu and Hindi wording for scope and semantic consistency. Snapshot 1.2.1 clarifies the modelled locust bean gum exposure, separate E 471 and xanthan infant assessments, the applicable Indian aspartame label warning, and that an ingredient name alone cannot establish dose. The four unassessed identities remain unchanged.
+- [x] Passed 485 credential-free Python tests, including six new locale and population-scope regressions, and `pip check`. The existing Starlette warning remains.
+- [ ] Obtain independent scientific and native-language sign-off using the [audit and review checklist](HEALTH_EVIDENCE_REVIEW.md) before controlled user-facing API integration. No independent reviewer sign-off or Phase 3E permission-cleared label testing has occurred.

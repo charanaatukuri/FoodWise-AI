@@ -1,5 +1,6 @@
 package com.foodwise;
 
+import com.foodwise.persistence.IngredientKnowledgeRepository;
 import com.foodwise.persistence.LanguageRepository;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
@@ -24,6 +25,7 @@ class FoodwiseApiApplicationTests {
 		assertTrue(context.getBeansOfType(DataSource.class).isEmpty());
 		assertTrue(context.getBeansOfType(Flyway.class).isEmpty());
 		assertTrue(context.getBeansOfType(LanguageRepository.class).isEmpty());
+		assertTrue(context.getBeansOfType(IngredientKnowledgeRepository.class).isEmpty());
 	}
 
 }

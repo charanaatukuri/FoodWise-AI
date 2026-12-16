@@ -32,7 +32,7 @@ def test_confirmed_exact_names_and_suffix_specific_codes(catalog, label, identit
     assert item.ingredient.original_text == label
     assert item.record.functional_categories
     assert all(reference.url and reference.evidence_limitations for reference in item.record.sources)
-    assert result.catalog_version == "1.0.0"
+    assert result.catalog_version == "1.1.0"
     assert result.catalog_schema_version == 1
     assert result.catalog_reviewed_on == catalog.reviewed_on
 
@@ -82,6 +82,30 @@ def test_multiple_agreeing_codes_are_preserved_and_deduplicated_by_identity(cata
     assert len(item.candidates) == 1
     assert [evidence.code.original_text for evidence in item.code_matches] == ["INS 330", "E330"]
     assert all(evidence.match.record is item.record for evidence in item.code_matches)
+
+
+@pytest.mark.parametrize(("label", "identities"), [
+    ("Ingredients: Maida, preservative (INS 211), Curcumin E 100",
+     ("refined_wheat_flour", "sodium_benzoate", "curcumin")),
+    ("పదార్థాలు: శనగ పిండి, జీలకర్ర, పొటాషియం సోర్బేట్ INS 202",
+     ("besan", "cumin", "potassium_sorbate")),
+    ("सामग्री: सूजी, हल्दी, ज़ैंथन गम E 415",
+     ("semolina", "turmeric", "xanthan_gum")),
+])
+def test_expanded_records_enrich_multilingual_labels(catalog, label, identities):
+    result = enrich_ingredients(parse_ingredients(label), catalog)
+    assert tuple(item.record.id for item in result.ingredients) == identities
+    assert all(item.status == "confirmed" for item in result.ingredients)
+    assert all(label[slice(*item.ingredient.span)] == item.ingredient.original_text
+               for item in result.ingredients)
+    assert result.ingredients[0].record.codes == ()
+
+
+def test_new_cited_identities_with_conflicting_name_and_code_stay_unresolved(catalog):
+    result = enrich_ingredients(parse_ingredients("Ingredients: Turmeric INS 100(i)"), catalog)
+    item, = result.ingredients
+    assert item.status == "conflict" and item.record is None
+    assert {candidate.id for candidate in item.candidates} == {"turmeric", "curcumin"}
 
 
 @pytest.mark.parametrize(("label", "status"), [

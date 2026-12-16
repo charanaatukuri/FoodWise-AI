@@ -128,3 +128,126 @@ Expect `BUILD SUCCESS` with 1 test, 0 failures, 0 errors and 0 skipped. The test
 The project owner confirmed MySQL service connectivity and successful authentication as `foodwise_app@127.0.0.1` on `foodwise_dev`. The initial login returned MySQL Error 1045. A subsequent attempt succeeded without password rotation or permission changes. The owner verified the approved read-only grants and all three ordered language records with exact Unicode values.
 
 The owner confirmed that `MySqlRuntimeIT` returned `BUILD SUCCESS` with 1 test, 0 failures, 0 errors and 0 skipped. The final database baseline was unchanged and the temporary database environment variables were removed.
+
+<a id="phase-3d4a-ingredient-knowledge-proposal"></a>
+
+## Phase 3D.4 ingredient knowledge
+
+The project owner verified V3 and V4 on both `foodwise_test` and `foodwise_dev`. V3 creates the normalized schema and V4 seeds catalog 1.1.0. Both schemas have four successful Flyway history entries. The owner confirmed the temporary schema-level `REFERENCES` grants were revoked, repeat migrations applied zero changes, and the expected seed counts, language rows and grants remained intact. The preserved test backup remained empty.
+
+Spring registers the read-only ingredient repository only under `mysql`. Manual analysis uses the JSON catalog in FastAPI. The guest application and ordinary CI continue to run without MySQL.
+
+| Flyway version | Verified checksum on both schemas |
+| --- | ---: |
+| V1 | `1679628499` |
+| V2 | `-492277936` |
+| V3 | `-781821554` |
+| V4 | `76459882` |
+
+| Table | Keys and role |
+| --- | --- |
+| `ingredient_catalogs` | Version primary key, schema version and review date |
+| `ingredient_identities` | Version and ingredient ID primary key, unique canonical name key within the version, stable source order |
+| `ingredient_aliases` | Versioned ingredient and language foreign keys, per-language original aliases and normalized name keys |
+| `ingredient_additive_codes` | Unique version, scheme, number and exact suffix, linked to one ingredient |
+| `ingredient_function_categories` | Dictionary of category identifiers |
+| `ingredient_category_links` | Versioned ingredient to category relationships in catalog order |
+| `ingredient_sources` | Version and source ID primary key, bibliographic metadata, locator and evidence limitations |
+| `ingredient_evidence_links` | Versioned ingredient to source relationships in catalog order |
+
+Lookup keys use the JSON catalog’s normalization rules and a binary `utf8mb4_0900_bin` collation. A name can match multiple identities through aliases. The repository returns all matches in catalog order. Code lookup requires an exact scheme, number and suffix. Supply an empty suffix for an unsuffixed code. The repository accepts normalized keys and an explicit catalog version. Raw label parsing and normalization stay with the Python catalog.
+
+The UTF-8 JSON snapshot is the reproducible seed input and the current application fallback. To reproduce V4 into a new file for comparison, run this command from `ai-service` with the validated Python interpreter. Keep an applied migration immutable and add a new versioned migration for a later catalog snapshot.
+
+```powershell
+$foodwisePython = Join-Path $env:LOCALAPPDATA 'FoodWiseTools\foodwise-phase-3j6a-py312\Scripts\python.exe'
+& $foodwisePython -m ingredients.catalog_sql "$env:TEMP\foodwise-catalog-1.1.0-review.sql"
+```
+
+### Verified rollout procedure for a fresh schema
+
+The commands below document the initial rollout on a schema still at V2. On an existing V4 schema, use the read-only verification queries and the repeat migration check without regranting `REFERENCES`.
+
+1. Obtain approval to preflight `foodwise_test` and then apply V3/V4 there. Confirm MySQL 8.0, TCP loopback, the target schema and account, the saved V1/V2 history checksums, the existing language baseline, and the empty `languages_v1_partial_backup`. Stop if any V3 table already exists or if the grant or history baseline differs.
+2. With separate grant approval, the administrator temporarily grants `REFERENCES` on `foodwise_test.*` to `foodwise_test_migrator@127.0.0.1`. MySQL requires this privilege on the parent tables when creating foreign keys. The migration also uses the existing schema-level `CREATE`, `INDEX`, `SELECT`, `INSERT`, and history-table-only `UPDATE`. [MySQL foreign-key privileges](https://dev.mysql.com/doc/refman/8.0/en/create-table-foreign-keys.html)
+
+```sql
+GRANT REFERENCES ON foodwise_test.* TO 'foodwise_test_migrator'@'127.0.0.1';
+SHOW GRANTS FOR 'foodwise_test_migrator'@'127.0.0.1';
+```
+
+3. After migration approval, use the existing offline `mysql-migrate` profile with `FOODWISE_MIGRATION_URL=jdbc:mysql://127.0.0.1:3306/foodwise_test` and `FOODWISE_MIGRATION_USERNAME=foodwise_test_migrator`. Supply its password with a private masked PowerShell prompt and clear the process variables afterward. From `backend/`, run `.\mvnw.cmd -o -B -ntp spring-boot:run '-Dspring-boot.run.profiles=mysql-migrate'`. Expect V3 and V4 to apply and validate. On failure, stop and inspect the tables, history and grants before retrying. MySQL DDL can persist even if a migration fails. Flyway clean stays disabled.
+4. After successful V3/V4 migration, revoke temporary `REFERENCES`, verify the original grants, and rerun the same migration command to confirm a no-op.
+
+```sql
+REVOKE REFERENCES ON foodwise_test.* FROM 'foodwise_test_migrator'@'127.0.0.1';
+SHOW GRANTS FOR 'foodwise_test_migrator'@'127.0.0.1';
+
+SELECT installed_rank, version, success, checksum FROM flyway_schema_history ORDER BY installed_rank;
+SELECT catalog_version, schema_version, reviewed_on FROM ingredient_catalogs;
+SELECT 'identities' AS entity, COUNT(*) AS rows_found FROM ingredient_identities WHERE catalog_version = '1.1.0'
+UNION ALL SELECT 'aliases', COUNT(*) FROM ingredient_aliases WHERE catalog_version = '1.1.0'
+UNION ALL SELECT 'codes', COUNT(*) FROM ingredient_additive_codes WHERE catalog_version = '1.1.0'
+UNION ALL SELECT 'categories', COUNT(*) FROM ingredient_function_categories
+UNION ALL SELECT 'category links', COUNT(*) FROM ingredient_category_links WHERE catalog_version = '1.1.0'
+UNION ALL SELECT 'sources', COUNT(*) FROM ingredient_sources WHERE catalog_version = '1.1.0'
+UNION ALL SELECT 'evidence links', COUNT(*) FROM ingredient_evidence_links WHERE catalog_version = '1.1.0';
+```
+
+Expect history versions 1–4 with success and unchanged V1/V2 checksums. Counts are 50 identities, 142 aliases, 75 code rows, 9 categories, 45 category links, 14 sources and 98 evidence links. Compare the language and backup baselines, sample UTF-8 alias bytes with `HEX(alias_text)`, and verify the exact INS 500(i) and (ii) mappings and absence of unqualified INS 500. Check that joined source evidence retains the locator and limitations.
+
+```sql
+SELECT locale, alias_text, HEX(alias_text) AS utf8_hex
+FROM ingredient_aliases WHERE catalog_version = '1.1.0' AND ingredient_id = 'xanthan_gum'
+ORDER BY locale, sort_order;
+SELECT scheme, code_number, code_suffix, ingredient_id
+FROM ingredient_additive_codes
+WHERE catalog_version = '1.1.0' AND scheme = 'INS' AND code_number = '500'
+ORDER BY code_suffix;
+SELECT e.ingredient_id, s.source_id, s.locator, s.evidence_limitations
+FROM ingredient_evidence_links e JOIN ingredient_sources s
+  ON s.catalog_version = e.catalog_version AND s.source_id = e.source_id
+WHERE e.catalog_version = '1.1.0' AND e.ingredient_id = 'xanthan_gum'
+ORDER BY e.sort_order;
+```
+
+### Verified reader and runtime access
+
+Both accounts retain table-level `SELECT` on their own schema's `languages` table and have `USAGE`. The repository queries seven ingredient tables. The test reader also has `SELECT` on `ingredient_function_categories` for the full catalog parity test. The development runtime account reads category identifiers through the category links. The writer account received no new privileges.
+
+| Account | Ingredient SELECT grants | Total grant entries including language access and USAGE |
+| --- | ---: | ---: |
+| `foodwise_test_reader@127.0.0.1` | 8 | 10 |
+| `foodwise_app@127.0.0.1` | 7 | 9 |
+
+The following test-reader grants are retained as a reference for approved provisioning.
+
+```sql
+GRANT SELECT ON foodwise_test.ingredient_catalogs TO 'foodwise_test_reader'@'127.0.0.1';
+GRANT SELECT ON foodwise_test.ingredient_identities TO 'foodwise_test_reader'@'127.0.0.1';
+GRANT SELECT ON foodwise_test.ingredient_aliases TO 'foodwise_test_reader'@'127.0.0.1';
+GRANT SELECT ON foodwise_test.ingredient_additive_codes TO 'foodwise_test_reader'@'127.0.0.1';
+GRANT SELECT ON foodwise_test.ingredient_function_categories TO 'foodwise_test_reader'@'127.0.0.1';
+GRANT SELECT ON foodwise_test.ingredient_category_links TO 'foodwise_test_reader'@'127.0.0.1';
+GRANT SELECT ON foodwise_test.ingredient_sources TO 'foodwise_test_reader'@'127.0.0.1';
+GRANT SELECT ON foodwise_test.ingredient_evidence_links TO 'foodwise_test_reader'@'127.0.0.1';
+SHOW GRANTS FOR 'foodwise_test_reader'@'127.0.0.1';
+```
+
+For an approved repeat of the read-only test-reader checks, use a fresh private PowerShell terminal in `backend/` and the patched Temurin JDK. Supply the exact loopback `foodwise_test` URL and test-reader credentials using the masked prompt and process-variable cleanup pattern above, with `FOODWISE_TEST_DB_URL`, `FOODWISE_TEST_READER_USERNAME`, and `FOODWISE_TEST_READER_PASSWORD`.
+
+```powershell
+.\mvnw.cmd -o -B -ntp '-Dtest=MySqlIngredientKnowledgeIT' '-Dfoodwise.mysql.ingredient.it=true' test
+```
+
+The owner confirmed `BUILD SUCCESS` with 2 tests, 0 failures, 0 errors and 0 skipped. The tests verified representative multilingual lookups, exact suffix handling and parity with all 50 JSON catalog identities, including aliases, codes, categories, sources and evidence links. Ambiguous name handling is covered by the credential-free mocked JDBC tests.
+
+The approved development rollout used the same migration procedure with `foodwise_migrator` and temporary `REFERENCES` scoped to `foodwise_dev.*`. The verified `foodwise_app` grants cover the seven repository tables listed above, excluding the category dictionary, plus its existing language-table grant.
+
+For an approved repeat of development verification, reuse the private runtime settings above with the exact `foodwise_dev` loopback URL and `foodwise_app` account. Run from `backend/` with the patched JDK.
+
+```powershell
+.\mvnw.cmd -o -B -ntp '-Dtest=MySqlIngredientRuntimeIT' '-Dfoodwise.mysql.ingredient.runtime.it=true' test
+```
+
+The owner confirmed the development runtime test passed with 1 test, 0 failures, 0 errors and 0 skipped. The test uses only the `mysql` profile and checks the authenticated account, catalog, repository results, and absence of Flyway and the migration runner. The owner verified that the development database matched the saved baseline afterward. Both live integration suites are opt-in. Ordinary CI uses in-memory seed checks and mocked JDBC.

@@ -47,6 +47,9 @@ def test_exact_normalized_names_across_languages(catalog, name, identifier):
     ("ＩＮＳ ５００（ ii ）", "sodium_hydrogen_carbonate"),
     ("e 500 (II)", "sodium_hydrogen_carbonate"),
     ("INS 500(i)", "sodium_carbonate"),
+    ("INS 100(i)", "curcumin"),
+    ("E 100", "curcumin"),
+    ("INS 322(i)", "lecithin"),
 ])
 def test_exact_code_lookup_keeps_suffix_identity(catalog, query, identifier):
     result = catalog.lookup_code(query)
@@ -61,7 +64,7 @@ def test_lookup_accepts_existing_parser_code_without_parsing_a_name(catalog):
     assert catalog.lookup_name(code.original_text).status == "unknown"
 
 
-@pytest.mark.parametrize("query", ["E500", "INS 500(iii)", "E150d", "INS 999"])
+@pytest.mark.parametrize("query", ["E500", "INS 500(iii)", "E150d", "INS 999", "INS 100", "INS 322", "E322"])
 def test_no_fallback_to_related_code_or_subtype(catalog, query):
     assert catalog.lookup_code(query).status == "unknown"
 
@@ -81,7 +84,9 @@ def test_exact_name_never_matches_partial_or_similar_ingredients(catalog):
 
 def test_ambiguous_alias_keeps_all_candidates_without_picking_one(tmp_path, data):
     # Synthetic alias collision for testing only.
-    for record in data["records"][-2:]:
+    for record in data["records"]:
+        if record["id"] not in {"sodium_carbonate", "sodium_hydrogen_carbonate"}:
+            continue
         record["aliases"]["en"].append("synthetic carbonate alias")
     catalog = load_catalog(_save(tmp_path, data))
     result = catalog.lookup_name("Synthetic Carbonate Alias")
@@ -101,8 +106,8 @@ def test_synthetic_letter_suffixes_are_distinct(tmp_path, data):
 
 
 def test_version_and_source_evidence_are_exposed(catalog):
-    assert (catalog.schema_version, catalog.catalog_version) == (1, "1.0.0")
-    assert catalog.reviewed_on.isoformat() == "2026-12-15"
+    assert (catalog.schema_version, catalog.catalog_version) == (1, "1.1.0")
+    assert catalog.reviewed_on.isoformat() == "2026-12-16"
     record = catalog.lookup_code("INS 500(ii)").record
     assert {source.jurisdiction for source in record.sources} == {"India", "European Union", "International"}
     assert all(source.url.startswith("https://") and source.version_or_date and source.evidence_limitations
@@ -111,6 +116,27 @@ def test_version_and_source_evidence_are_exposed(catalog):
     assert not hasattr(record, "allergens")
     with pytest.raises(TypeError):
         record.aliases["en"] = ()
+
+
+def test_expanded_catalog_has_exact_coverage_and_resolvable_evidence(catalog):
+    assert len(catalog.records) == 50
+    additives = [record for record in catalog.records if record.codes]
+    assert len(additives) == 38
+    assert {category for record in additives for category in record.functional_categories} == {
+        "acidity_regulator", "antioxidant", "colour", "emulsifier", "flavour_enhancer",
+        "preservative", "stabilizer", "sweetener", "thickener",
+    }
+    for record in catalog.records:
+        assert record.sources and all(source.locator and source.evidence_limitations for source in record.sources)
+        assert record.aliases["te"] and record.aliases["hi"]
+        assert catalog.lookup_name(record.canonical_name).record is record
+        for name in (alias for group in record.aliases.values() for alias in group):
+            assert catalog.lookup_name(name).record is record
+        for code in record.codes:
+            assert catalog.lookup_code(f"{code.scheme} {code.number}{code.suffix or ''}").record is record
+        if not record.codes:
+            assert record.functional_categories == ()
+            assert all(source.jurisdiction == "India" for source in record.sources)
 
 
 @pytest.mark.parametrize(("target", "key", "value", "message"), [

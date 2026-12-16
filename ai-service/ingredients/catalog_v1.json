@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "catalog_version": "1.0.0",
-  "reviewed_on": "2026-12-15",
+  "catalog_version": "1.1.0",
+  "reviewed_on": "2026-12-16",
   "sources": [
     {
       "id": "codex_rep25_fa",
@@ -62,6 +62,86 @@
       "version_or_date": "Consolidated text 2026-11-08",
       "locator": "Annex entries E 300, E 330, E 500 (i), and E 500 (ii)",
       "evidence_limitations": "Specification headings corroborate identifiers and identities. Food-specific permission, purity testing of a product and current regulatory status are outside this catalog."
+    },
+    {
+      "id": "codex_ins_2025",
+      "publisher": "Codex Alimentarius Commission (FAO/WHO)",
+      "title": "Class Names and the International Numbering System for Food Additives",
+      "url": "https://www.fao.org/fao-who-codexalimentarius/sh-proxy/fr/?lnk=1&url=https%3A%2F%2Fworkspace.fao.org%2Fsites%2Fcodex%2FStandards%2FCXG+36-1989%2FCXG_036e.pdf",
+      "jurisdiction": "International",
+      "version_or_date": "CXG 36-1989, amended 2025",
+      "locator": "Section 3, numerical rows for each record’s INS identifier",
+      "evidence_limitations": "Used for additive identity and selected functional classes. INS listing does not establish permission, dosage, suitability, or allergen status."
+    },
+    {
+      "id": "eu_additive_identifiers",
+      "publisher": "European Parliament and Council via EUR-Lex",
+      "title": "Regulation (EC) No 1333/2008 on food additives",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A02008R1333-20260218#page=27",
+      "jurisdiction": "European Union",
+      "version_or_date": "Consolidated text 2026-02-18",
+      "locator": "Annex II, Part B, E-number rows",
+      "evidence_limitations": "Used for E-number and identity cross-checks. Food-category permissions, maximum levels and current regulatory status are outside catalog evidence."
+    },
+    {
+      "id": "fssai_cereals",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Food Products Standards and Food Additives Compendium, Cereals and Cereal Products",
+      "url": "https://www.fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%202_4_Cereals_and_Cereal_products.pdf",
+      "jurisdiction": "India",
+      "version_or_date": "Version 4 (2025-05-07)",
+      "locator": "Sections 2.4.1–2.4.4, identity descriptions",
+      "evidence_limitations": "Used for the named flour and cereal ingredient identities only. No product compliance or allergen conclusion is carried into the catalog."
+    },
+    {
+      "id": "fssai_sweetening",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Food Products Standards and Food Additives Compendium, Sweetening Agents Including Honey",
+      "url": "https://stg-old.fssai.gov.in/upload/uploadfiles/files/Chapter%202_8%20%28Sweetening%20agents%20including%20Honey%29.pdf",
+      "jurisdiction": "India",
+      "version_or_date": "Version 1 (2023-09-01)",
+      "locator": "Sections 2.8.1, 2.8.3 and 2.8.4, named food descriptions",
+      "evidence_limitations": "Used for ordinary ingredients. Composition thresholds, purity, and nutritional and safety conclusions are outside catalog evidence."
+    },
+    {
+      "id": "fssai_spices",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Food Products Standards and Food Additives Compendium, Salt, Spices, Condiments and Related Products",
+      "url": "https://www.fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%202_9_Salt_Spices_Condiments%20and%20related%20products.pdf#page=28",
+      "jurisdiction": "India",
+      "version_or_date": "Version 4 (2025-08-01)",
+      "locator": "Section 2.9.19, named examples in the curry powder description",
+      "evidence_limitations": "Used to corroborate spice identities as ingredients. A single named spice does not identify the makeup of a blend or any isolated additive."
+    },
+    {
+      "id": "fssai_appendix_a",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Food Products Standards and Food Additives Compendium, Appendix A",
+      "url": "https://stg-old.fssai.gov.in/upload/uploadfiles/files/Appendix%20A%284%29.pdf",
+      "jurisdiction": "India",
+      "version_or_date": "Version 3 (2025-08-01)",
+      "locator": "Printed pages 176–177 and 331, selected additive name and INS rows",
+      "evidence_limitations": "Corroborates selected additive names and INS codes in an Indian reference. Food uses and limits are outside the catalog."
+    },
+    {
+      "id": "jecfa_glutamate",
+      "publisher": "Joint FAO/WHO Expert Committee on Food Additives",
+      "title": "Summary report of the eighty-sixth meeting of JECFA",
+      "url": "https://www.fao.org/fileadmin/user_upload/agns/pdf/jecfa/JECFA86_Summary_Report.pdf#page=14",
+      "jurisdiction": "International",
+      "version_or_date": "JECFA/86/SC, 2018",
+      "locator": "Monosodium L-glutamate specification entry referencing Monograph 1 (2006)",
+      "evidence_limitations": "Used to cross-check identity and INS 621 only. No assessment or product-specific conclusion is imported."
+    },
+    {
+      "id": "efsa_xanthan",
+      "publisher": "European Food Safety Authority",
+      "title": "Call for technical and toxicological data on xanthan gum (E 415)",
+      "url": "https://www.efsa.europa.eu/en/consultations/call/180718-5",
+      "jurisdiction": "European Union",
+      "version_or_date": "2018-07-18",
+      "locator": "Title and identity and specification scope",
+      "evidence_limitations": "Cross-checks the xanthan gum name and E 415. The data call is not used as a safety conclusion or use approval."
     }
   ],
   "records": [
@@ -112,6 +192,795 @@
       "codes": ["INS 500(ii)", "E 500(ii)"],
       "functional_categories": ["acidity_regulator"],
       "source_ids": ["fssai_appendix_c", "jecfa_hydrogen_carbonate", "efsa_carbonates", "eu_additive_specs"]
+    },
+    {
+      "id": "wheat_flour_atta",
+      "canonical_name": "Wheat flour (atta)",
+      "aliases": {
+        "en": [
+          "Atta",
+          "Wheat flour",
+          "Whole wheat flour"
+        ],
+        "te": ["గోధుమ పిండి"],
+        "hi": ["गेहूँ का आटा"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_cereals"]
+    },
+    {
+      "id": "refined_wheat_flour",
+      "canonical_name": "Refined wheat flour",
+      "aliases": {
+        "en": [
+          "Maida",
+          "Refined flour (maida)"
+        ],
+        "te": ["మైదా"],
+        "hi": ["मैदा"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_cereals"]
+    },
+    {
+      "id": "semolina",
+      "canonical_name": "Semolina",
+      "aliases": {
+        "en": [
+          "Suji",
+          "Rawa",
+          "Sooji"
+        ],
+        "te": ["గోధుమ రవ్వ"],
+        "hi": ["सूजी"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_cereals"]
+    },
+    {
+      "id": "besan",
+      "canonical_name": "Besan",
+      "aliases": {
+        "en": ["Bengal gram flour"],
+        "te": ["శనగ పిండి"],
+        "hi": ["बेसन"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_cereals"]
+    },
+    {
+      "id": "white_sugar",
+      "canonical_name": "White sugar",
+      "aliases": {
+        "en": ["Sugar"],
+        "te": ["చక్కెర"],
+        "hi": ["चीनी"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_sweetening"]
+    },
+    {
+      "id": "honey",
+      "canonical_name": "Honey",
+      "aliases": {
+        "en": [],
+        "te": ["తేనె"],
+        "hi": ["शहद"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_sweetening"]
+    },
+    {
+      "id": "cane_jaggery",
+      "canonical_name": "Cane jaggery",
+      "aliases": {
+        "en": ["Cane gur"],
+        "te": ["చెరకు బెల్లం"],
+        "hi": ["गन्ने का गुड़"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_sweetening"]
+    },
+    {
+      "id": "turmeric",
+      "canonical_name": "Turmeric",
+      "aliases": {
+        "en": ["Turmeric powder"],
+        "te": ["పసుపు"],
+        "hi": ["हल्दी"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_spices"]
+    },
+    {
+      "id": "cumin",
+      "canonical_name": "Cumin",
+      "aliases": {
+        "en": [
+          "Cumin seed",
+          "Cumin seeds"
+        ],
+        "te": ["జీలకర్ర"],
+        "hi": ["जीरा"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_spices"]
+    },
+    {
+      "id": "coriander_seed",
+      "canonical_name": "Coriander seed",
+      "aliases": {
+        "en": ["Coriander seeds"],
+        "te": ["ధనియాలు"],
+        "hi": ["धनिया बीज"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_spices"]
+    },
+    {
+      "id": "black_pepper",
+      "canonical_name": "Black pepper",
+      "aliases": {
+        "en": ["Black peppercorns"],
+        "te": ["నల్ల మిరియాలు"],
+        "hi": ["काली मिर्च"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_spices"]
+    },
+    {
+      "id": "ginger",
+      "canonical_name": "Ginger",
+      "aliases": {
+        "en": [],
+        "te": ["అల్లం"],
+        "hi": ["अदरक"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_spices"]
+    },
+    {
+      "id": "sorbic_acid",
+      "canonical_name": "Sorbic acid",
+      "aliases": {
+        "en": [],
+        "te": ["సార్బిక్ ఆమ్లం"],
+        "hi": ["सॉर्बिक अम्ल"]
+      },
+      "codes": [
+        "INS 200",
+        "E 200"
+      ],
+      "functional_categories": ["preservative"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "potassium_sorbate",
+      "canonical_name": "Potassium sorbate",
+      "aliases": {
+        "en": [],
+        "te": ["పొటాషియం సోర్బేట్"],
+        "hi": ["पोटैशियम सोर्बेट"]
+      },
+      "codes": [
+        "INS 202",
+        "E 202"
+      ],
+      "functional_categories": ["preservative"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "benzoic_acid",
+      "canonical_name": "Benzoic acid",
+      "aliases": {
+        "en": [],
+        "te": ["బెంజోయిక్ ఆమ్లం"],
+        "hi": ["बेंजोइक अम्ल"]
+      },
+      "codes": [
+        "INS 210",
+        "E 210"
+      ],
+      "functional_categories": ["preservative"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers",
+        "fssai_appendix_a"
+      ]
+    },
+    {
+      "id": "sodium_benzoate",
+      "canonical_name": "Sodium benzoate",
+      "aliases": {
+        "en": [],
+        "te": ["సోడియం బెంజోయేట్"],
+        "hi": ["सोडियम बेंजोएट"]
+      },
+      "codes": [
+        "INS 211",
+        "E 211"
+      ],
+      "functional_categories": ["preservative"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers",
+        "fssai_appendix_a"
+      ]
+    },
+    {
+      "id": "sodium_nitrite",
+      "canonical_name": "Sodium nitrite",
+      "aliases": {
+        "en": [],
+        "te": ["సోడియం నైట్రైట్"],
+        "hi": ["सोडियम नाइट्राइट"]
+      },
+      "codes": [
+        "INS 250",
+        "E 250"
+      ],
+      "functional_categories": ["preservative"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "calcium_propionate",
+      "canonical_name": "Calcium propionate",
+      "aliases": {
+        "en": [],
+        "te": ["కాల్షియం ప్రొపియోనేట్"],
+        "hi": ["कैल्शियम प्रोपियोनेट"]
+      },
+      "codes": [
+        "INS 282",
+        "E 282"
+      ],
+      "functional_categories": ["preservative"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "curcumin",
+      "canonical_name": "Curcumin",
+      "aliases": {
+        "en": [],
+        "te": ["కర్కుమిన్"],
+        "hi": ["करक्यूमिन"]
+      },
+      "codes": [
+        "INS 100(i)",
+        "E 100"
+      ],
+      "functional_categories": ["colour"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "tartrazine",
+      "canonical_name": "Tartrazine",
+      "aliases": {
+        "en": [],
+        "te": ["టార్ట్రజైన్"],
+        "hi": ["टार्ट्राज़ीन"]
+      },
+      "codes": [
+        "INS 102",
+        "E 102"
+      ],
+      "functional_categories": ["colour"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers",
+        "fssai_appendix_a"
+      ]
+    },
+    {
+      "id": "sunset_yellow_fcf",
+      "canonical_name": "Sunset Yellow FCF",
+      "aliases": {
+        "en": ["Orange Yellow S"],
+        "te": ["సన్‌సెట్ యెల్లో ఎఫ్‌సీఎఫ్"],
+        "hi": ["सनसेट येलो एफसीएफ"]
+      },
+      "codes": [
+        "INS 110",
+        "E 110"
+      ],
+      "functional_categories": ["colour"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "carmoisine",
+      "canonical_name": "Carmoisine",
+      "aliases": {
+        "en": ["Azorubine"],
+        "te": ["కార్మోయిసిన్"],
+        "hi": ["कार्मोइसिन"]
+      },
+      "codes": [
+        "INS 122",
+        "E 122"
+      ],
+      "functional_categories": ["colour"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "ponceau_4r",
+      "canonical_name": "Ponceau 4R",
+      "aliases": {
+        "en": ["Cochineal Red A"],
+        "te": ["పాన్సో 4ఆర్"],
+        "hi": ["पॉन्सो 4आर"]
+      },
+      "codes": [
+        "INS 124",
+        "E 124"
+      ],
+      "functional_categories": ["colour"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "allura_red_ac",
+      "canonical_name": "Allura Red AC",
+      "aliases": {
+        "en": [],
+        "te": ["అల్లూరా రెడ్ ఏసీ"],
+        "hi": ["एलूरा रेड एसी"]
+      },
+      "codes": [
+        "INS 129",
+        "E 129"
+      ],
+      "functional_categories": ["colour"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "brilliant_blue_fcf",
+      "canonical_name": "Brilliant Blue FCF",
+      "aliases": {
+        "en": [],
+        "te": ["బ్రిలియంట్ బ్లూ ఎఫ్‌సీఎఫ్"],
+        "hi": ["ब्रिलियंट ब्लू एफसीएफ"]
+      },
+      "codes": [
+        "INS 133",
+        "E 133"
+      ],
+      "functional_categories": ["colour"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "plain_caramel",
+      "canonical_name": "Plain caramel",
+      "aliases": {
+        "en": ["Caramel I"],
+        "te": ["సాదా కారమెల్ రంగు"],
+        "hi": ["सादा कैरमेल रंग"]
+      },
+      "codes": [
+        "INS 150a",
+        "E 150a"
+      ],
+      "functional_categories": ["colour"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "acesulfame_potassium",
+      "canonical_name": "Acesulfame potassium",
+      "aliases": {
+        "en": ["Acesulfame K"],
+        "te": ["అసెసల్ఫేమ్ పొటాషియం"],
+        "hi": ["एसेसल्फेम पोटैशियम"]
+      },
+      "codes": [
+        "INS 950",
+        "E 950"
+      ],
+      "functional_categories": ["sweetener"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "aspartame",
+      "canonical_name": "Aspartame",
+      "aliases": {
+        "en": [],
+        "te": ["అస్పార్టేమ్"],
+        "hi": ["एस्पार्टेम"]
+      },
+      "codes": [
+        "INS 951",
+        "E 951"
+      ],
+      "functional_categories": ["sweetener"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "sucralose",
+      "canonical_name": "Sucralose",
+      "aliases": {
+        "en": [],
+        "te": ["సుక్రలోజ్"],
+        "hi": ["सुक्रालोज़"]
+      },
+      "codes": [
+        "INS 955",
+        "E 955"
+      ],
+      "functional_categories": ["sweetener"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers",
+        "fssai_appendix_a"
+      ]
+    },
+    {
+      "id": "xylitol",
+      "canonical_name": "Xylitol",
+      "aliases": {
+        "en": [],
+        "te": ["జైలిటాల్"],
+        "hi": ["ज़ाइलिटॉल"]
+      },
+      "codes": [
+        "INS 967",
+        "E 967"
+      ],
+      "functional_categories": ["sweetener"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "erythritol",
+      "canonical_name": "Erythritol",
+      "aliases": {
+        "en": [],
+        "te": ["ఎరిథ్రిటాల్"],
+        "hi": ["एरिथ्रिटॉल"]
+      },
+      "codes": [
+        "INS 968",
+        "E 968"
+      ],
+      "functional_categories": ["sweetener"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "polysorbate_80",
+      "canonical_name": "Polysorbate 80",
+      "aliases": {
+        "en": ["Polyoxyethylene (20) sorbitan monooleate"],
+        "te": ["పాలీసోర్బేట్ 80"],
+        "hi": ["पॉलीसोर्बेट 80"]
+      },
+      "codes": [
+        "INS 433",
+        "E 433"
+      ],
+      "functional_categories": ["emulsifier"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "mono_and_diglycerides",
+      "canonical_name": "Mono- and diglycerides of fatty acids",
+      "aliases": {
+        "en": [],
+        "te": ["కొవ్వు ఆమ్లాల మోనో మరియు డైగ్లిసరైడ్లు"],
+        "hi": ["वसीय अम्लों के मोनो और डाइग्लिसराइड"]
+      },
+      "codes": [
+        "INS 471",
+        "E 471"
+      ],
+      "functional_categories": ["emulsifier"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "lecithin",
+      "canonical_name": "Lecithin",
+      "aliases": {
+        "en": [],
+        "te": ["లెసితిన్"],
+        "hi": ["लेसिथिन"]
+      },
+      "codes": ["INS 322(i)"],
+      "functional_categories": ["emulsifier"],
+      "source_ids": ["codex_ins_2025"]
+    },
+    {
+      "id": "sodium_alginate",
+      "canonical_name": "Sodium alginate",
+      "aliases": {
+        "en": [],
+        "te": ["సోడియం ఆల్జినేట్"],
+        "hi": ["सोडियम एल्जिनेट"]
+      },
+      "codes": [
+        "INS 401",
+        "E 401"
+      ],
+      "functional_categories": [
+        "stabilizer",
+        "thickener"
+      ],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "carrageenan",
+      "canonical_name": "Carrageenan",
+      "aliases": {
+        "en": [],
+        "te": ["కారజీనన్"],
+        "hi": ["कैरेजीनन"]
+      },
+      "codes": [
+        "INS 407",
+        "E 407"
+      ],
+      "functional_categories": [
+        "stabilizer",
+        "thickener"
+      ],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "locust_bean_gum",
+      "canonical_name": "Locust bean gum",
+      "aliases": {
+        "en": ["Carob bean gum"],
+        "te": ["లోకస్ట్ బీన్ గమ్"],
+        "hi": ["लोकस्ट बीन गम"]
+      },
+      "codes": [
+        "INS 410",
+        "E 410"
+      ],
+      "functional_categories": [
+        "stabilizer",
+        "thickener"
+      ],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "guar_gum",
+      "canonical_name": "Guar gum",
+      "aliases": {
+        "en": [],
+        "te": ["గ్వార్ గమ్"],
+        "hi": ["ग्वार गम"]
+      },
+      "codes": [
+        "INS 412",
+        "E 412"
+      ],
+      "functional_categories": [
+        "stabilizer",
+        "thickener"
+      ],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "xanthan_gum",
+      "canonical_name": "Xanthan gum",
+      "aliases": {
+        "en": [],
+        "te": ["జాంతన్ గమ్"],
+        "hi": ["ज़ैंथन गम"]
+      },
+      "codes": [
+        "INS 415",
+        "E 415"
+      ],
+      "functional_categories": [
+        "stabilizer",
+        "thickener"
+      ],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers",
+        "efsa_xanthan"
+      ]
+    },
+    {
+      "id": "tertiary_butylhydroquinone",
+      "canonical_name": "Tertiary butylhydroquinone",
+      "aliases": {
+        "en": ["TBHQ"],
+        "te": ["టెర్షియరీ బ్యూటైల్ హైడ్రోక్వినోన్"],
+        "hi": ["टर्शियरी ब्यूटिलहाइड्रोक्विनोन"]
+      },
+      "codes": [
+        "INS 319",
+        "E 319"
+      ],
+      "functional_categories": ["antioxidant"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers",
+        "fssai_appendix_a"
+      ]
+    },
+    {
+      "id": "butylated_hydroxyanisole",
+      "canonical_name": "Butylated hydroxyanisole",
+      "aliases": {
+        "en": ["BHA"],
+        "te": ["బ్యూటిలేటెడ్ హైడ్రాక్సీఅనిసోల్"],
+        "hi": ["ब्यूटिलेटेड हाइड्रॉक्सीऐनिसोल"]
+      },
+      "codes": [
+        "INS 320",
+        "E 320"
+      ],
+      "functional_categories": ["antioxidant"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "butylated_hydroxytoluene",
+      "canonical_name": "Butylated hydroxytoluene",
+      "aliases": {
+        "en": ["BHT"],
+        "te": ["బ్యూటిలేటెడ్ హైడ్రాక్సీటోలుయీన్"],
+        "hi": ["ब्यूटिलेटेड हाइड्रॉक्सीटॉल्यूईन"]
+      },
+      "codes": [
+        "INS 321",
+        "E 321"
+      ],
+      "functional_categories": ["antioxidant"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "lactic_acid",
+      "canonical_name": "Lactic acid",
+      "aliases": {
+        "en": [],
+        "te": ["లాక్టిక్ ఆమ్లం"],
+        "hi": ["लैक्टिक अम्ल"]
+      },
+      "codes": [
+        "INS 270",
+        "E 270"
+      ],
+      "functional_categories": ["acidity_regulator"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "malic_acid",
+      "canonical_name": "DL-Malic acid",
+      "aliases": {
+        "en": ["Malic acid"],
+        "te": ["డీఎల్-మాలిక్ ఆమ్లం"],
+        "hi": ["डीएल-मैलिक अम्ल"]
+      },
+      "codes": [
+        "INS 296",
+        "E 296"
+      ],
+      "functional_categories": ["acidity_regulator"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "phosphoric_acid",
+      "canonical_name": "Phosphoric acid",
+      "aliases": {
+        "en": [],
+        "te": ["ఫాస్ఫారిక్ ఆమ్లం"],
+        "hi": ["फॉस्फोरिक अम्ल"]
+      },
+      "codes": [
+        "INS 338",
+        "E 338"
+      ],
+      "functional_categories": ["acidity_regulator"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers"
+      ]
+    },
+    {
+      "id": "monosodium_glutamate",
+      "canonical_name": "Monosodium L-glutamate",
+      "aliases": {
+        "en": [
+          "Monosodium glutamate",
+          "MSG"
+        ],
+        "te": ["మోనోసోడియం గ్లూటామేట్"],
+        "hi": ["मोनोसोडियम ग्लूटामेट"]
+      },
+      "codes": [
+        "INS 621",
+        "E 621"
+      ],
+      "functional_categories": ["flavour_enhancer"],
+      "source_ids": [
+        "codex_ins_2025",
+        "eu_additive_identifiers",
+        "jecfa_glutamate"
+      ]
     }
   ]
 }
