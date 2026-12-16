@@ -216,6 +216,16 @@ Prefer a bounded, reviewable decoder over a custom build. Keep the current JPEG/
 
 An isolated worker can enforce process memory, execution deadline and process-tree termination, with limited handles, restricted filesystem access and no outbound networking. It limits impact and does not replace codec review. Reserve a reproducible custom build with a locked native bill of materials as the last option. No source build or package changes were made.
 
+### Local Windows OCR build proof
+
+- Artifact `16978551655` from [run 49754700682](https://github.com/charanaatukuri/FoodWise-AI/actions/runs/49754700682) was extracted to `%LOCALAPPDATA%\FoodWiseTools\tesseract-5.5.5-win-x64-49754700682`. All 10 manifest entries matched before and after extraction.
+- ZIP SHA-256 `8bb1aac2bf0efc2510fda34e74b3efd97e1a880638f6af5efe1108692d35d2d7`
+- Executable SHA-256 `1467ea700fb3e70cc35c3727d8dfa4753e6e6fbe85979f2001d3af9f78fcf7d9`
+- Manifest SHA-256 `e1c0b674c568ae73cdb5d375a7b851552778e5341ffdc6928fcc5253385421c8`
+- Static checks passed on Windows x64 build 26300. The binary is AMD64 PE32+ with Windows and Microsoft runtime imports only. The local UCRT and Visual C++ 14.50.35719.0 runtime files are present. The artifact includes Apache 2.0 and Leptonica license notices and identifies Tesseract 5.5.5 and the pinned Leptonica 1.88.0 development build. Windows Application Control blocked the first execution attempt, so runtime compatibility is unverified.
+- To roll back, verify the full installation path and remove only the versioned directory above. The extraction made no global PATH, runtime installation, or application configuration changes.
+- The correlated Code Integrity events identify Smart App Control's `VerifiedAndReputableDesktop` policy as the local block. The separate manual hosted job uses the same pinned archive on `windows-2022` under the runner's existing policy. It checks only CLI startup and reported versions. Artifact `16978551655` expires on **2026-12-19 at 08:38:41 UTC**. Hosted execution and local runtime compatibility remain unverified. See [Microsoft's inbox policy list](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/operations/inbox-appcontrol-policies).
+
 ### Offline CPU OCR candidates
 
 All candidates require trusted model assets, explicit local paths and offline testing. Engine and model quality on packaged labels, CPU latency, and peak RAM are unmeasured. The budgets below are planning ranges for one worker and do not establish two-upload capacity.

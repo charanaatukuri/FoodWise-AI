@@ -1,0 +1,29 @@
+name: Windows OCR runtime validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  validate-windows-x64:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out reviewed validation scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify and extract the pinned build proof
+        env:
+          OCR_ARTIFACT_TOKEN: ${{ github.token }}
+        run: ./.github/scripts/prepare-ocr-runtime.ps1
+
+      - name: Check only version and help
+        run: ./.github/scripts/test-ocr-runtime.ps1
