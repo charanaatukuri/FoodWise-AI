@@ -13,6 +13,51 @@ CHECKS = runpy.run_path(str(Path(__file__).with_name("ocr-linux-preflight.py")))
 
 
 class PreflightTests(unittest.TestCase):
+    def test_dpkg_diversions_are_not_package_owners(self):
+        parse = CHECKS["parse_package_owners"]
+        loader = "/lib64/ld-linux-x86-64.so.2"
+        records = (f"diversion by libc6 from: {loader}\n"
+                   f"diversion by libc6 to: {loader}.distrib\n"
+                   f"local diversion from: {loader}\n"
+                   f"local diversion to: {loader}.local\n")
+        self.assertEqual(parse(records, loader), set())
+        self.assertEqual(parse(records + f"libc6:amd64: {loader}\n", loader), {"libc6:amd64"})
+
+    def test_dpkg_multiarch_and_multiple_owners(self):
+        parse = CHECKS["parse_package_owners"]
+        path = "/usr/share/example"
+        records = (f"libc6:amd64, libc6:i386: {path}\n"
+                   f"libc-bin: {path}\n"
+                   f"unrelated: {path}/child\n")
+        self.assertEqual(parse(records, path), {"libc6:amd64", "libc6:i386", "libc-bin"})
+
+    def test_dpkg_malformed_ownership_records_fail(self):
+        parse = CHECKS["parse_package_owners"]
+        for record in ("no delimiter", "foo: relative/path", "foo,: /usr/bin/foo",
+                       "foo:amd64:extra: /usr/bin/foo", "diversion by libc6 maybe: /usr/bin/foo"):
+            with self.subTest(record=record), self.assertRaisesRegex(RuntimeError, "Malformed dpkg-query"):
+                parse(record, "/usr/bin/foo")
+
+    def test_dpkg_usrmerge_alias_after_diversion(self):
+        check = CHECKS["package_owners"]
+        original = "/lib64/ld-linux-x86-64.so.2"
+        resolved = "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+        responses = [
+            SimpleNamespace(returncode=0, stdout=f"diversion by libc6 from: {original}\n"),
+            SimpleNamespace(returncode=1, stdout="", stderr="dpkg-query: no path found matching pattern"),
+            SimpleNamespace(returncode=0, stdout=f"libc6:amd64: {resolved[4:]}\n"),
+        ]
+        class LoaderPath:
+            def __str__(self):
+                return original
+
+            def resolve(self, *, strict):
+                return resolved
+
+        with patch("subprocess.run", side_effect=responses) as run:
+            self.assertEqual(check(LoaderPath()), ("libc6:amd64",))
+        self.assertEqual([call.args[0][-1] for call in run.call_args_list], [original, resolved, resolved[4:]])
+
     def test_runner_os_gate(self):
         check = CHECKS["require_noble_amd64"]
         noble = {"ID": "ubuntu", "VERSION_CODENAME": "noble"}

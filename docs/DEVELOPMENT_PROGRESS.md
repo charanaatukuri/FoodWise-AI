@@ -609,3 +609,9 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 
 - The [first Linux preflight](https://github.com/charanaatukuri/FoodWise-AI/actions/runs/49761965284) stopped before collecting package versions because the script looked for `freedesktop_os_release` in `os`. Corrected it to use `platform` and require Ubuntu Noble amd64.
 - Reviewed the remaining package APIs. Corrected APT's `Pre-Depends` key and read source-package revisions from documented `dpkg-query` fields, cross-checking observed binary versions with the APT closure. Added Foundation CI tests for OS detection, revision parsing, Debian version ordering and installed pre-dependency providers. The manual preflight remains read-only with a five-minute timeout.
+
+### Phase 3B.4F — Linux ownership parsing and patched environment plan
+
+- The [second Linux preflight](https://github.com/charanaatukuri/FoodWise-AI/actions/runs/49763039259) observed GCC and G++ 13 at `13.3.0-6ubuntu2~24.04.1`, below the reviewed fix. It reported glibc 2.39, GNU ld 2.42 and CMake 3.31.6, then stopped because a loader diversion was treated as a package owner. Exact installed glibc and libstdc++ revisions and the full dependency closure remain unverified.
+- Corrected ownership parsing to ignore diversion records, retain every real owner and its architecture, follow usrmerge aliases, and reject malformed responses. Added tests for those cases and clearer missing-package checks. Security floors and the five-minute workflow timeout are unchanged.
+- Confirmed patched Noble amd64 candidates in Ubuntu's official archive publication metadata. The [dependency matrix](DEPENDENCY_MATRIX.md#linux-ocr-toolchain-remediation) records the version set and a reproducible remediation plan. Installation, hosted execution and OCR compilation await separate approval.

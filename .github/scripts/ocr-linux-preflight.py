@@ -1,6 +1,7 @@
 """Inventory the proposed OCR build tools without installing or compiling anything."""
 
 import os
+from functools import cache
 from pathlib import Path
 import platform
 import re
@@ -26,29 +27,53 @@ TOOLS = (
 
 
 def output(*command):
-    return subprocess.check_output(command, text=True, timeout=10).strip()
+    return subprocess.check_output(
+        command, text=True, timeout=10, env={**os.environ, "LC_ALL": "C", "LANGUAGE": "C"}
+    ).strip()
 
 
-def package_owner(path):
+def parse_package_owners(records, path):
+    owners = set()
+    for line in records.splitlines():
+        label, separator, listed_path = line.partition(": ")
+        if not separator or not listed_path.startswith("/"):
+            raise RuntimeError(f"Malformed dpkg-query ownership record: {line!r}")
+        if re.fullmatch(r"(?:local diversion|diversion by \S+) (?:from|to)", label):
+            continue
+        packages = [field.strip() for field in label.split(",")]
+        if not all(re.fullmatch(r"[a-z0-9][a-z0-9+.-]+(?::[a-z0-9][a-z0-9-]*)?", p) for p in packages):
+            raise RuntimeError(f"Malformed dpkg-query package owner: {label!r}")
+        if listed_path == path:
+            owners.update(packages)
+    return owners
+
+
+@cache
+def package_owners(path):
     resolved = path.resolve(strict=True)
     # On usrmerged Ubuntu, dpkg may retain a pre-merge /lib path.
     aliases = [str(path), str(resolved), str(resolved).removeprefix("/usr")]
+    owners = set()
     for alias in dict.fromkeys(aliases):
         result = subprocess.run(
-            ["dpkg-query", "-S", alias], capture_output=True, text=True, timeout=10
+            ["dpkg-query", "-S", "--", alias], capture_output=True, text=True, timeout=10,
+            env={**os.environ, "LC_ALL": "C", "LANGUAGE": "C"},
         )
         if result.returncode == 0:
-            owners = [line.split(": ", 1)[0] for line in result.stdout.splitlines()
-                      if line.endswith(f": {alias}")]
-            if len(owners) == 1 and "," not in owners[0]:
-                return owners[0]
-    return None
+            owners.update(parse_package_owners(result.stdout, alias))
+        elif result.returncode != 1 or result.stdout or not result.stderr.startswith(
+            "dpkg-query: no path found matching pattern"
+        ):
+            raise RuntimeError(f"dpkg-query ownership lookup failed for {alias}: {result.stderr.strip()}")
+    return tuple(sorted(owners))
 
 
 def installed_closure(cache, roots):
-    pending = [cache[name].current_ver for name in sorted(roots)]
-    if any(version is None for version in pending):
-        raise RuntimeError("A required package is missing from the installed APT database")
+    pending = []
+    for name in sorted(roots):
+        if name not in cache or cache[name].current_ver is None:
+            raise RuntimeError(f"Required package {name} is missing from the installed APT database")
+        pending.append(cache[name].current_ver)
     closure = {}
     while pending:
         version = pending.pop()
@@ -117,9 +142,9 @@ def main():
     for tool in tools:
         resolved = tool.resolve(strict=True)
         print(f"{tool} -> {resolved}")
-        owner = package_owner(tool)
-        if owner:
-            roots.add(owner)
+        owners = package_owners(tool)
+        if owners:
+            roots.update(owners)
         else:
             gaps.add(f"Non-dpkg tool: {resolved}. Verify publisher and bundled components.")
         with resolved.open("rb") as executable_file:
@@ -140,10 +165,10 @@ def main():
                     raise RuntimeError(f"Unexpected loader entry for {resolved}: {line}")
                 continue
             path = Path(match[1])
-            owner = package_owner(path)
-            print(f"  {path} ({owner or 'owner unknown'})")
-            if owner:
-                roots.add(owner)
+            owners = package_owners(path)
+            print(f"  {path} ({', '.join(owners) or 'owner unknown'})")
+            if owners:
+                roots.update(owners)
             else:
                 gaps.add(f"Unmapped dynamic library: {path}")
 
@@ -159,6 +184,8 @@ def main():
     print("\nBinary package\tRevision\tSource package\tSource revision")
     outdated = []
     for (name, arch), version in sorted(closure.items()):
+        if (name, arch) not in revisions:
+            raise RuntimeError(f"Installed APT package {name}:{arch} is absent from dpkg inventory")
         binary_version, source, source_version = revisions[name, arch]
         if binary_version != version.ver_str:
             raise RuntimeError(f"APT and dpkg revisions differ for {name}:{arch}")
