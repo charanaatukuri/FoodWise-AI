@@ -1,4 +1,4 @@
-﻿import base64
+import base64
 
 from fastapi.testclient import TestClient
 
@@ -19,7 +19,8 @@ def upload(image=PNG, content_type="image/png", metadata=b'{"ocrLanguage":"auto"
                 "X-Request-Id": "89f17bec-09e4-4170-9f11-af1cd519871f"})
 
 
-def test_health_and_openapi():
+def test_health_and_openapi(monkeypatch):
+    monkeypatch.setattr("main.runtime_available", lambda: False)
     assert client.get("/health/live").json()["data"]["status"] == "up"
     assert client.get("/health/ready").json()["data"]["capabilities"]["realOcr"] == "disabled"
     paths = client.get("/openapi.json").json()["paths"]
@@ -44,3 +45,35 @@ def test_rejects_invalid_media_and_metadata():
 
 def test_rejects_large_image():
     assert upload(PNG + b"0" * MAX_IMAGE).status_code == 413
+
+
+def test_raster_analysis_overlength_keeps_full_transcription(monkeypatch):
+    import main
+    from ocr.windows import Result
+
+    text = "A" * (main.MAX_TEXT_LENGTH + 1)
+    monkeypatch.setattr(main, "recognize", lambda _, langs: Result(text, langs, langs))
+    response = client.post("/internal/ocr/raster?ocrLanguage=hi", content=b"fixture",
+                           headers={"Content-Type": "application/octet-stream"})
+    assert response.status_code == 200
+    page = response.json()["data"]
+    assert page["rawText"] == text and page["analysis"] is None
+    assert page["recognitionModels"] == ["hin"] and "analysis_unavailable" in page["qualityIssues"]
+
+
+def test_raster_errors_and_empty_nutrition(monkeypatch):
+    import main
+    from ocr.windows import Result
+
+    headers = {"Content-Type": "application/octet-stream"}
+    for failure, status in [("model_missing", 503), ("runtime_missing", 503), ("recognition_failed", 502)]:
+        monkeypatch.setattr(main, "recognize", lambda _, langs: Result("", langs, error=failure))
+        response = client.post("/internal/ocr/raster", content=b"fixture", headers=headers)
+        assert response.status_code == status
+        assert response.json()["error"]["code"] == "OCR_" + failure.upper()
+    text = "Ingredients: Citric acid, INS 500(ii), E331."
+    monkeypatch.setattr(main, "recognize", lambda _, langs: Result(text, langs, langs))
+    data = client.post("/internal/ocr/raster?ocrLanguage=te", content=b"fixture", headers=headers).json()["data"]
+    assert data["recognitionModels"] == ["tel"] and data["mock"] is False
+    assert data["analysis"]["original_text"] == text
+    assert data["analysis"]["nutrition"]["data"]["values"] == []

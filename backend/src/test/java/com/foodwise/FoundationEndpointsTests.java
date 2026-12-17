@@ -60,13 +60,13 @@ class FoundationEndpointsTests {
     }
 
     @Test
-    void marksValidUploadAsMock() throws Exception {
+    void returnsRealUploadResult() throws Exception {
         when(client.scan(any(), any(), any())).thenReturn(new ApiContract.ScanResult(
-            "review_required", true, "ocr.mockResult", List.of(), List.of()));
+            "review_required", false, "ocr.reviewRequired", List.of(), List.of()));
         mvc.perform(multipart("/api/food/scan").file(validImage()).file(metadata("auto")))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.mock").value(true))
-            .andExpect(jsonPath("$.warnings[0].code").value("MOCK_OCR"));
+            .andExpect(jsonPath("$.data.mock").value(false))
+            .andExpect(jsonPath("$.warnings").isEmpty());
     }
 
     @Test
@@ -88,6 +88,14 @@ class FoundationEndpointsTests {
             .andExpect(status().isUnprocessableContent())
             .andExpect(jsonPath("$.error.fieldErrors[0].path").value("/metadata/ocrLanguage"));
         verifyNoInteractions(client);
+    }
+
+    @Test
+    void decodedPngUsesBoundedRgbRaster() throws Exception {
+        var image = LabelImages.validate(List.of(validImage())).get(0);
+        var expected = java.nio.ByteBuffer.allocate(27);
+        expected.putInt(0x46575231).putInt(0x01030000).putInt(1).putInt(1).putInt(3).putInt(3);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(expected.array(), image.bytes());
     }
 
     private MockMultipartFile validImage() throws Exception {

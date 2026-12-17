@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { languages, queryLocale, savedLocale } from './locales.js'
 import { errorMessage, validFiles } from './upload.js'
 import TextAnalysis from './TextAnalysis.jsx'
+import TextAnalysisResult from './TextAnalysisResult.jsx'
 
 function FeatureLinks({ assisted }) {
   const { t } = useTranslation()
@@ -44,6 +45,7 @@ function FoodScan() {
   const { t, i18n } = useTranslation()
   const [files, setFiles] = useState([])
   const [status, setStatus] = useState({ type: 'idle' })
+  const { t: analysisText } = useTranslation(undefined, { keyPrefix: 'text' })
   const active = useRef(null)
   const photos = useRef(null)
   const submitButton = useRef(null)
@@ -52,7 +54,7 @@ function FoodScan() {
   useEffect(() => () => active.current?.abort(), [])
 
   useEffect(() => {
-    if (status.type === 'mock') resultHeading.current.focus()
+    if (status.type === 'result') resultHeading.current.focus()
     if (status.type === 'error') {
       if (status.message === 'badFiles') photos.current.focus()
       else if (document.activeElement === document.body) submitButton.current.focus()
@@ -82,8 +84,10 @@ function FoodScan() {
         return
       }
       const result = await response.json()
-      if (result.data?.mock !== true) throw new Error('Unexpected result')
-      setStatus({ type: 'mock' })
+      const pages = result.data?.pages
+      if (result.data?.mock !== false || !Array.isArray(pages) || pages.length !== files.length ||
+          !pages.every(page => typeof page?.rawText === 'string')) throw new Error('Unexpected result')
+      setStatus({ type: 'result', pages })
     } catch {
       if (!controller.signal.aborted) setStatus({ type: 'error', message: 'sendError' })
     } finally {
@@ -112,9 +116,12 @@ function FoodScan() {
       <div role="status">
         {status.type === 'loading' && <p>{t('uploading')}</p>}
       </div>
-      {status.type === 'mock' && (
-        <section className="mock panel">
-          <h2 ref={resultHeading} tabIndex={-1}>{t('mockTitle')}</h2><p>{t('mockText')}</p><p>{t('fixture')}</p>
+      {status.type === 'result' && (
+        <section className="ocr-result panel">
+          <h2 ref={resultHeading} tabIndex={-1}>{t('ocrTitle')}</h2><p>{t('ocrReview')}</p>
+          {status.pages.map((page, index) => <div key={index}><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{page.rawText.trim() ? page.rawText : t('ocrEmpty')}</p>
+            {page.analysis && <TextAnalysisResult result={page.analysis} t={analysisText} />}
+          </div>)}
         </section>
       )}
       {status.type === 'error' && (

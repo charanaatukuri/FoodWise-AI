@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { safeEvidenceUrl } from './textAnalysis.js'
 
 const items = value => Array.isArray(value) ? value : []
@@ -132,9 +133,10 @@ export default function TextAnalysisResult({ result, heading, t }) {
   const rows = items(nutrition?.data?.values)
   const daily = rows.filter(row => row.kind === 'daily_value')
   const measures = items(nutrition?.data?.package_measures)
-  return <section className="analysis-result" aria-labelledby="analysis-result-heading">
-    <h2 ref={heading} id="analysis-result-heading" tabIndex={-1}>{t('result')}</h2>
-    <p>{t('manual')} {statusLabel(t, result.status)}</p>
+  const headingId = useId()
+  return <section className="analysis-result" aria-labelledby={headingId}>
+    <h2 ref={heading} id={headingId} tabIndex={-1}>{t('result')}</h2>
+    <p>{result.source === 'manual' && t('manual')} {statusLabel(t, result.status)}</p>
     <Warnings warnings={result.warnings} t={t} />
     <Section title="allergens" section={allergens} t={t}>
       <p>{t('allergenNotice')}</p>

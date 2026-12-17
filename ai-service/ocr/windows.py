@@ -106,21 +106,34 @@ def invoke(exe: Path, directory: Path, languages: tuple[str, ...], ppm: bytes) -
         raise OcrFailure("invalid_output_encoding") from None
 
 
+def runtime_paths() -> tuple[Path, Path]:
+    if os.name != "nt":
+        raise OcrFailure("windows_required")
+    exe = Path(os.environ.get("FOODWISE_TESSERACT_EXE")
+               or Path(os.environ["ProgramFiles"]) / "Tesseract-OCR" / "tesseract.exe")
+    models = Path(os.environ.get("FOODWISE_TESSDATA_DIR")
+                  or Path(os.environ["LOCALAPPDATA"]) / "FoodWiseTools" / "ocr-tessdata")
+    if not all(p.is_absolute() and not p.drive.startswith("\\\\") for p in (exe, models)):
+        raise OcrFailure("invalid_runtime_path")
+    if not exe.is_file():
+        raise OcrFailure("runtime_missing")
+    return exe, models
+
+
+def runtime_available() -> bool:
+    try:
+        _, models = runtime_paths()
+        return all((models / (lang + '.traineddata')).stat().st_size == size for lang, (size, _) in MODELS.items())
+    except (OcrFailure, OSError, KeyError):
+        return False
+
+
 def recognize(frame: bytes, languages: tuple[str, ...]) -> Result:
     try:
         if not 1 <= len(languages) <= 3 or any(x not in MODELS for x in languages) or len(set(languages)) != len(languages):
             raise OcrFailure("unsupported_language_selection")
         ppm = as_ppm(frame)
-        if os.name != "nt":
-            raise OcrFailure("windows_required")
-        exe = Path(os.environ.get("FOODWISE_TESSERACT_EXE")
-                   or Path(os.environ["ProgramFiles"]) / "Tesseract-OCR" / "tesseract.exe")
-        models = Path(os.environ.get("FOODWISE_TESSDATA_DIR")
-                      or Path(os.environ["LOCALAPPDATA"]) / "FoodWiseTools" / "ocr-tessdata")
-        if not all(p.is_absolute() and not p.drive.startswith("\\\\") for p in (exe, models)):
-            raise OcrFailure("invalid_runtime_path")
-        if not exe.is_file():
-            raise OcrFailure("runtime_missing")
+        exe, models = runtime_paths()
         with exe.open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != EXE_SHA256:
                 raise OcrFailure("runtime_integrity_failed")

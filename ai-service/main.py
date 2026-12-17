@@ -13,6 +13,7 @@ from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartParser
 from starlette.requests import ClientDisconnect
 
+from ocr.windows import MAX_FRAME, recognize, runtime_available
 from analysis import analyze_label
 from ingredients.parser import MAX_TEXT_LENGTH
 from nutrition import ConsumptionQuantity
@@ -188,8 +189,9 @@ async def live(request: Request):
 
 @app.get("/health/ready", response_model=Envelope[Readiness])
 async def ready(request: Request):
+    available = "ready" if runtime_available() else "disabled"
     return envelope(request, Readiness(status="ready", capabilities={
-        "ocr": "ready", "realOcr": "disabled", "freshness": "disabled", "weather": "disabled",
+        "ocr": available, "realOcr": available, "freshness": "disabled", "weather": "disabled",
     }))
 
 
@@ -291,3 +293,53 @@ async def scan(request: Request):
                                requiresConfirmation=True)],
     )
     return envelope(request, fixture, [Warning(code="MOCK_OCR", messageKey="ocr.mockResult")])
+
+raster_admission = asyncio.Semaphore(1)
+OCR_LANGUAGES = {"auto": ("eng", "hin", "tel"), "en": ("eng",), "hi": ("hin",), "te": ("tel",)}
+
+
+@app.post("/internal/ocr/raster", response_model=Envelope[dict])
+async def raster_ocr(request: Request, ocrLanguage: str = "auto"):
+    if ocrLanguage not in OCR_LANGUAGES:
+        raise ApiError(422, "INVALID_OCR_LANGUAGE", "errors.invalidInput")
+    if (request.headers.get("content-type") != "application/octet-stream"
+            or request.headers.get("content-encoding", "identity") != "identity"):
+        raise ApiError(415, "UNSUPPORTED_MEDIA_TYPE", "errors.invalidInput")
+    if raster_admission.locked():
+        raise ApiError(429, "TOO_MANY_REQUESTS", "errors.tryAgain", retryable=True)
+    async with raster_admission:
+        frame = bytearray()
+        try:
+            async with asyncio.timeout(10):
+                async for chunk in request.stream():
+                    if len(frame) + len(chunk) > MAX_FRAME:
+                        raise too_large()
+                    frame.extend(chunk)
+        except (TimeoutError, ClientDisconnect):
+            raise ApiError(400, "INCOMPLETE_RASTER", "errors.invalidInput") from None
+        result = await run_in_threadpool(recognize, bytes(frame), OCR_LANGUAGES[ocrLanguage])
+        if result.error:
+            status = {"invalid_raster": 422, "recognition_timeout": 504,
+                      "recognition_failed": 502, "output_limit": 502,
+                      "invalid_output_encoding": 502}.get(result.error, 503)
+            raise ApiError(status, "OCR_" + result.error.upper(), "ocr.invalidImage" if status == 422
+                           else "ocr.unavailable", retryable=status in (502, 504))
+        issues = list(result.warnings)
+        data = {"rawText": result.text, "recognitionModels": result.recognition_models,
+                "status": "recognized" if result.text.strip() else "no_text",
+                "mock": False, "qualityIssues": issues, "analysis": None}
+        body = envelope(request, data)
+        if result.text.strip():
+            if len(result.text) <= MAX_TEXT_LENGTH:
+                try:
+                    parsed = await run_in_threadpool(analyze_label, result.text, source="ocr")
+                    data["analysis"] = parsed.to_dict()
+                    response = JSONResponse(body)
+                    if len(response.body) <= MAX_TEXT_RESPONSE:
+                        return response
+                except Exception:
+                    # Recognition succeeded independently of the optional analysis.
+                    pass
+            data["analysis"] = None
+            issues.append("analysis_unavailable")
+        return body

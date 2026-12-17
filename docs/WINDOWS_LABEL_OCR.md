@@ -26,3 +26,29 @@ To score an approved pair of private UTF-8 text files from `ai-service`, use the
 ```powershell
 & $python -m evaluation.ocr_score $referenceFile $predictionFile
 ```
+
+## Guest backend verification
+
+Use three PowerShell terminals at the repository root on the configured Windows workstation.
+
+```powershell
+# Terminal 1
+$env:FOODWISE_TESSERACT_EXE = Join-Path $env:ProgramFiles 'Tesseract-OCR\tesseract.exe'
+$env:FOODWISE_TESSDATA_DIR = Join-Path $env:LOCALAPPDATA 'FoodWiseTools\ocr-tessdata'
+$python = Join-Path $env:LOCALAPPDATA 'FoodWiseTools\foodwise-phase-3j6a-py312\Scripts\python.exe'
+& $python -m uvicorn main:app --app-dir ai-service --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+```powershell
+# Terminal 2
+$env:JAVA_HOME = Join-Path $env:LOCALAPPDATA 'FoodWiseTools\temurin-17.0.21.1+2\jdk-17.0.21.1+2'
+Set-Location backend
+.\mvnw.cmd -o spring-boot:run '-Dspring-boot.run.profiles=default'
+```
+
+```powershell
+# Terminal 3
+.\tests\windows-ocr-smoke.ps1 -ImagePath .\test-label.jpg -ExpectedText 'E331','E332','choking hazard'
+```
+
+The smoke test posts multipart form data to Spring, checks the original text against the analysis evidence and prints a summary without printing the label. For a different private image, supply terms from that image. Stop each service with Ctrl+C.
