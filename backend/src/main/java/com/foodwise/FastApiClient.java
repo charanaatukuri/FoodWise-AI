@@ -10,12 +10,9 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -69,34 +66,63 @@ class FastApiClient {
 
     ApiContract.ScanResult scan(RequestContext context, List<LabelImages.Image> images,
                                 ApiContract.ScanMetadata metadata) {
-        var multipart = new LinkedMultiValueMap<String, Object>();
+        var pages = new java.util.ArrayList<ApiContract.Page>();
         for (var image : images) {
-            var headers = new HttpHeaders();
-            headers.setContentType(image.contentType());
-            headers.setContentDispositionFormData("images", image.filename());
-            multipart.add("images", new HttpEntity<>(new ByteArrayResource(image.bytes()), headers));
-        }
-        var metadataHeaders = new HttpHeaders();
-        metadataHeaders.setContentType(MediaType.APPLICATION_JSON);
-        multipart.add("metadata", new HttpEntity<>(metadata, metadataHeaders));
-        try {
-            var result = scanClient.post().uri("/internal/v1/ocr")
-                .header("X-Request-Id", context.requestId()).header("Accept-Language", context.locale())
-                .contentType(MediaType.MULTIPART_FORM_DATA).body(multipart).retrieve()
-                .body(new ParameterizedTypeReference<ApiContract.Envelope<ApiContract.ScanResult>>() {});
-            if (result == null || result.data() == null || !result.data().mock()) throw ApiFailure.unavailable();
-            return result.data();
-        } catch (RestClientResponseException exception) {
-            if (exception.getStatusCode().value() == 429) {
-                throw new ApiFailure(429, "TOO_MANY_REQUESTS", "errors.tryAgain", true);
+            try {
+                var page = scanClient.post().uri("/internal/ocr/raster?ocrLanguage={language}", metadata.ocrLanguage())
+                    .header("X-Request-Id", context.requestId()).header("Accept-Language", context.locale())
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM).body(image.bytes())
+                    .exchange((request, response) -> {
+                        int status = response.getStatusCode().value();
+                        byte[] bytes = response.getBody().readNBytes((status == 200 ? MAX_TEXT_RESPONSE : 4096) + 1);
+                        if (bytes.length > (status == 200 ? MAX_TEXT_RESPONSE : 4096)) throw ApiFailure.unavailable();
+                        var envelope = json.readTree(bytes);
+                        if (envelope == null || !textEquals(envelope.path("locale"), context.locale())
+                                || !textEquals(envelope.path("requestId"), context.requestId()))
+                            throw ApiFailure.unavailable();
+                        if (status != 200) {
+                            if (status == 429) throw new ApiFailure(429, "TOO_MANY_REQUESTS", "errors.tryAgain", true);
+                            String code = envelope.path("error").path("code").asText();
+                            if (Set.of(422, 502, 503, 504).contains(status) && code.matches("OCR_[A-Z_]{1,48}|INVALID_IMAGE"))
+                                throw new ApiFailure(status, code, "errors.analysisUnavailable", status >= 500);
+                            throw ApiFailure.unavailable();
+                        }
+                        var data = envelope.path("data");
+                        if (!data.path("mock").isBoolean() || data.path("mock").asBoolean()
+                            || !Set.of("recognized", "no_text").contains(data.path("status").asText())
+                            || !data.path("rawText").isString() || !data.has("analysis")
+                            || !(data.path("analysis").isNull() || data.path("analysis").isObject()))
+                            throw ApiFailure.unavailable();
+                        var text = data.path("rawText").asText();
+                        var analysis = data.path("analysis");
+                        if (text.isBlank() != textEquals(data.path("status"), "no_text")
+                                || (!analysis.isNull() && (!textEquals(analysis.path("source"), "ocr")
+                                || !textEquals(analysis.path("original_text"), text)
+                                || !validStatus(analysis.path("status"))))) throw ApiFailure.unavailable();
+                        return new ApiContract.Page(pages.size(), data.path("status").asText(), data.path("rawText").asText(),
+                            strings(data.path("qualityIssues")), strings(data.path("recognitionModels")), data.path("analysis"));
+                    });
+                pages.add(page);
+            } catch (RestClientException exception) {
+                if (exception.getMostSpecificCause() instanceof HttpTimeoutException)
+                    throw new ApiFailure(504, "ANALYSIS_TIMEOUT", "errors.analysisTimeout", true);
+                throw ApiFailure.unavailable();
+            } catch (JacksonException exception) {
+                throw ApiFailure.unavailable();
             }
-            throw ApiFailure.unavailable();
-        } catch (RestClientException exception) {
-            if (exception.getMostSpecificCause() instanceof HttpTimeoutException) {
-                throw new ApiFailure(504, "ANALYSIS_TIMEOUT", "errors.analysisTimeout", true);
-            }
-            throw ApiFailure.unavailable();
         }
+        String status = pages.stream().allMatch(page -> page.rawText().isBlank()) ? "retake_recommended" : "review_required";
+        return new ApiContract.ScanResult(status, false, "ocr.reviewRequired", pages, List.of());
+    }
+
+    private static List<String> strings(JsonNode array) {
+        if (!array.isArray()) throw ApiFailure.unavailable();
+        var values = new java.util.ArrayList<String>();
+        for (var item : array) {
+            if (!item.isString()) throw ApiFailure.unavailable();
+            values.add(item.asText());
+        }
+        return values;
     }
 
     JsonNode analyzeText(RequestContext context, byte[] body, String labelText, boolean hasConsumption) {

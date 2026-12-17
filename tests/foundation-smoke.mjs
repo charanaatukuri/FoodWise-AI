@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
@@ -50,9 +50,9 @@ if (process.argv.includes('--without-ai')) {
     'Spring readiness through Vite')
   assert.equal((await get('http://127.0.0.1:8080/api/health/live')).data.status, 'up')
   assert.equal((await get('http://127.0.0.1:8000/health/live')).data.status, 'up')
-  assert.equal((await get('http://127.0.0.1:8000/health/ready')).data.capabilities.realOcr, 'disabled')
+  assert.equal((await get('http://127.0.0.1:8000/health/ready')).data.capabilities.realOcr, 'ready')
   assert.ok((await get('http://127.0.0.1:8080/v3/api-docs')).paths['/api/food/scan'].post)
-  assert.ok((await get('http://127.0.0.1:8000/openapi.json')).paths['/internal/v1/ocr'].post)
+  assert.ok((await get('http://127.0.0.1:8000/openapi.json')).paths['/internal/ocr/raster'].post)
   console.log('PASS: all health checks and both OpenAPI documents')
 
   const page = await until(async () => (await get('http://127.0.0.1:' + debugPort + '/json/list'))
@@ -88,10 +88,10 @@ if (process.argv.includes('--without-ai')) {
     return result.result.value
   }
 
-  async function selectFixture() {
+  async function selectFixture(imagePath = validImagePath) {
     const { root: documentNode } = await send('DOM.getDocument')
     const { nodeId } = await send('DOM.querySelector', { nodeId: documentNode.nodeId, selector: '#photos' })
-    await send('DOM.setFileInputFiles', { nodeId, files: [validImagePath] })
+    await send('DOM.setFileInputFiles', { nodeId, files: [imagePath] })
   }
 
   try {
@@ -111,7 +111,7 @@ if (process.argv.includes('--without-ai')) {
     await until(() => browser('document.activeElement.id === "photos" && document.activeElement.getAttribute("aria-invalid") === "true"'),
       'invalid selection focus')
     const png = await browser('document.createElement("canvas").toDataURL("image/png").split(",")[1]')
-    await writeFile(validImagePath, Buffer.from(png, 'base64'))
+    await writeFile(validImagePath, Buffer.from(png, 'base64'), { flag: 'wx' })
     const webp = await browser('document.createElement("canvas").toDataURL("image/webp").split(",")[1]')
     const webpResponse = await upload(new Blob([Buffer.from(webp, 'base64')], { type: 'image/webp' }), 'label.webp')
     assert.equal(webpResponse.status, 200)
@@ -130,11 +130,11 @@ if (process.argv.includes('--without-ai')) {
     await until(() => browser('!!document.querySelector("[role=alert]") && document.activeElement === document.querySelector("form button")'),
       'service error and retry focus')
     await browser('document.querySelector("form").requestSubmit(); document.querySelector("form").requestSubmit()')
-    await until(() => browser('document.querySelector(".mock")?.innerText.includes("నమూనా ఫలితం")'),
-      'clearly labeled Telugu mock result')
-    await until(() => browser('document.activeElement === document.querySelector(".mock h2")'), 'result heading focus')
+    await until(() => browser('document.querySelector(".ocr-result")?.innerText.includes("గుర్తించిన వచనం")'),
+      'Telugu recognition result')
+    await until(() => browser('document.activeElement === document.querySelector(".ocr-result h2")'), 'result heading focus')
     assert.equal(await browser('window.scanRequests'), 2)
-    assert.equal(await browser('document.querySelector(".mock").closest("[role=status]") === null'), true)
+    assert.equal(await browser('document.querySelector(".ocr-result").closest("[role=status]") === null'), true)
 
     await browser(`(() => {
       const originalFetch = window.fetch
@@ -163,7 +163,7 @@ if (process.argv.includes('--without-ai')) {
     await browser('document.querySelector(\'main a[href="/scan/ingredients"]\').click()')
     await until(() => browser('!!document.querySelector("#photos") && document.activeElement === document.querySelector("main h1")'),
       'scanner heading focus after assisted navigation')
-    assert.equal(await browser('!!document.querySelector(".mock, [role=alert]")'), false)
+    assert.equal(await browser('!!document.querySelector(".ocr-result, [role=alert]")'), false)
     for (const [locale, expected] of [
       ['hi', 'सेवा अभी व्यस्त है। थोड़ी देर में फिर कोशिश करें।'],
       ['en', 'The service is temporarily busy. Try again shortly.'],
@@ -190,7 +190,13 @@ if (process.argv.includes('--without-ai')) {
         'localized busy alert: ' + locale)
     }
     await browser('document.querySelector("form button").click()')
-    await until(() => browser('document.activeElement === document.querySelector(".mock h2")'), 'manual retry after 429')
+    await until(() => browser('document.activeElement === document.querySelector(".ocr-result h2")'), 'manual retry after 429')
+    if (process.env.FOODWISE_SMOKE_LABEL) {
+      await selectFixture(resolve(process.env.FOODWISE_SMOKE_LABEL))
+      await browser('document.querySelector("form").requestSubmit()')
+      await until(() => browser('document.querySelector(".ocr-result .analysis-result") && ["E331", "E332", "choking hazard"].every(term => document.querySelector(".ocr-result").innerText.includes(term))'), 'genuine label text and analysis')
+      console.log('PASS: genuine English label and OCR analysis rendered in Chrome')
+    }
     console.log('PASS: Chrome guest entry, Telugu UI, upload through React/Spring/FastAPI and WebP support')
     console.log('PASS: skip link, destination and result focus, validation, retry, duplicate prevention, upload cancellation and language switch')
     console.log('PASS: localized English, Telugu and Hindi 429 alerts and successful manual retry')

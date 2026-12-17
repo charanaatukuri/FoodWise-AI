@@ -33,12 +33,12 @@ class FoundationController {
         boolean ready = client.ready(RequestContext.from(request));
         var data = new ApiContract.Readiness(ready ? "ready" : "degraded", Map.of(
             "ocr", ready ? "ready" : "unavailable",
-            "realOcr", "disabled", "freshness", "disabled", "weather", "disabled"));
+            "realOcr", ready ? "ready" : "unavailable", "freshness", "disabled", "weather", "disabled"));
         return ResponseEntity.status(ready ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE)
             .body(envelope(request, data, List.of()));
     }
 
-    @Operation(summary = "Validate label images and return a clearly labeled OCR fixture")
+    @Operation(summary = "Validate label images and extract food label text")
     @PostMapping(path = UploadAdmissionFilter.SCAN_PATH, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ApiContract.Envelope<ApiContract.ScanResult> scan(
             @RequestPart("images") List<MultipartFile> images,
@@ -50,7 +50,7 @@ class FoundationController {
             throw new ApiFailure(400, "MALFORMED_REQUEST", "errors.invalidInput", false);
         }
         var result = client.scan(RequestContext.from(request), LabelImages.validate(images), metadata);
-        return envelope(request, result, List.of(new ApiContract.Warning("MOCK_OCR", "ocr.mockResult")));
+        return envelope(request, result, List.of());
     }
 
     private <T> ApiContract.Envelope<T> envelope(HttpServletRequest request, T data,

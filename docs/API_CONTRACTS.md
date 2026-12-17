@@ -1,6 +1,6 @@
-﻿# FoodWise AI API contracts
+# FoodWise AI API contracts
 
-The original Phase 1 examples remain mock fixtures. The Phase 3J.1 text-analysis section documents a working endpoint and uses illustrative manual text. Image scanning still returns an explicitly labeled mock OCR fixture.
+The original Phase 1 examples remain mock fixtures. The Phase 3J.1 text-analysis section documents a working endpoint and uses illustrative manual text. The guest scanner uses the configured Windows OCR worker.
 
 ## Transport and ownership
 
@@ -35,7 +35,7 @@ React calls Spring on the same origin under /api. Spring validates requests, gen
 |---|---|---|
 | GET /api/health/live | GET /health/live | Independent process status |
 | GET /api/health/ready | GET /health/ready | Configured capability readiness |
-| POST /api/food/scan | POST /internal/v1/ocr | Multipart label images |
+| POST /api/food/scan | POST /internal/ocr/raster | Multipart guest input, one bounded RGB raster per private call |
 | POST /api/food/text-analysis | POST /internal/v1/text-analysis | Implemented manual label text with optional consumption |
 | GET /v3/api-docs | GET /openapi.json | Each service exposes its own OpenAPI document |
 
@@ -54,7 +54,7 @@ React calls Spring on the same origin under /api. Spring validates requests, gen
 | GET /api/access/qr | None | Allowlisted URL for client-side QR |
 | POST /api/voice/intent | None initially | Spring accepts optional transcript intent matching |
 
-The implemented POST routes validate their documented request schemas. Both text-analysis boundaries reject unknown fields, including caller-supplied provenance or diagnostics, with HTTP 422. The scanner also rejects unknown fields in its metadata JSON. Spring maps private failures to public error codes and omits upstream stack traces. Public liveness measures Spring only. Public readiness consults FastAPI with a short timeout and returns HTTP 503 when the required mock OCR capability is unavailable.
+The implemented POST routes validate their documented request schemas. Both text-analysis boundaries reject unknown fields, including caller-supplied provenance or diagnostics, with HTTP 422. The scanner also rejects unknown fields in its metadata JSON. Spring maps private failures to public error codes and omits upstream stack traces. Public liveness measures Spring only. Public readiness consults FastAPI with a short timeout and returns HTTP 503 when the configured OCR capability is unavailable.
 
 ## Phase 3J.1 manual text analysis
 
@@ -123,11 +123,9 @@ POST /api/food/scan requires images and metadata such as:
 {"ocrLanguage":"auto"}
 ```
 
-ocrLanguage is auto, en, te or hi. File index and normalized [x,y,width,height] bounds point to the source region when available. Bounds lie within [0,1]. OCR confidence values, if available, refer to extraction only. status values are review_required and retake_recommended. Each extraction path points into the validated report input. Unknown fields use a null value. Correction happens in React with original text alongside editable values. The browser submits the reviewed structure to /food/analyze; no separate OCR correction record is needed. Manual entry follows the same structure.
+The accepted language selections are `auto`, `en`, `te` and `hi`. Spring validates the multipart request, decodes each page and sends an FWR1 raster to the private route with its OCR language selection and request ID. A successful response has `data.mock=false`. Pages are in upload order. Each page carries its zero-based image index, raw text, recognition models, quality issues and available analysis. Read the original text when checking units, additive codes and warnings. Recognition model IDs specify the requested scripts and do not identify the language of individual words.
 
-```json
-{"requestId":"mock-01","locale":"en","warnings":[{"code":"CHECK_UNIT","messageKey":"ocr.checkUnit"}],"data":{"status":"review_required","pages":[{"imageIndex":0,"rawText":"Example snack; sugar 10 g per 100 g; contains milk","qualityIssues":[]}],"fields":[{"path":"/label/productName","rawText":"Example snack","value":"Example snack","confidence":0.94,"imageIndex":0,"bounds":[0.1,0.1,0.5,0.1],"requiresConfirmation":false},{"path":"/label/nutrition/nutrients/totalSugar","rawText":"10 g","value":{"value":"10","unit":"g"},"confidence":0.66,"imageIndex":0,"bounds":[0.1,0.5,0.4,0.1],"requiresConfirmation":true},{"path":"/label/allergenText","rawText":"contains milk","value":"contains milk","confidence":0.84,"imageIndex":0,"bounds":[0.1,0.7,0.4,0.1],"requiresConfirmation":true}]}}
-```
+Analysis uses the existing schema-v1 engine with server-assigned OCR provenance. Evidence offsets refer to the individual page. OCR can miss, reorder or misread label content. Review the transcription before drawing conclusions. Manual text analysis remains available independently. See the [Windows integration check](WINDOWS_LABEL_OCR.md#guest-backend-verification).
 
 ## Ingredients, allergens and consumption
 

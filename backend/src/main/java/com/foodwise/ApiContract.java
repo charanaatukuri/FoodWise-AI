@@ -17,7 +17,7 @@ final class ApiContract {
     record Readiness(String status, Map<String, String> capabilities) {}
     record ScanMetadata(@NotNull @Pattern(regexp = "auto|en|te|hi") String ocrLanguage) {}
     record ScanResult(String status, boolean mock, String messageKey, List<Page> pages, List<Field> fields) {}
-    record Page(int imageIndex, String rawText, List<String> qualityIssues) {}
+    record Page(int imageIndex, String status, String rawText, List<String> qualityIssues, List<String> recognitionModels, tools.jackson.databind.JsonNode analysis) {}
     record Field(String path, String rawText, String value, Double confidence, int imageIndex,
                  List<Double> bounds, boolean requiresConfirmation) {}
 }

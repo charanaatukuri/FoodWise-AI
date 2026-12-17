@@ -1,12 +1,12 @@
 # FoodWise AI
 
-FoodWise AI is a guest-first food label analysis prototype by VISIONARY6. Paste printed label text to review ingredients, allergen declarations, nutrition and optional consumption totals in English, Telugu or Hindi. Image uploads still return an explicitly labeled mock OCR result. Use synthetic or non-sensitive inputs for loopback development.
+FoodWise AI is a guest-first food label analysis prototype by VISIONARY6. Paste printed label text to review ingredients, allergen declarations, nutrition and optional consumption totals in English, Telugu or Hindi. Packaged-food image uploads use the configured Windows OCR runtime and return page text for review. Use synthetic or non-sensitive inputs for loopback development.
 
 | Directory | Role |
 |---|---|
 | frontend/ | React, Vite and Tailwind. Standard and assisted text analysis, image upload and a freshness placeholder. |
 | backend/ | Java 17 and Spring Boot. Guest health, validated image upload and manual text analysis API. |
-| ai-service/ | Private FastAPI service with a manual label analysis engine, small cited ingredient catalog and mock OCR endpoint. |
+| ai-service/ | Private FastAPI service with a manual label analysis engine, small cited ingredient catalog and private raster OCR endpoint. |
 | docs/ | [Plan](docs/DEVELOPMENT_PLAN.md), [progress](docs/DEVELOPMENT_PROGRESS.md), [contracts](docs/API_CONTRACTS.md), [wireframes](docs/UI_WIREFRAMES.md) and [dependencies](docs/DEPENDENCY_MATRIX.md). |
 
 ## Prerequisites and installation
@@ -81,7 +81,7 @@ npm.cmd test
 Pop-Location
 ```
 
-With all services running, select a language, open Scan packaged food, and upload a JPEG, PNG or WebP test image. The page should display an explicit mock result. The smoke script under tests/ additionally uses a local headless Chrome session with a loopback DevTools port to exercise guest entry, real browser input, upload validation, and the FastAPI-offline path.
+With all services running, select a language, open Scan packaged food, and upload a JPEG, PNG or WebP test image. The page should display recognized text or a retake message. The smoke script under tests/ additionally uses a local headless Chrome session with a loopback DevTools port to exercise guest entry, real browser input, upload validation, and the FastAPI-offline path.
 
 For the browser smoke run, launch Chrome with a fresh, dedicated temporary user-data directory. The script expects the language chooser on first entry. Use a disposable path for the generated PNG and remove the temporary profile and image after stopping that Chrome session.
 
@@ -114,8 +114,8 @@ Public deployment requires additional ingress controls. Enforce upload size, bod
 
 The current embedded Tomcat defaults allow 50 multipart parts, 512 bytes of headers per part, and 2 MiB of rejected-body draining. An oversized fixed-length request that keeps writing after rejection can see a connection reset. Verify a client-readable HTTP 413 at the deployment ingress.
 
-The label gateway decodes supported images in memory and caps uploads before forwarding. The private fixture checks multipart limits and image signatures. Real OCR, freshness prediction, voice, NFC/QR/PWA, accounts and weather remain future work. The prototype and CI use synthetic test data and run without trained weights or a heavyweight ML runtime.
+The label gateway decodes supported images in memory and caps uploads before forwarding. Spring sends bounded RGB rasters to the private Windows OCR worker. Freshness prediction, voice, NFC/QR/PWA, accounts and weather remain future work. The prototype and CI use synthetic test data and run without trained weights or a heavyweight ML runtime.
 
 ## Standalone Windows label OCR
 
-The offline label reader and its acceptance commands are documented in [Windows label OCR](docs/WINDOWS_LABEL_OCR.md). The standalone adapter extracted text from a real English label using UB-Mannheim Tesseract 5.4.0. The guest scanner continues to return mock OCR.
+The offline label reader and its acceptance commands are documented in [Windows label OCR](docs/WINDOWS_LABEL_OCR.md). The standalone adapter extracted text from a real English label using UB-Mannheim Tesseract 5.4.0. The guest API uses the same adapter. See the [backend verification commands](docs/WINDOWS_LABEL_OCR.md#guest-backend-verification).
