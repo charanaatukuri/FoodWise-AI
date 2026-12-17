@@ -620,3 +620,16 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 
 - Verified the official Noble image index, amd64 manifest and configuration digests, and authenticated the three snapshot `InRelease` signatures using Ubuntu's 2018 archive signing key. No Linux package manager or container engine is available locally, and WSL is absent.
 - Prepared a manual resolver for snapshot `20261216T000000Z`. It simulates the reviewed package pins in the digest-pinned base and matches the effective package set against signed archive indexes. Hosted dispatch, evidence collection, full vulnerability review and approval of the resulting dependency lock remain pending. See the [resolution and provisioning plan](OCR_LINUX_PREFLIGHT.md#pinned-noble-resolution).
+
+### Windows OCR Step 1 — standalone extraction preparation
+
+- Added a bounded Java PNG/JPEG raster adapter and a standalone Python adapter for the pinned Windows Tesseract 5.5.5 build. Synthetic RGB and alpha handoff verification succeeded with patched Temurin. The initial 12 Python contract tests passed.
+- Reconfirmed the installed executable digest and the absence of the expected model directory. Smart App Control previously blocked the executable. The available Windows OCR recognizers were en-GB and en-US. The unpackaged application lacks the required Windows OCR API package identity.
+- Local engine execution, English/Telugu/Hindi recognition, permission-cleared genuine label comparisons and reproducible end-to-end setup remain pending. The application scanner remains mock. See the [private preflight and acceptance procedure](WINDOWS_LABEL_OCR.md).
+- Final focused Windows run passed 15 tests across the adapter contract and multilingual transcription scorer, including temporary model cleanup and preservation of decimal and INS text with a simulated transport. Genuine-label sample count remains zero.
+
+### Windows OCR Step 2 — verified local adapter
+
+- Configured the existing standalone adapter for UB-Mannheim Tesseract v5.4.0.20240606 and the three installed models. Absolute local environment overrides and SHA-256 checks cover the executable and selected model files.
+- The Java-to-Python-to-Tesseract CLI processed the private English label with eng, hin and tel. Output included Glucose Syrup, Citric Acid, E331, E332 and the choking-hazard warning for children under 36 months. Genuine Hindi/Telugu labels and nutrition-table accuracy remain pending.
+- 57 focused OCR, scoring and preprocessing tests passed. A separate invalid-file CLI check returned image_rejected and exit code 1. See the [local verification command](WINDOWS_LABEL_OCR.md).

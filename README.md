@@ -1,4 +1,4 @@
-﻿# FoodWise AI
+# FoodWise AI
 
 FoodWise AI is a guest-first food label analysis prototype by VISIONARY6. Paste printed label text to review ingredients, allergen declarations, nutrition and optional consumption totals in English, Telugu or Hindi. Image uploads still return an explicitly labeled mock OCR result. Use synthetic or non-sensitive inputs for loopback development.
 
@@ -115,3 +115,7 @@ Public deployment requires additional ingress controls. Enforce upload size, bod
 The current embedded Tomcat defaults allow 50 multipart parts, 512 bytes of headers per part, and 2 MiB of rejected-body draining. An oversized fixed-length request that keeps writing after rejection can see a connection reset. Verify a client-readable HTTP 413 at the deployment ingress.
 
 The label gateway decodes supported images in memory and caps uploads before forwarding. The private fixture checks multipart limits and image signatures. Real OCR, freshness prediction, voice, NFC/QR/PWA, accounts and weather remain future work. The prototype and CI use synthetic test data and run without trained weights or a heavyweight ML runtime.
+
+## Standalone Windows label OCR
+
+The offline label reader and its acceptance commands are documented in [Windows label OCR](docs/WINDOWS_LABEL_OCR.md). The standalone adapter extracted text from a real English label using UB-Mannheim Tesseract 5.4.0. The guest scanner continues to return mock OCR.
