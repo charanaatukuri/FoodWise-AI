@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import Icon from './Icon.jsx'
 import { countdown, isEndDate, longDate } from './labelFacts.js'
 
 function EndDate({ item, checked, onCheck, t }) {
@@ -33,7 +34,7 @@ export default function PrintedDates({ dates, warnings, checked = {}, onCheck = 
   if (!rows.length) return null
   const reversed = Array.isArray(warnings) && warnings.some(item => item.code === 'end_date_before_start_date')
   return <section className="panel analysis-section">
-    <h3 id="dates-heading" tabIndex={-1}>{t('dates')}</h3>
+    <h3 id="dates-heading" tabIndex={-1}><Icon name="calendar" />{t('dates')}</h3>
     <p>{t('datesNotice')}</p>
     {reversed && <p className="error">{t('dateReversed')}</p>}
     <ul className="rows">

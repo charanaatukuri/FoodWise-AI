@@ -24,7 +24,7 @@ export default function ChooseWisely({ printed, packet, per100, warnings, t }) {
     .format(line.nutrients.map(nutrient => t(names[nutrient]).toLowerCase()))
 
   return <section className="panel wise" aria-labelledby="wise-heading">
-    <h2 id="wise-heading" tabIndex={-1}>{t('wiseTitle')}</h2>
+    <h2 id="wise-heading" tabIndex={-1}><Icon name="leaf" />{t('wiseTitle')}</h2>
     <p className="wise-line">{t(line.key, { list })}
       {levels.some(({ check }) => check) && ` ${t('wiseCheckNumbers')}`}</p>
     <p className="wise-basis">{t(unstated ? 'checkBasis' : basis)}

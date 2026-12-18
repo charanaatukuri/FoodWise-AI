@@ -20,6 +20,8 @@ function Share({ item, t }) {
   return <div className={styles[item.band]}>
     <dt>{name}</dt>
     <dd><Icon name={icons[item.band]} />{t('limitPacketShare', { percent: item.percent })}</dd>
+    {/* The words above give the percentage, so screen readers skip the bar. */}
+    <dd className="share" aria-hidden="true"><span className="filled" style={{ '--share': Math.min(item.percent, 100) / 100 }} /></dd>
     <dd className="limit-detail">{t('limitAmount', { amount: shown(item.nutrient, item.amount), limit: limitText(item.nutrient) })}</dd>
     <dd className="limit-detail">{item.band === 'over'
       ? t('limitOverInOne')
@@ -41,7 +43,7 @@ export default function TooMuch({ packet, consumed, t }) {
       : line
   }
   return <section className="panel wise" aria-labelledby="limit-heading">
-    <h2 id="limit-heading" tabIndex={-1}>{t('limitTitle')}</h2>
+    <h2 id="limit-heading" tabIndex={-1}><Icon name="gauge" />{t('limitTitle')}</h2>
     <p className="wise-line">{line}</p>
     <dl className="wise-levels">{shares.map(item => <Share key={item.nutrient} item={item} t={t} />)}</dl>
     <p className="analysis-note">{t('limitOtherFood')}</p>

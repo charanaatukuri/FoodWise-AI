@@ -50,7 +50,7 @@ export default function VoiceButton() {
     <section ref={section} className="voice" aria-label={t('title')}>
       {/* First here and last on screen, so Tab goes from the button to the choices above it. */}
       {supported && <button ref={button} type="button" className={`voice-button voice-${status}`} onClick={press}>
-        <Icon name={icons[status]} />{t(status)}</button>}
+        <span className="voice-mic"><Icon name={icons[status]} /></span>{t(status)}</button>}
       <div ref={panel} className={open ? 'voice-panel' : undefined}>
         {explaining && <>
           <h2 ref={explanation} tabIndex={-1}>{t('explainTitle')}</h2>
