@@ -66,6 +66,8 @@ _ALIASES = {
         "sesame": ("sesame", "sesame seeds", "నువ్వులు", "तिल"),
         "mustard": ("mustard", "ఆవాలు", "सरसों"),
         "almond": ("almond", "almonds", "బాదం", "बादाम"),
+        "sulphite": ("sulphite", "sulphites", "sulfite", "sulfites", "sulphur dioxide", "sulfur dioxide",
+                     "సల్ఫైట్", "సల్ఫైట్లు", "సల్ఫైట్‌లు", "सल्फाइट", "सल्फाइट्स"),
         "cashew": ("cashew", "cashews", "జీడిపప్పు", "काजू"),
     }.items()
     for alias in variants

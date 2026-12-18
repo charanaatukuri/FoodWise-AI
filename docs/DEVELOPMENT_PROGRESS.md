@@ -666,7 +666,7 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Added a summary at the top of the analysis result in English, Telugu and Hindi, shared by standard and assisted mode. It rates sugar, salt, fat and saturated fat, and shows exact packet totals as teaspoons of sugar and a share of the daily salt limit.
 - [x] Kept the UK front-of-pack and WHO limits, with sources, in `frontend/src/chooseWisely.js`. Labels printed per 100 mL use the UK drinks limits and say "Judged as a drink". The UK large-portion limits are not applied.
 - [x] Passed 26 frontend tests and the production build on Windows. Rendered the result screen from real parser output in all three languages.
-- [ ] The parser reads "Sodium" but not a printed "Salt" row, so those labels show "Not found on the label" for salt.
+- [x] The parser now also reads a printed "Salt" row. See "More ingredients and additives" below.
 - [ ] Have Telugu and Hindi readers check the new strings.
 
 ### Compare two packets (18 December 2026)
@@ -692,3 +692,131 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
   | compareNote | Lower in one nutrient does not mean better overall. Check the ingredients and allergens of both packets. | ఒక పోషకం తక్కువగా ఉంటే మొత్తంగా మంచిదని అర్థం కాదు. రెండు ప్యాకెట్ల పదార్థాలు, అలెర్జీ కారకాలను చూడండి. | एक पोषक तत्व कम होने का मतलब कुल मिलाकर बेहतर नहीं है। दोनों पैकेट की सामग्री और एलर्जी कारक देखें। |
   | compareRemove | Remove packet {{number}} | ప్యాకెట్ {{number}}ను తీసివేయండి | पैकेट {{number}} हटाएँ |
   | compareRestart | Start over | మళ్లీ మొదలుపెట్టండి | फिर से शुरू करें |
+
+### More ingredients and additives (18 December 2026)
+
+- [x] Added 50 entries to the ingredient catalog (now 1.2.0, 100 entries) with Telugu and Hindi names, label spellings and sources. Health knowledge is now 1.3.0.
+- [x] INS 322 and E 322 were added to the existing Lecithin entry. A separate entry would have made "Lecithin (INS 322)" a conflict. INS 322 alone never names soy or any other allergen. "Soya lecithin" does.
+- [x] Every added allergen source is detected. Sulphites are matched by name and by codes 220–228, and "Contains sulphites" is read as a declaration.
+- [x] Plain atta, suji, rawa, rava and semolina count as wheat. Names with another grain, such as "rice rava" or "suji (rice)", do not.
+- [x] The label reader recognises a printed Salt row. Choose wisely and Compare use it when sodium is missing. No sodium is calculated from salt.
+- [x] Sample labels now match 7 of 7 (was 3 of 7) and 5 of 5 (was 0 of 5).
+- [x] "Nature identical flavouring substances" and "added flavours" are identity only, with no explanation.
+- [ ] Database seed is behind the app catalog (1.1.0 vs 1.2.0); add a new migration after the hackathon.
+- [ ] FSSAI lists INS 225 but not 226. The EU lists E 226 but not 225. The catalog therefore has INS 225 and E 226 only. Both are detected as sulphites under INS or E.
+- [ ] An absence claim printed straight after the list, such as "whey. No milk.", hides the last ingredient from the allergen check. This parser behaviour is older than this change.
+- [ ] "Multigrain atta" is not reported as wheat unless the label also names wheat.
+- [ ] Have native Telugu and Hindi readers review the new result labels: Salt (ఉప్పు, नमक) and Sulphites (సల్ఫైట్‌లు, सल्फाइट).
+- [ ] Have native Telugu and Hindi readers review these new names:
+
+  | English | Telugu | Hindi |
+  |---|---|---|
+  | Salt | ఉప్పు | नमक, साधारण नमक |
+  | Iodised salt | అయోడైజ్డ్ ఉప్పు, అయోడిన్ కలిపిన ఉప్పు | आयोडीन युक्त नमक, आयोडाइज़्ड नमक |
+  | Black salt | నల్ల ఉప్పు | काला नमक |
+  | Milk solids | పాల ఘనపదార్థాలు, పాల ఘనాలు | दुग्ध ठोस, दूध के ठोस पदार्थ |
+  | Milk powder | పాల పొడి | दूध पाउडर, दुग्ध चूर्ण |
+  | Whey powder | వే పొడి, వే పౌడర్ | व्हे पाउडर, मट्ठा पाउडर |
+  | Butter | వెన్న | मक्खन |
+  | Ghee | నెయ్యి | घी, देसी घी |
+  | Cheese powder | చీజ్ పొడి, చీజ్ పౌడర్ | चीज़ पाउडर |
+  | Edible vegetable oil | తినదగిన కూరగాయల నూనె, వంట నూనె | खाद्य वनस्पति तेल, वनस्पति तेल |
+  | Palm oil | పామాయిల్, పామ్ ఆయిల్ | पाम तेल, ताड़ का तेल |
+  | Palmolein | పామోలిన్, పామోలిన్ నూనె | पामोलीन, पामोलीन तेल |
+  | Sunflower oil | పొద్దుతిరుగుడు నూనె | सूरजमुखी तेल, सूरजमुखी का तेल |
+  | Groundnut oil | వేరుశెనగ నూనె | मूंगफली का तेल, मूँगफली का तेल, मूंगफली तेल |
+  | Rice flour | బియ్యం పిండి, వరి పిండి | चावल का आटा |
+  | Maize starch | మొక్కజొన్న పిండి, కార్న్ ఫ్లోర్ | मक्का स्टार्च, कॉर्न फ्लोर, कॉर्नफ्लोर |
+  | Potato | బంగాళాదుంప, బంగాళాదుంపలు, ఆలుగడ్డ | आलू |
+  | Peanuts | వేరుశెనగ, వేరుశెనగలు | मूंगफली, मूँगफली |
+  | Cashew | జీడిపప్పు | काजू |
+  | Almonds | బాదం, బాదం పప్పు | बादाम |
+  | Cocoa solids | కోకో ఘనపదార్థాలు, కోకో పొడి | कोको ठोस, कोको पाउडर |
+  | Liquid glucose | ద్రవ గ్లూకోజ్, గ్లూకోజ్ సిరప్ | तरल ग्लूकोज, ग्लूकोज सिरप |
+  | Invert sugar | ఇన్వర్ట్ చక్కెర, ఇన్వర్ట్ షుగర్ | इन्वर्ट चीनी, इन्वर्ट शुगर |
+  | Dextrose | డెక్స్ట్రోజ్, గ్లూకోజ్ | डेक्सट्रोज, ग्लूकोज |
+  | Maltodextrin | మాల్టోడెక్స్ట్రిన్ | माल्टोडेक्सट्रिन |
+  | Onion powder | ఉల్లిపాయ పొడి | प्याज पाउडर, प्याज़ पाउडर |
+  | Garlic powder | వెల్లుల్లి పొడి | लहसुन पाउडर |
+  | Red chilli powder | కారం పొడి, ఎర్ర మిరప పొడి | लाल मिर्च पाउडर, मिर्च पाउडर |
+  | Spices and condiments | సుగంధ ద్రవ్యాలు మరియు మసాలాలు, మసాలా దినుసులు, సుగంధ ద్రవ్యాలు | मसाले और छौंक सामग्री, मसाले |
+  | Nature identical flavouring substances | ప్రకృతి సమాన రుచి పదార్థాలు | प्रकृति समान स्वादकारक पदार्थ |
+  | Added flavours | జోడించిన రుచులు, కలిపిన రుచులు | मिलाए गए स्वाद, अतिरिक्त स्वाद |
+  | Ammonium hydrogen carbonate | అమ్మోనియం బైకార్బోనేట్, అమ్మోనియం హైడ్రోజన్ కార్బోనేట్ | अमोनियम बाइकार्बोनेट, अमोनियम हाइड्रोजन कार्बोनेट |
+  | Disodium diphosphate | డైసోడియం డైఫాస్ఫేట్ | डाइसोडियम डाइफॉस्फेट |
+  | Disodium 5'-guanylate | డైసోడియం గ్వానిలేట్ | डाइसोडियम ग्वानिलेट |
+  | Disodium 5'-inosinate | డైసోడియం ఇనోసినేట్ | डाइसोडियम इनोसिनेट |
+  | Silicon dioxide | సిలికాన్ డయాక్సైడ్ | सिलिकॉन डाइऑक्साइड |
+  | Acetylated distarch adipate | ఎసిటైలేటెడ్ డైస్టార్చ్ అడిపేట్ | एसिटिलेटेड डाइस्टार्च एडिपेट |
+  | Hydroxypropyl distarch phosphate | హైడ్రాక్సీప్రొపైల్ డైస్టార్చ్ ఫాస్ఫేట్ | हाइड्रॉक्सीप्रोपाइल डाइस्टार्च फॉस्फेट |
+  | Sulphite ammonia caramel | సల్ఫైట్ అమ్మోనియా కారమెల్ | सल्फाइट अमोनिया कैरमेल |
+  | Carotenes | కెరోటిన్లు, బీటా కెరోటిన్ | कैरोटीन, बीटा-कैरोटीन |
+  | Paprika extract | పాప్రికా సారం, పాప్రికా ఒలియోరెసిన్ | पैप्रिका अर्क, पैप्रिका ओलियोरेसिन |
+  | Sulphur dioxide | సల్ఫర్ డయాక్సైడ్ | सल्फर डाइऑक्साइड |
+  | Sodium sulphite | సోడియం సల్ఫైట్ | सोडियम सल्फाइट |
+  | Sodium hydrogen sulphite | సోడియం బైసల్ఫైట్ | सोडियम बाइसल्फाइट |
+  | Sodium metabisulphite | సోడియం మెటాబైసల్ఫైట్ | सोडियम मेटाबाइसल्फाइट |
+  | Potassium metabisulphite | పొటాషియం మెటాబైసల్ఫైట్ | पोटैशियम मेटाबाइसल्फाइट |
+  | Potassium sulphite | పొటాషియం సల్ఫైట్ | पोटैशियम सल्फाइट |
+  | Calcium sulphite | కాల్షియం సల్ఫైట్ | कैल्शियम सल्फाइट |
+  | Calcium hydrogen sulphite | కాల్షియం బైసల్ఫైట్ | कैल्शियम बाइसल्फाइट |
+  | Potassium hydrogen sulphite | పొటాషియం బైసల్ఫైట్ | पोटैशियम बाइसल्फाइट |
+
+- [ ] Have native Telugu and Hindi readers review these new explanations:
+
+  | English | Telugu | Hindi |
+  |---|---|---|
+  | Salt is used to season food. | ఉప్పును ఆహారానికి రుచి కోసం వాడతారు. | नमक का उपयोग खाने में स्वाद के लिए होता है। |
+  | Salt contains sodium. Eating too much sodium can raise blood pressure. WHO recommends less than 5 g of salt a day for adults. | ఉప్పులో సోడియం ఉంటుంది. సోడియం ఎక్కువగా తీసుకుంటే రక్తపోటు పెరగవచ్చు. పెద్దలు రోజుకు 5 గ్రా కంటే తక్కువ ఉప్పు తీసుకోవాలని WHO సూచిస్తుంది. | नमक में सोडियम होता है। ज़्यादा सोडियम लेने से रक्तचाप बढ़ सकता है। WHO वयस्कों को दिन में 5 ग्राम से कम नमक लेने की सलाह देता है। |
+  | Iodised salt is salt with added iodine. WHO names it as one way to avoid iodine deficiency. | అయోడిన్ కలిపిన ఉప్పు ఇది. అయోడిన్ లోపాన్ని నివారించే మార్గాల్లో ఇది ఒకటని WHO చెబుతోంది. | इस नमक में आयोडीन मिलाया जाता है। WHO इसे आयोडीन की कमी से बचने का एक तरीका बताता है। |
+  | Black salt (kala namak) is a traditional type of salt. | నల్ల ఉప్పు ఒక సంప్రదాయ ఉప్పు రకం. | काला नमक एक पारंपरिक प्रकार का नमक है। |
+  | Milk solids is a label name for ingredients that come only from milk. | పాల నుంచి మాత్రమే వచ్చే పదార్థాలకు లేబుల్‌పై వాడే పేరు పాల ఘనపదార్థాలు. | दुग्ध ठोस केवल दूध से बनी सामग्री के लिए लेबल पर इस्तेमाल होने वाला नाम है। |
+  | Milk powder is milk with most of its water removed. | పాలలోని ఎక్కువ నీటిని తొలగిస్తే పాల పొడి వస్తుంది. | दूध का अधिकांश पानी निकालने पर दूध पाउडर बनता है। |
+  | Whey powder is a milk product made by drying whey. | వేను ఎండబెట్టి తయారు చేసే పాల ఉత్పత్తి వే పొడి. | व्हे पाउडर, व्हे को सुखाकर बनाया गया दुग्ध उत्पाद है। |
+  | Butter is a fatty food made from milk. | వెన్న పాలతో తయారయ్యే కొవ్వు పదార్థం. | मक्खन दूध से बना वसायुक्त खाद्य है। |
+  | WHO lists butter, ghee and cheese among sources of saturated fat. It advises keeping saturated fat to 10% or less of daily energy. | సంతృప్త కొవ్వు మూలాల్లో వెన్న, నెయ్యి, చీజ్‌ను WHO పేర్కొంది. రోజువారీ శక్తిలో సంతృప్త కొవ్వు 10% మించకూడదని సూచిస్తుంది. | WHO मक्खन, घी और चीज़ को संतृप्त वसा के स्रोतों में गिनता है। वह संतृप्त वसा को दैनिक ऊर्जा के 10% या उससे कम रखने की सलाह देता है। |
+  | Ghee is milk fat with almost all the water and other milk solids removed. | పాల కొవ్వు నుంచి దాదాపు మొత్తం నీటిని, ఇతర పాల ఘనపదార్థాలను తొలగిస్తే నెయ్యి వస్తుంది. | घी दूध की वसा है जिसमें से लगभग सारा पानी और अन्य दुग्ध ठोस निकाल दिए जाते हैं। |
+  | Cheese powder is a dried cheese ingredient. | చీజ్ పొడి అనేది ఎండబెట్టిన చీజ్ పదార్థం. | चीज़ पाउडर सुखाए हुए चीज़ से बनी सामग्री है। |
+  | This is a general name for edible oils from plants. FSSAI rules ask labels to name the specific oil. | మొక్కల నుంచి వచ్చే వంట నూనెలకు ఇది సాధారణ పేరు. ఏ నూనెనో లేబుల్‌పై తెలపాలని FSSAI నియమాలు కోరుతున్నాయి. | यह पौधों से मिलने वाले खाद्य तेलों का सामान्य नाम है। FSSAI के नियम लेबल पर खास तेल का नाम लिखने को कहते हैं। |
+  | Palm oil comes from the fruit of the oil palm. | ఆయిల్ పామ్ పండు నుంచి పామాయిల్ వస్తుంది. | पाम तेल ऑयल पाम के फल से मिलता है। |
+  | WHO lists palm oil among sources of saturated fat. It advises keeping saturated fat to 10% or less of daily energy. | సంతృప్త కొవ్వు మూలాల్లో పామాయిల్‌ను WHO పేర్కొంది. రోజువారీ శక్తిలో సంతృప్త కొవ్వు 10% మించకూడదని సూచిస్తుంది. | WHO पाम तेल को संतृप्त वसा के स्रोतों में गिनता है। वह संतृप्त वसा को दैनिक ऊर्जा के 10% या उससे कम रखने की सलाह देता है। |
+  | Palmolein is the liquid part of palm oil. | పామాయిల్‌లోని ద్రవ భాగం పామోలిన్. | पामोलीन, पाम तेल का तरल भाग है। |
+  | Sunflower oil comes from sunflower seeds. | పొద్దుతిరుగుడు గింజల నుంచి ఈ నూనె వస్తుంది. | सूरजमुखी का तेल सूरजमुखी के बीजों से मिलता है। |
+  | WHO lists sunflower oil among oils that contain unsaturated fat. | అసంతృప్త కొవ్వు ఉండే నూనెల్లో పొద్దుతిరుగుడు నూనెను WHO పేర్కొంది. | WHO सूरजमुखी के तेल को असंतृप्त वसा वाले तेलों में गिनता है। |
+  | Groundnut oil comes from groundnuts, also called peanuts. | వేరుశెనగల నుంచి వేరుశెనగ నూనె తీస్తారు. | मूंगफली का तेल मूंगफली से निकाला जाता है। |
+  | Rice flour is rice ground into powder. | బియ్యాన్ని పొడి చేస్తే బియ్యం పిండి వస్తుంది. | चावल को पीसकर चावल का आटा बनता है। |
+  | Maize starch, often sold as corn flour, is starch from maize. | మొక్కజొన్న నుంచి తీసే పిండి పదార్థం ఇది. దీన్ని తరచుగా కార్న్ ఫ్లోర్ పేరుతో అమ్ముతారు. | यह मक्का से मिलने वाला स्टार्च है, जो अक्सर कॉर्न फ्लोर नाम से बिकता है। |
+  | Potato is a vegetable. | బంగాళాదుంప ఒక కూరగాయ. | आलू एक सब्ज़ी है। |
+  | Peanuts are also called groundnuts. FSSAI lists them among foods known to cause allergy. | అలెర్జీ కలిగించే ఆహారాల జాబితాలో వేరుశెనగలను FSSAI చేర్చింది. | FSSAI मूंगफली को एलर्जी पैदा करने वाले खाद्य पदार्थों की सूची में रखता है। |
+  | Cashew is a tree nut. FSSAI lists tree nuts among foods known to cause allergy. | జీడిపప్పు ఒక చెట్టు కాయ. అలెర్జీ కలిగించే ఆహారాల జాబితాలో చెట్టు కాయలను FSSAI చేర్చింది. | काजू पेड़ का मेवा है। FSSAI पेड़ के मेवों को एलर्जी पैदा करने वाले खाद्य पदार्थों की सूची में रखता है। |
+  | Almond is a tree nut. FSSAI lists tree nuts among foods known to cause allergy. | బాదం ఒక చెట్టు కాయ. అలెర్జీ కలిగించే ఆహారాల జాబితాలో చెట్టు కాయలను FSSAI చేర్చింది. | बादाम पेड़ का मेवा है। FSSAI पेड़ के मेवों को एलर्जी पैदा करने वाले खाद्य पदार्थों की सूची में रखता है। |
+  | Cocoa solids is a label name for cocoa beans, nibs, mass or powder. | కోకో గింజలు, ముక్కలు, మాస్ లేదా పొడికి లేబుల్‌పై వాడే పేరు కోకో ఘనపదార్థాలు. | कोको ठोस कोको बीन, निब, मास या पाउडर के लिए लेबल पर इस्तेमाल होने वाला नाम है। |
+  | Liquid glucose is a sugar syrup that sweetens food. | ద్రవ గ్లూకోజ్ ఆహారానికి తీపినిచ్చే చక్కెర సిరప్. | तरल ग्लूकोज खाने को मीठा करने वाला शर्करा सिरप है। |
+  | When this is added to food, it counts towards free sugars, which WHO advises limiting. | దీన్ని ఆహారంలో కలిపితే అది స్వేచ్ఛా చక్కెరల్లోకి వస్తుంది. వాటిని పరిమితం చేయాలని WHO సూచిస్తుంది. | इसे खाने में मिलाने पर यह मुक्त शर्करा में गिना जाता है, जिसे WHO सीमित रखने की सलाह देता है। |
+  | Invert sugar is a sugar ingredient that sweetens food. | ఇన్వర్ట్ చక్కెర ఆహారానికి తీపినిచ్చే చక్కెర పదార్థం. | इन्वर्ट चीनी खाने को मीठा करने वाली शर्करा सामग्री है। |
+  | Dextrose is another name for glucose, a sugar with a sweet taste. | డెక్స్ట్రోజ్ అనేది గ్లూకోజ్‌కు మరో పేరు. ఇది తియ్యని చక్కెర. | डेक्सट्रोज ग्लूकोज का दूसरा नाम है। यह मीठे स्वाद वाली शर्करा है। |
+  | Maltodextrin can be made from wheat or another source. The name alone does not say which. | మాల్టోడెక్స్ట్రిన్‌ను గోధుమ లేదా మరో మూలం నుంచి తయారు చేయవచ్చు. ఏ మూలమో పేరుతో మాత్రమే తెలియదు. | माल्टोडेक्सट्रिन गेहूँ या किसी अन्य स्रोत से बन सकता है। केवल नाम से स्रोत पता नहीं चलता। |
+  | Onion powder is dried onion used as a seasoning. | ఎండబెట్టిన ఉల్లిపాయతో చేసే ఈ పొడిని రుచి కోసం వాడతారు. | प्याज पाउडर सुखाया हुआ प्याज है, जो स्वाद के लिए इस्तेमाल होता है। |
+  | Garlic powder is dried garlic used as a seasoning. | ఎండబెట్టిన వెల్లుల్లితో చేసే ఈ పొడిని రుచి కోసం వాడతారు. | लहसुन पाउडर सुखाया हुआ लहसुन है, जो स्वाद के लिए इस्तेमाल होता है। |
+  | Red chilli powder is ground dried chillies used as a spice. | ఎండు మిరపకాయలను పొడి చేసి మసాలాగా వాడతారు. | लाल मिर्च पाउडर सूखी मिर्च को पीसकर बना मसाला है। |
+  | This is a group name for spices and seasonings. It does not say which ones were used. | ఇది మసాలా దినుసులకు వాడే సమూహ పేరు. వేటిని వాడారో ఇది చెప్పదు. | यह मसालों का सामूहिक नाम है। इससे पता नहीं चलता कि कौन से मसाले डाले गए। |
+  | This raising agent releases gas and helps baked foods rise. | ఈ పదార్థం వాయువును విడుదల చేసి, బేకింగ్ చేసే ఆహారం పొంగడానికి సహాయపడుతుంది. | यह पदार्थ गैस छोड़कर बेक किए जाने वाले खाने को फूलने में मदद करता है। |
+  | JECFA did not set a numerical daily intake limit for this additive. | ఈ సంకలితానికి JECFA సంఖ్యాత్మక రోజువారీ మోతాదు పరిమితిని నిర్ణయించలేదు. | JECFA ने इस योजक के लिए संख्यात्मक दैनिक सेवन सीमा तय नहीं की। |
+  | The designation concerns evaluated food uses and does not imply unrestricted consumption. | ఈ నిర్ణయం పరిశీలించిన ఆహార ఉపయోగాలకు సంబంధించినది. పరిమితి లేకుండా తీసుకోవచ్చని దీని అర్థం కాదు. | यह निष्कर्ष आकलित खाद्य उपयोगों के लिए है। इसका मतलब असीमित सेवन नहीं है। |
+  | Disodium diphosphate helps baked foods rise and controls acidity. | డైసోడియం డైఫాస్ఫేట్ ఆహారం పొంగడానికి, ఆమ్లతను నియంత్రించడానికి సహాయపడుతుంది. | डाइसोडियम डाइफॉस्फेट खाने को फूलने और अम्लता नियंत्रित करने में मदद करता है। |
+  | JECFA set one intake limit for phosphorus from all sources together. | అన్ని మూలాల నుంచి వచ్చే ఫాస్ఫరస్‌కు కలిపి JECFA ఒకే మోతాదు పరిమితిని నిర్ణయించింది. | JECFA ने सभी स्रोतों से मिलने वाले फॉस्फोरस के लिए मिलाकर एक सेवन सीमा तय की। |
+  | This flavour enhancer makes savoury tastes stronger. | ఈ పదార్థం ఆహారంలోని రుచిని పెంచుతుంది. | यह पदार्थ खाने के नमकीन स्वाद को बढ़ाता है। |
+  | Silicon dioxide stops powders from clumping. | పొడులు గడ్డకట్టకుండా సిలికాన్ డయాక్సైడ్ సహాయపడుతుంది. | सिलिकॉन डाइऑक्साइड पाउडर में गाँठ बनने से रोकता है। |
+  | This modified starch thickens food and keeps its texture stable. | ఈ మార్పు చేసిన పిండి పదార్థం ఆహారాన్ని చిక్కగా చేసి దాని రూపం స్థిరంగా ఉండేలా చూస్తుంది. | यह संशोधित स्टार्च खाने को गाढ़ा करता है और उसकी बनावट स्थिर रखता है। |
+  | Sulphite ammonia caramel is a brown food colour. | సల్ఫైట్ అమ్మోనియా కారమెల్ ఆహారానికి గోధుమ రంగును ఇస్తుంది. | सल्फाइट अमोनिया कैरमेल भूरा खाद्य रंग है। |
+  | JECFA set a daily intake limit for this caramel colour in 1985. | ఈ కారమెల్ రంగుకు JECFA 1985లో రోజువారీ మోతాదు పరిమితిని నిర్ణయించింది. | JECFA ने 1985 में इस कैरमेल रंग के लिए दैनिक सेवन सीमा तय की। |
+  | Carotenes give food a yellow to orange colour. | కెరోటిన్లు ఆహారానికి పసుపు నుంచి నారింజ రంగును ఇస్తాయి. | कैरोटीन खाने को पीला से नारंगी रंग देते हैं। |
+  | JECFA withdrew its intake limit for beta-carotenes. In 2026 it could not say what its higher intake estimates mean for health. | బీటా కెరోటిన్లకు ఉన్న మోతాదు పరిమితిని JECFA ఉపసంహరించింది. పెరిగిన మోతాదు అంచనాలు ఆరోగ్యానికి ఏమి సూచిస్తాయో 2026లో చెప్పలేకపోయింది. | JECFA ने बीटा-कैरोटीन की सेवन सीमा वापस ले ली। 2026 में वह नहीं बता सका कि बढ़े हुए सेवन अनुमानों का स्वास्थ्य के लिए क्या अर्थ है। |
+  | Paprika extract gives food an orange to red colour. | పాప్రికా సారం ఆహారానికి నారింజ నుంచి ఎరుపు రంగును ఇస్తుంది. | पैप्रिका अर्क खाने को नारंगी से लाल रंग देता है। |
+  | In 2014 JECFA estimated that intake of paprika extract used as a colour was below its daily limit. | రంగుగా వాడే పాప్రికా సారం మోతాదు రోజువారీ పరిమితి కంటే తక్కువగా ఉందని JECFA 2014లో అంచనా వేసింది. | JECFA ने 2014 में अनुमान लगाया कि रंग के रूप में पैप्रिका अर्क का सेवन उसकी दैनिक सीमा से कम था। |
+  | This sulphite helps food keep longer and slows colour changes. | ఈ సల్ఫైట్ ఆహారం ఎక్కువ కాలం నిల్వ ఉండటానికి, రంగు మారడాన్ని నెమ్మదించడానికి సహాయపడుతుంది. | यह सल्फाइट खाने को ज़्यादा समय तक टिकाने और उसका रंग बदलना धीमा करने में मदद करता है। |
+  | In 2022 EFSA withdrew its intake limit for sulphites because there was not enough data. It raised some safety concerns for people who eat a lot of foods with sulphites. | తగిన సమాచారం లేనందున సల్ఫైట్ల మోతాదు పరిమితిని EFSA 2022లో ఉపసంహరించింది. సల్ఫైట్లు ఉన్న ఆహారాన్ని ఎక్కువగా తినేవారి విషయంలో కొన్ని భద్రతా ఆందోళనలను వ్యక్తం చేసింది. | पर्याप्त आँकड़े न होने के कारण EFSA ने 2022 में सल्फाइट की सेवन सीमा वापस ले ली। उसने सल्फाइट वाले खाद्य ज़्यादा खाने वालों के लिए कुछ सुरक्षा चिंताएँ बताईं। |
+  | FSSAI lists sulphite among allergens that must be declared when a food has 10 mg/kg or more. | ఆహారంలో 10 mg/kg లేదా అంతకంటే ఎక్కువ సల్ఫైట్ ఉంటే దాన్ని అలెర్జీ కారకంగా ప్రకటించాలని FSSAI నియమాలు చెబుతున్నాయి. | FSSAI के अनुसार खाने में 10 mg/kg या उससे ज़्यादा सल्फाइट होने पर उसे एलर्जी कारक के रूप में घोषित करना ज़रूरी है। |
+  | The ingredient list shows that a sulphite was used. It does not show how much is in the food. | సల్ఫైట్ వాడారని పదార్థాల జాబితా చూపిస్తుంది. ఆహారంలో ఎంత ఉందో చూపించదు. | सामग्री सूची बताती है कि सल्फाइट डाला गया। वह यह नहीं बताती कि खाने में कितना है। |
+  | Lecithins help oil and water remain mixed. INS 322 alone does not say which food they come from. | లెసిథిన్లు నూనె, నీరు కలిసేలా ఉంచటానికి సహాయపడతాయి. అవి ఏ ఆహారం నుంచి వచ్చాయో INS 322 మాత్రమే చెప్పదు. | लेसिथिन तेल और पानी को मिला हुआ रखने में मदद करते हैं। केवल INS 322 से पता नहीं चलता कि वे किस खाद्य से आए हैं। |
+  | EFSA found no safety concern above one year of age at the exposure it assessed for reported food-additive uses. | నివేదించిన ఉపయోగాలకు పరిశీలించిన మోతాదుల్లో ఒక సంవత్సరం పైబడినవారికి భద్రతాపరమైన ఆందోళన కనిపించలేదని EFSA తెలిపింది. | EFSA को बताए गए खाद्य योजक उपयोगों के आकलित सेवन पर एक वर्ष से अधिक उम्र वालों में सुरक्षा संबंधी चिंता नहीं मिली। |

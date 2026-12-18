@@ -33,7 +33,8 @@ export const dailySaltLimit = 5
 export const sugarPerTeaspoon = 4
 
 const nutrients = ['sugars', 'salt', 'fat', 'saturated_fat']
-const printedName = nutrient => nutrient === 'salt' ? 'sodium' : nutrient
+// Printed sodium comes first. A printed salt row is used only when sodium is missing.
+const printedNames = nutrient => nutrient === 'salt' ? ['sodium', 'salt'] : [nutrient]
 
 // Rounding removes floating-point noise, so a value exactly on a limit stays on it.
 export const sodiumToSalt = grams => Number((grams * saltPerSodium).toFixed(9))
@@ -43,10 +44,10 @@ export function levelFor(nutrient, grams, basis = 'per_100_g') {
   return grams <= low ? 'low' : grams > high ? 'high' : 'medium'
 }
 
-function gramsOf(nutrient, value, unit) {
+function gramsOf(name, value, unit) {
   const grams = typeof value === 'string' && value.trim() && unit === 'g' ? Number(value) : NaN
   if (!Number.isFinite(grams) || grams < 0) return null
-  return nutrient === 'salt' ? sodiumToSalt(grams) : grams
+  return name === 'sodium' ? sodiumToSalt(grams) : grams
 }
 
 function amountLevel(nutrient, amount, grams, basis) {
@@ -64,15 +65,16 @@ function amountLevel(nutrient, amount, grams, basis) {
 }
 
 function nutrientLevel(nutrient, printed, packet, basis) {
-  const name = printedName(nutrient)
-  const rows = printed.filter(row => row.nutrient === name && row.amount && row.amount.status !== 'missing')
+  const found = row => row.amount && row.amount.status !== 'missing'
+  const name = printedNames(nutrient).find(key => printed.some(row => row.nutrient === key && found(row)))
+  const rows = printed.filter(row => row.nutrient === name && found(row))
   const without = level => ({ nutrient, level, grams: null, qualifier: null })
   if (!rows.length) return without('missing')
   const amounts = rows.filter(row => row.basis === basis).map(row => row.amount)
   const distinct = new Set(amounts.map(amount => `${amount.qualifier ?? ''}${Number(amount.normalized_value)}`))
   if (distinct.size !== 1 || packet.some(row => row.nutrient === name && row.conflicted)) return without('unclear')
   const [amount] = amounts
-  const grams = amount.status === 'number' ? gramsOf(nutrient, amount.normalized_value, amount.normalized_unit) : null
+  const grams = amount.status === 'number' ? gramsOf(name, amount.normalized_value, amount.normalized_unit) : null
   const level = amountLevel(nutrient, amount, grams, basis)
   return level === 'unclear' ? without(level) : { nutrient, level, grams, qualifier: amount.qualifier || null }
 }
@@ -81,7 +83,7 @@ function nutrientLevel(nutrient, printed, packet, basis) {
 // Grams are null when there is no level.
 export function nutrientLevels(printed, packet) {
   const has = basis => printed.some(row => row.basis === basis && row.amount?.status === 'number'
-    && nutrients.some(nutrient => printedName(nutrient) === row.nutrient))
+    && nutrients.some(nutrient => printedNames(nutrient).includes(row.nutrient)))
   const basis = !has('per_100_g') && has('per_100_ml') ? 'per_100_ml' : 'per_100_g'
   return { basis, levels: nutrients.map(nutrient => nutrientLevel(nutrient, printed, packet, basis)) }
 }
@@ -96,8 +98,9 @@ export function summaryLine(levels) {
 }
 
 function packetGrams(nutrient, packet) {
-  const row = packet.find(item => item.nutrient === printedName(nutrient))
-  return row?.status === 'value' && !row.conflicted ? gramsOf(nutrient, row.value, row.unit) : null
+  const known = row => row.status !== 'unknown' || row.conflicted
+  const row = printedNames(nutrient).map(name => packet.find(item => item.nutrient === name && known(item))).find(Boolean)
+  return row?.status === 'value' && !row.conflicted ? gramsOf(row.nutrient, row.value, row.unit) : null
 }
 
 // Each amount is null unless the packet has one exact, undisputed total.

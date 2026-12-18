@@ -55,6 +55,37 @@ for _allergen, _reference, _names in (
     ("wheat", _FSSAI, ("refined wheat flour", "whole wheat flour", "maida", "మైదా", "मैदा")),
     ("soy", _FDA, ("soy lecithin", "soya lecithin", "సోయా లెసిథిన్", "सोया लेसिथिन")),
     ("milk", _FSSAI, ("milk powder", "పాల పొడి", "दूध पाउडर")),
+    ("milk", _FSSAI, (
+        "milk solid", "milk solids", "పాల ఘనపదార్థాలు", "పాల ఘనాలు", "दुग्ध ठोस", "दूध के ठोस पदार्थ",
+        "whole milk powder", "skimmed milk powder", "skim milk powder", "partly skimmed milk powder", "dried milk",
+        "दुग्ध चूर्ण", "dried whey", "వే పొడి", "వే పౌడర్", "व्हे पाउडर", "मट्ठा पाउडर",
+        "butter", "table butter", "white butter", "వెన్న", "मक्खन",
+        "ghee", "cow ghee", "desi ghee", "నెయ్యి", "घी", "देसी घी",
+        "cheese powder", "dried cheese powder", "చీజ్ పొడి", "చీజ్ పౌడర్", "चीज़ पाउडर",
+    )),
+    # FSSAI does not require the declaration for oils. The peanut source is still reported.
+    ("peanut", _FSSAI, (
+        "roasted peanuts", "groundnut oil", "peanut oil", "refined groundnut oil", "refined peanut oil",
+        "వేరుశెనగ నూనె", "मूंगफली का तेल", "मूँगफली का तेल", "मूंगफली तेल",
+    )),
+    ("cashew", _FSSAI, ("cashew nut", "cashew nuts")),
+    ("almond", _FSSAI, ("బాదం పప్పు",)),
+    ("wheat", _FSSAI, (
+        "atta", "wheat flour (atta)", "wheat atta", "whole wheat atta", "refined flour (maida)", "ఆటా", "आटा",
+        "suji", "sooji", "rawa", "rava", "semolina", "wheat rava", "wheat rawa", "wheat suji", "wheat semolina",
+        "durum wheat semolina", "గోధుమ రవ్వ", "రవ్వ", "సూజీ", "सूजी", "रवा", "गेहूँ की सूजी", "गेहूं की सूजी",
+    )),
+    ("sulphite", _FSSAI, (
+        "sulphite", "sulphites", "sulfite", "sulfites", "సల్ఫైట్", "సల్ఫైట్లు", "सल्फाइट",
+        "sulphur dioxide", "sulfur dioxide", "సల్ఫర్ డయాక్సైడ్", "सल्फर डाइऑक्साइड",
+        *(f"{base} {form}" for base in ("sodium", "potassium", "calcium") for form in (
+            "sulphite", "sulfite", "hydrogen sulphite", "hydrogen sulfite", "bisulphite", "bisulfite",
+            "metabisulphite", "metabisulfite", "disulphite", "disulfite")),
+        *(f"{base} {form}" for base in ("సోడియం", "పొటాషియం", "కాల్షియం")
+          for form in ("సల్ఫైట్", "బైసల్ఫైట్", "మెటాబైసల్ఫైట్")),
+        *(f"{base} {form}" for base in ("सोडियम", "पोटैशियम", "कैल्शियम")
+          for form in ("सल्फाइट", "बाइसल्फाइट", "मेटाबाइसल्फाइट")),
+    )),
     ("egg", _FSSAI, ("egg white", "గుడ్డు తెల్లసొన", "अंडे की सफेदी")),
 ):
     _RULES.update((_normalize_name(name), (_allergen, _reference)) for name in _names)
@@ -64,6 +95,20 @@ _CONJUNCTIONS = re.compile(r"\s+(?:and|మరియు|और)\s+|\s*&\s*")
 _NEGATED_CONTEXT = re.compile(
     r"(?:^|[\s-])(?:no|not|without|free|లేదు|లేని|नहीं|बिना|रहित)(?=$|[\s-])"
 )
+# Printed codes identify only sulphites. INS 322 never identifies a lecithin source.
+_SULPHITE_CODES = {str(number) for number in range(220, 229)}
+_LECITHIN_CODES = {"322"}
+# These names mean wheat unless the label names another grain, as in "suji (rice)".
+_GRAIN_NEUTRAL_WHEAT = {_normalize_name(name) for name in (
+    "atta", "suji", "sooji", "rawa", "rava", "semolina", "ఆటా", "రవ్వ", "సూజీ", "आटा", "सूजी", "रवा",
+)}
+_WHEAT_WORDS = {"wheat", "గోధుమ", "గోధుమలు", "गेहूं", "गेहूँ"}
+_OTHER_GRAIN_WORDS = {_normalize_name(name) for name in (
+    "rice", "corn", "maize", "bajra", "jowar", "ragi", "millet", "millets", "barley", "oat", "oats", "rye",
+    "sorghum", "besan", "gram", "quinoa", "amaranth", "singhara", "kuttu", "buckwheat",
+    "బియ్యం", "వరి", "మొక్కజొన్న", "సజ్జ", "సజ్జలు", "జొన్న", "జొన్నలు", "రాగి", "రాగులు", "శనగ",
+    "चावल", "मक्का", "मक्के", "बाजरा", "बाजरे", "ज्वार", "रागी", "बेसन", "जौ", "कुट्टू", "सिंघाड़ा",
+)}
 _NUTS = {"almond", "cashew", "tree_nuts"}
 _SOURCE_QUALIFIERS = {"lecithin": "soy", "flour": "wheat", "whey": "milk"}
 
@@ -97,6 +142,11 @@ def _overlaps(first: Span, second: Span) -> bool:
     return first[0] < second[1] and second[0] < first[1]
 
 
+def _names_only_another_grain(children: tuple[Ingredient, ...]) -> bool:
+    words = {word for child in children for word in re.split(r"[\s\-]+", _normalize_name(child.name))}
+    return bool(words & _OTHER_GRAIN_WORDS) and not words & _WHEAT_WORDS
+
+
 def _conflicts(allergen: str, claims: set[str]) -> bool:
     return allergen in claims or (
         allergen in _NUTS and ("tree_nuts" in claims or allergen == "tree_nuts" and bool(claims & _NUTS))
@@ -124,8 +174,16 @@ def detect_ingredient_allergens(text: str) -> IngredientAllergenResult:
         name = _normalize_name(_name_query(node))
         options = _ALTERNATIVES.split(name)
         terms = [term for option in options for term in _CONJUNCTIONS.split(option)]
+        sulphite_codes = [code for code in node.additive_codes if code.number in _SULPHITE_CODES]
+        matched = {_RULES[term][0] for term in terms if term in _RULES}
+        # A code that agrees with the printed name, such as "soya lecithin (INS 322)", adds no doubt.
+        unexplained_code = any(
+            not (code.number in _SULPHITE_CODES and matched <= {"sulphite"})
+            and not (code.number in _LECITHIN_CODES and matched == {"soy"})
+            for code in node.additive_codes
+        )
         ambiguous_context = (
-            parent_uncertain or len(options) > 1 or bool(node.additive_codes)
+            parent_uncertain or len(options) > 1 or unexplained_code
             or bool(_NEGATED_CONTEXT.search(name))
             or (len(terms) > 1 and any(term not in _RULES for term in terms))
             or any(start < node.span[0] and node.span[1] < end for start, end in parenthetical_warnings)
@@ -133,7 +191,10 @@ def detect_ingredient_allergens(text: str) -> IngredientAllergenResult:
         candidates = tuple(
             AllergenCandidate(match[0], term, match[1]) for term in dict.fromkeys(terms)
             if (match := _RULES.get(term)) is not None
+            and not (term in _GRAIN_NEUTRAL_WHEAT and _names_only_another_grain(node.children))
         )
+        if sulphite_codes and "sulphite" not in matched:
+            candidates += (AllergenCandidate("sulphite", sulphite_codes[0].original_text, _FSSAI),)
         # These source qualifiers are specifically illustrated by the FDA.
         qualified = False
         if not ambiguous_context and len(terms) == 1 and len(node.children) == 1:

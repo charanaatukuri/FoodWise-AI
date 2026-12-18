@@ -86,6 +86,7 @@ _NUTRIENTS = {
     "fibre": ("fiber", "fibre", "dietary fiber", "dietary fibre", "పీచు", "ఆహార పీచు",
               "फाइबर", "आहार रेशा"),
     "sodium": ("sodium", "సోడియం", "सोडियम"),
+    "salt": ("salt", "ఉప్పు", "नमक"),
     "cholesterol": ("cholesterol", "కొలెస్ట్రాల్", "कोलेस्ट्रॉल"),
 }
 _NET_DIMENSIONS: dict[str, Dimension] = {

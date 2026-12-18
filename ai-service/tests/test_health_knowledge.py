@@ -18,8 +18,25 @@ CURATED_IDS = (
     "polysorbate_80", "mono_and_diglycerides", "sodium_alginate", "carrageenan",
     "locust_bean_gum", "guar_gum", "tertiary_butylhydroquinone", "butylated_hydroxyanisole",
     "butylated_hydroxytoluene", "lactic_acid", "malic_acid", "phosphoric_acid",
+    "salt", "iodised_salt", "black_salt", "milk_solids", "milk_powder", "whey_powder", "butter", "ghee",
+    "cheese_powder", "edible_vegetable_oil", "palm_oil", "palmolein", "sunflower_oil", "groundnut_oil",
+    "rice_flour", "maize_starch", "potato", "peanut", "cashew", "almond", "cocoa_solids", "liquid_glucose",
+    "invert_sugar", "dextrose", "maltodextrin", "onion_powder", "garlic_powder", "red_chilli_powder",
+    "spices_condiments", "ammonium_hydrogen_carbonate", "disodium_diphosphate", "disodium_guanylate",
+    "disodium_inosinate", "silicon_dioxide", "acetylated_distarch_adipate", "hydroxypropyl_distarch_phosphate",
+    "sulphite_ammonia_caramel", "carotenes", "paprika_extract", "sulphur_dioxide", "sodium_sulphite",
+    "sodium_hydrogen_sulphite", "sodium_metabisulphite", "potassium_metabisulphite", "potassium_sulphite",
+    "calcium_sulphite", "calcium_hydrogen_sulphite", "potassium_hydrogen_sulphite",
 )
-UNASSESSED_IDS = {"besan", "black_pepper", "coriander_seed", "cumin"}
+# These explain what the ingredient is. No reviewed source supports a health statement.
+PURPOSE_ONLY_IDS = {
+    "milk_solids", "milk_powder", "whey_powder", "edible_vegetable_oil", "groundnut_oil", "rice_flour",
+    "maize_starch", "potato", "peanut", "cashew", "almond", "cocoa_solids", "maltodextrin", "onion_powder",
+    "garlic_powder", "red_chilli_powder", "spices_condiments",
+}
+UNASSESSED_IDS = {
+    "besan", "black_pepper", "coriander_seed", "cumin", "nature_identical_flavouring", "added_flavours",
+}
 
 
 @pytest.mark.parametrize("ingredient_id", CURATED_IDS)
@@ -31,11 +48,13 @@ def test_profiles_use_exact_catalog_ids_and_have_complete_localized_evidence(ing
     for result in localized:
         assert result.status == "available"
         assert result.ingredient_id == ingredient_id
-        assert (result.schema_version, result.knowledge_version) == (1, "1.2.1")
+        assert (result.schema_version, result.knowledge_version) == (1, "1.3.0")
         assert result.ingredient_catalog_version == catalog.catalog_version
         assert result.reviewed_on >= catalog.reviewed_on
         topics = {finding.topic for finding in result.findings}
-        assert "purpose" in topics and topics & {"health_effect", "exposure", "consumption_context"}
+        assert "purpose" in topics
+        context = topics & {"health_effect", "exposure", "consumption_context"}
+        assert bool(context) != (ingredient_id in PURPOSE_ONLY_IDS)
         assert result.exposure_note.strip()
         for finding in result.findings:
             assert finding.explanation.strip() and finding.limitations.strip()
@@ -105,7 +124,7 @@ def test_evidence_is_immutable():
 
 def test_full_catalog_coverage_and_gaps_match_the_curated_snapshot():
     records = load_catalog().records
-    assert len(records) == 50
+    assert len(records) == 100
     results = [get_health_knowledge(record.id, "en") for record in records]
     assert {result.ingredient_id for result in results if result.status == "available"} == set(CURATED_IDS)
     unassessed = [result for result in results if result.status == "not_curated"]

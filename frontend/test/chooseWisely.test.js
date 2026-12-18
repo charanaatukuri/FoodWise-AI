@@ -32,6 +32,19 @@ test('sodium becomes salt before it is judged', () => {
   assert.equal(level([row('sodium', '0.601')], 'salt'), 'high')
 })
 
+test('printed salt is used as it is, and only when sodium is missing', () => {
+  const grams = rows => nutrientLevels(rows, []).levels.find(item => item.nutrient === 'salt').grams
+  assert.equal(level([row('salt', '1')], 'salt'), 'medium')
+  assert.equal(grams([row('salt', '1')]), 1)
+  assert.equal(grams([row('sodium', null, 'per_100_g', { status: 'missing' }), row('salt', '1')]), 1)
+  assert.equal(grams([row('sodium', '0.8'), row('salt', '1')]), 2)
+  assert.equal(level([row('sodium', '0.1'), row('sodium', '0.9'), row('salt', '1')], 'salt'), 'unclear')
+  assert.equal(nutrientLevels([row('salt', '1', 'per_100_ml')], []).basis, 'per_100_ml')
+  assert.equal(everydayAmounts([total('salt', '2')]).salt.grams, 2)
+  assert.equal(everydayAmounts([total('sodium', null, { status: 'unknown' }), total('salt', '2')]).salt.grams, 2)
+  assert.equal(everydayAmounts([total('sodium', null, { status: 'unknown', conflicted: true }), total('salt', '2')]).salt, null)
+})
+
 test('drink limits apply only when the label has no per 100 g values', () => {
   const cola = row('sugars', '12', 'per_100_ml')
   assert.equal(nutrientLevels([cola], []).basis, 'per_100_ml')
