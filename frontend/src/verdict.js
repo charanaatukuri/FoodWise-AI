@@ -30,6 +30,19 @@ export function servingsIn(result) {
   return measure(result, 'servings_per_packet')?.value ?? fromSize ?? 1
 }
 
+// 500 g or 500 mL is FoodWise's own cut-off, not an FSSAI figure. It keeps packs such as a 1 kg bag of sugar,
+// which print no servings, from being read as one serving.
+const largePackSize = 500
+
+// A serving size that fills the packet still means one serving.
+function isLargePack(result) {
+  const size = measure(result, 'serving_size')
+  const net = measure(result, 'net_quantity')
+  const oneServing = size && net && size.unit === net.unit && net.value <= size.value
+  return !oneServing && ['g', 'mL'].includes(net?.unit) && net.value >= largePackSize
+    && !items(result.nutrition?.data?.package_measures).some(item => item.name === 'servings_per_packet')
+}
+
 // What one serving holds, in the shape of the packet totals. Printed values come before a share of the packet.
 function servingRows(result, packet, servings) {
   const printed = items(result.nutrition?.data?.values).filter(row => row.kind === 'nutrient' && row.basis === 'per_serving')
@@ -87,8 +100,9 @@ export function verdictFor(result, savedAllergies = [], today = localToday()) {
   if (never.length) return answer('do_not_eat', never)
 
   const servings = servingsIn(label)
+  const large = isLargePack(label)
   const packetOver = over(shares)
-  if (packetOver.length && servings <= 1) {
+  if (packetOver.length && servings <= 1 && !large) {
     return answer('too_much_in_one_packet', [{ key: 'packetOver', panel: limitPanel, names: shareNames(packetOver) }])
   }
   const servingOver = over(dailyLimitShares(servingRows(label, packet, servings)).shares)
@@ -100,7 +114,7 @@ export function verdictFor(result, savedAllergies = [], today = localToday()) {
   const high = line.key === 'wiseHighLine' ? line.nutrients : []
   const half = shares.filter(({ band }) => band === 'half')
   const often = [
-    packetOver.length && { key: 'manyServings', panel: limitPanel, names: shareNames(packetOver) },
+    packetOver.length && { key: large ? 'largePack' : 'manyServings', panel: limitPanel, names: shareNames(packetOver) },
     high.length && { key: 'high', panel: 'wise', names: high.map(nutrient => names[nutrient]) },
     half.length && { key: 'half', panel: limitPanel, names: shareNames(half) },
   ].filter(Boolean)

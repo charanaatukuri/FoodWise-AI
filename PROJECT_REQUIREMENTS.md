@@ -424,7 +424,6 @@ Optionally integrate:
 
 - Whisper for multilingual speech recognition.
 - Faster-Whisper for efficient backend inference.
-- A trained scikit-learn intent classification model.
 - A suitable multilingual text-to-speech engine.
 
 Support push-to-talk interaction instead of continuously recording the microphone.
@@ -744,7 +743,6 @@ Recommendations must consider:
 
 Develop a content-based recommendation engine using:
 
-- Scikit-learn.
 - Pandas.
 - NumPy.
 - Cosine similarity.
@@ -1158,35 +1156,28 @@ Use accurate units, labels and accessible chart descriptions.
 
 # 11. Final technology stack
 
+This section lists only what the application uses today. Planned tools stay in the sections that describe their features, and are added here once the code uses them.
+
 ## Frontend
 
-- React.js.
+- React.
 - Vite.
-- JavaScript or TypeScript.
-- HTML5.
+- JavaScript.
 - Tailwind CSS.
 - React Router.
 - React i18next.
-- Framer Motion.
-- Recharts.
-- Lucide React.
-- Axios or Fetch API.
-- vite-plugin-pwa.
-- qrcode.react.
 - ZXing.
-- Web Speech API.
-- Speech Synthesis API.
+- Fetch API.
+- Web Speech API, for speech recognition and speech synthesis.
 
 ## Main backend
 
 - Java.
 - Spring Boot.
-- Spring Security.
-- Spring JDBC or Spring Data JPA.
-- Maven.
-- REST APIs.
+- Spring JDBC.
+- Flyway.
+- Maven Wrapper.
 - Input validation.
-- Secure authentication.
 - Swagger/OpenAPI.
 
 ## AI backend
@@ -1195,33 +1186,19 @@ Use accurate units, labels and accessible chart descriptions.
 - FastAPI.
 - Uvicorn.
 - Pydantic.
-- OpenCV.
-- EasyOCR.
-- spaCy.
-- RapidFuzz.
 - NumPy.
-- Pandas.
-- Scikit-learn.
-- Optional Faster-Whisper.
+- HTTPX.
+- Tesseract, through the Windows OCR worker.
 
 ## Database
 
 - MySQL.
 
-## External data services
+## External data and references
 
 - Open Food Facts.
-- USDA FoodData Central.
 - FSSAI references.
 - WHO references.
-- ICMR-NIN references.
-- Optional WhatsApp Cloud API.
-
-## Hardware
-
-- NTAG213 NFC stickers.
-- NFC-enabled smartphones.
-- Printed NFC and QR access cards.
 
 ## Development tools
 

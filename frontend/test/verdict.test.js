@@ -88,12 +88,30 @@ test('a single-serve chips packet over the salt limit is red', () => {
   assert.equal(ask(label({ packet: [total('sodium', '2')] })).verdict, 'too_much_in_one_packet')
 })
 
-test('a 1 kg sugar pack with servings printed is amber, and without them it is one serving', () => {
+test('a 1 kg sugar pack is amber, with or without servings printed', () => {
   const sugar = { sugars: '100', packet: [total('sugars', '1000')] }
   const net = measure('net_quantity', '1000', 'g')
   assert.deepEqual(keys(ask(label({ ...sugar, measures: [net, servings('200')] }))), ['occasionally', 'manyServings', 'high'])
-  assert.deepEqual(keys(ask(label({ ...sugar, measures: [net, measure('serving_size', '5', 'g')] }))), ['occasionally', 'manyServings', 'high'])
-  assert.deepEqual(keys(ask(label({ ...sugar, measures: [net] }))), ['too_much_in_one_packet', 'packetOver'])
+  assert.deepEqual(keys(ask(label({ ...sugar, measures: [net, measure('serving_size', '5', 'g')] }))), ['occasionally', 'largePack', 'high'])
+  assert.deepEqual(keys(ask(label({ ...sugar, measures: [net] }))), ['occasionally', 'largePack', 'high'])
+})
+
+test('a large pack without servings printed is amber, and a small one over a limit stays red', () => {
+  const net = (number, unit) => measure('net_quantity', number, unit)
+  const oil = { per: [value('fat', '91', 'per_100_ml')], packet: [total('fat', '910')] }
+  assert.equal(ask(label({ ...oil, measures: [net('1000', 'mL')] })).verdict, 'occasionally')
+  assert.equal(ask(label({ ...oil, measures: [net('1000', 'mL')] })).reasons[0].key, 'largePack')
+  const salty = { packet: [total('sodium', '2.5')] }
+  assert.deepEqual(keys(ask(label({ ...salty, measures: [net('40', 'g')] }))), ['too_much_in_one_packet', 'packetOver'])
+  // The cut-off itself counts as large.
+  assert.deepEqual(keys(ask(label({ ...salty, measures: [net('500', 'g')] }))), ['occasionally', 'largePack'])
+  assert.deepEqual(keys(ask(label({ ...salty, measures: [net('499', 'g')] }))), ['too_much_in_one_packet', 'packetOver'])
+  // What the label says about servings comes first.
+  assert.equal(ask(label({ ...salty, measures: [net('600', 'g'), servings('1')] })).verdict, 'too_much_in_one_packet')
+  assert.equal(ask(label({ ...salty, measures: [net('600', 'mL'), measure('serving_size', '600', 'mL')] })).verdict, 'too_much_in_one_packet')
+  assert.deepEqual(keys(ask(label({ ...salty, per: [value('sodium', '2.1', 'per_serving')], measures: [net('600', 'g')] }))), ['too_much_in_one_packet', 'servingOver'])
+  // Size alone never makes a pack amber.
+  assert.equal(ask(label({ measures: [net('1000', 'g')] })).verdict, 'normal_amounts')
 })
 
 test('one serving over a limit is red in a pack of any size', () => {

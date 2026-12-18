@@ -284,7 +284,7 @@ The Tesseract Windows package SHA-256 in the conda-forge metadata is `880bbab502
 - **NumPy:** OpenCV needs >=2 and <2.3. NumPy 2.2.6 sits in that range; torchvision declares NumPy without an extra range. A third-party wheel built only against NumPy 1.x can still fail to import. Verify PyTorch NumPy conversion, cv2 and OCR support packages in the same Python process after approval.
 - **OpenCV:** EasyOCR already requires the headless distribution. Install only one cv2 provider. Installing opencv-python alongside it puts two distributions in the same cv2 namespace.
 - **PyTorch:** torchvision 0.25.0 declares torch 2.10.0. Use matched CPU builds. A mismatch may resolve package names but fail at runtime. Keep the CPU wheel index separate from general PyPI resolution and record exact wheel URLs/hashes in the approved lock process. Disable CUDA for OCR.
-- **Optional tooling:** Add RapidFuzz, spaCy, pandas, scikit-learn similarity, ZXing, animations, advanced speech and authentication only when their phases justify them. Select and verify versions in those phases; they do not constrain the initial lock. Install browser test binaries separately only with approval.
+- **Optional tooling:** Add RapidFuzz, spaCy, pandas, ZXing, animations, advanced speech and authentication only when their phases justify them. Select and verify versions in those phases; they do not constrain the initial lock. Install browser test binaries separately only with approval.
 
 ## Exact scaffold sequence after approval
 

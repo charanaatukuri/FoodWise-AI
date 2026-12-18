@@ -270,6 +270,7 @@ const copy = [
   ['reason_ingredients', 'The ingredients list {{list}}, which you are allergic to.', 'మీకు అలెర్జీ ఉన్నవి పదార్థాల జాబితాలో ఉన్నాయి: {{list}}.', 'सामग्री की सूची में वह है जिससे आपको एलर्जी है: {{list}}।'],
   ['reason_may', 'It may contain {{list}}, which you are allergic to.', 'మీకు అలెర్జీ ఉన్నవి ఇందులో ఉండవచ్చు: {{list}}.', 'इसमें वह हो सकता है जिससे आपको एलर्जी है: {{list}}।'],
   ['reason_packetOver', 'One packet has more {{list}} than an adult should have in a whole day.', '{{list}}: ఒక పెద్దవారికి రోజంతటికీ సరిపోయే దానికంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది.', '{{list}}: एक वयस्क को पूरे दिन में जितना लेना चाहिए, एक पैकेट में उससे ज़्यादा है।'],
+  ['reason_largePack', 'This is a large pack. Use a little at a time.', 'ఇది పెద్ద ప్యాకెట్. ఒకసారికి కొంచెం మాత్రమే వాడండి.', 'यह बड़ा पैकेट है। एक बार में थोड़ा ही इस्तेमाल करें।'],
   ['reason_manyServings', 'Don’t eat the whole packet in one day. One packet has more {{list}} than an adult should have in a day.', 'మొత్తం ప్యాకెట్‌ను ఒకే రోజులో తినవద్దు. {{list}}: ఒక పెద్దవారికి ఒక రోజుకు సరిపోయే దానికంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది.', 'पूरा पैकेट एक ही दिन में न खाएँ। {{list}}: एक वयस्क को एक दिन में जितना लेना चाहिए, एक पैकेट में उससे ज़्यादा है।'],
   ['reason_servingOver', 'Even one serving is over the daily limit for {{list}}.', '{{list}}: ఒక్క సర్వింగ్‌తోనే రోజువారీ పరిమితి దాటుతుంది.', '{{list}}: एक सर्विंग से ही दैनिक सीमा पार हो जाती है।'],
   ['reason_high', 'High in {{list}}.', '{{list}} ఎక్కువగా ఉంది.', '{{list}} ज़्यादा है।'],

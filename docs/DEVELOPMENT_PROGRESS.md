@@ -1154,13 +1154,13 @@ All voice strings for review:
 - [x] The result opens with one answer to "Is this food harmful to eat?". `frontend/src/verdict.js` picks the first rule that applies, from the same helpers as the panels below it. It gives one to three reasons, and each one links to the panel that explains it.
 - [x] Red "Do not eat this": an expiry or use-by date has passed, or a saved allergen is declared, in the ingredients list or in a "may contain" line. The last day itself has not passed.
 - [x] Red "Harmful if you eat the whole packet": a packet of one serving reaches a daily limit, or one serving alone does. A pack with more servings that is over a limit is amber.
-- [x] The number of servings is the printed one, or net quantity divided by serving size when only those are printed. A pack that prints neither counts as one serving.
+- [x] The number of servings is the printed one, or net quantity divided by serving size when only those are printed. A pack that prints neither counts as one serving, unless it is a large pack (see below).
 - [x] Amber "only occasionally": a "Choose wisely" level is high, or a packet uses half of a daily limit.
 - [x] Grey "We cannot tell": sugar, salt or the packet totals are unclear, the check for saved allergies did not finish, or only a best-before date has passed.
 - [x] A date that the user corrects in "Printed dates" changes the answer, so a misread date does not keep it red.
 - [x] Voice says the answer first when a result opens, and for "is this harmful", "can I eat this" and "read the results". It then offers more.
 - [x] Checked in desktop Chrome against the local backend, with typed labels: high sugar, normal, expired and missing data in English, Telugu and Hindi. Checked at 390 px in Telugu and Hindi.
-- [ ] Large packs of sugar, salt or oil that print no servings are always red. Decide whether cooking ingredients need a rule of their own.
+- [x] A pack of 500 g or 500 mL or more that prints no servings per packet is amber when the packet is over a daily limit: "This is a large pack. Use a little at a time." The cut-off is FoodWise's own, not an FSSAI figure.
 - [ ] Have Telugu and Hindi readers check these strings:
 
 | Key | English | Telugu | Hindi |
@@ -1179,6 +1179,7 @@ All voice strings for review:
 | `reason_ingredients` | The ingredients list {{list}}, which you are allergic to. | మీకు అలెర్జీ ఉన్నవి పదార్థాల జాబితాలో ఉన్నాయి: {{list}}. | सामग्री की सूची में वह है जिससे आपको एलर्जी है: {{list}}। |
 | `reason_may` | It may contain {{list}}, which you are allergic to. | మీకు అలెర్జీ ఉన్నవి ఇందులో ఉండవచ్చు: {{list}}. | इसमें वह हो सकता है जिससे आपको एलर्जी है: {{list}}। |
 | `reason_packetOver` | One packet has more {{list}} than an adult should have in a whole day. | {{list}}: ఒక పెద్దవారికి రోజంతటికీ సరిపోయే దానికంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది. | {{list}}: एक वयस्क को पूरे दिन में जितना लेना चाहिए, एक पैकेट में उससे ज़्यादा है। |
+| `reason_largePack` | This is a large pack. Use a little at a time. | ఇది పెద్ద ప్యాకెట్. ఒకసారికి కొంచెం మాత్రమే వాడండి. | यह बड़ा पैकेट है। एक बार में थोड़ा ही इस्तेमाल करें। |
 | `reason_manyServings` | Don’t eat the whole packet in one day. One packet has more {{list}} than an adult should have in a day. | మొత్తం ప్యాకెట్‌ను ఒకే రోజులో తినవద్దు. {{list}}: ఒక పెద్దవారికి ఒక రోజుకు సరిపోయే దానికంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది. | पूरा पैकेट एक ही दिन में न खाएँ। {{list}}: एक वयस्क को एक दिन में जितना लेना चाहिए, एक पैकेट में उससे ज़्यादा है। |
 | `reason_servingOver` | Even one serving is over the daily limit for {{list}}. | {{list}}: ఒక్క సర్వింగ్‌తోనే రోజువారీ పరిమితి దాటుతుంది. | {{list}}: एक सर्विंग से ही दैनिक सीमा पार हो जाती है। |
 | `reason_high` | High in {{list}}. | {{list}} ఎక్కువగా ఉంది. | {{list}} ज़्यादा है। |
@@ -1198,7 +1199,8 @@ FoodWise now focuses on packaged-food label analysis. Reading the printed dates 
 - [x] Updated the README, plan, team tasks, wireframes, dependency matrix and API contracts. PROJECT_REQUIREMENTS.md keeps section 9, marked as removed. Earlier entries in this file are unchanged.
 - [x] Passed: 145 frontend tests and the build, 997 AI service tests and 28 backend tests.
 - [x] Checked in desktop Chrome: five screens in standard and assisted mode, results for four labels, and voice replies, each in English, Telugu and Hindi. None mentions freshness.
-- [ ] Member 5 was the deep learning engineer. The plan now suggests testing and evaluation. The team should confirm this.
+- [x] Member 5 now owns testing and evaluation. The first tasks are in [team tasks](TEAM_TASKS.md).
+- [x] Removed TensorFlow, Keras and scikit-learn from AGENTS.md and the technology stack, with every other tool that the code does not use. No code imported them.
 - [ ] Have Telugu and Hindi readers check these strings:
 
 | Key | English | Telugu | Hindi |
