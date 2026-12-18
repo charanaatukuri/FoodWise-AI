@@ -11,6 +11,12 @@ const listOf = (names, language) => {
   }
 }
 
+const summaries = {
+  noMatch: 'ui.forYouNoMatch',
+  notChecked: 'ui.forYouNotChecked',
+  uncertain: 'ui.forYouUncertain',
+}
+
 const sentences = {
   contains: 'ui.forYouContains',
   labelMay: 'ui.forYouLabelMay',
@@ -40,7 +46,7 @@ export default function ForYou({ result, chosen, t, language }) {
   if (check.status !== 'match') {
     return <section className="panel for-you" aria-labelledby="for-you-heading">
       <h2 id="for-you-heading"><Icon name="info" />{t('ui.forYouTitle')}</h2>
-      <p className="for-you-summary">{t(check.status === 'notChecked' ? 'ui.forYouNotChecked' : 'ui.forYouNoMatch')}</p>
+      <p className="for-you-summary">{t(summaries[check.status])}</p>
       {yours}
     </section>
   }

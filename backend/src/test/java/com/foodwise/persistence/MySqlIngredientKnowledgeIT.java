@@ -49,7 +49,7 @@ class MySqlIngredientKnowledgeIT {
     @Test
     void matchesEntireJsonCatalog() throws Exception {
         var catalog = JsonMapper.builder().build().readTree(
-            Path.of("..", "ai-service", "ingredients", "catalog_v1.json").toFile());
+            Path.of("..", "ai-service", "tests", "fixtures", "catalog_1_1_0.json").toFile());
         String version = catalog.path("catalog_version").asText();
         assertEquals("1.1.0", version);
         var records = catalog.path("records");

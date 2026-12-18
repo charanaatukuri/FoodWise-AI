@@ -50,6 +50,21 @@ def test_exact_normalized_names_across_languages(catalog, name, identifier):
     ("INS 100(i)", "curcumin"),
     ("E 100", "curcumin"),
     ("INS 322(i)", "lecithin"),
+    ("INS 322", "lecithin"),
+    ("INS 503(ii)", "ammonium_hydrogen_carbonate"),
+    ("INS 450(i)", "disodium_diphosphate"),
+    ("INS 627", "disodium_guanylate"),
+    ("INS 631", "disodium_inosinate"),
+    ("INS 551", "silicon_dioxide"),
+    ("INS 1422", "acetylated_distarch_adipate"),
+    ("INS 1442", "hydroxypropyl_distarch_phosphate"),
+    ("INS 150d", "sulphite_ammonia_caramel"),
+    ("INS 160a", "carotenes"),
+    ("INS 160c", "paprika_extract"),
+    ("INS 220", "sulphur_dioxide"),
+    ("INS 223", "sodium_metabisulphite"),
+    ("INS 225", "potassium_sulphite"),
+    ("E 226", "calcium_sulphite"),
 ])
 def test_exact_code_lookup_keeps_suffix_identity(catalog, query, identifier):
     result = catalog.lookup_code(query)
@@ -64,7 +79,7 @@ def test_lookup_accepts_existing_parser_code_without_parsing_a_name(catalog):
     assert catalog.lookup_name(code.original_text).status == "unknown"
 
 
-@pytest.mark.parametrize("query", ["E500", "INS 500(iii)", "E150d", "INS 999", "INS 100", "INS 322", "E322"])
+@pytest.mark.parametrize("query", ["E500", "INS 500(iii)", "E150b", "INS 999", "INS 100", "INS 503", "INS 450", "INS 226"])
 def test_no_fallback_to_related_code_or_subtype(catalog, query):
     assert catalog.lookup_code(query).status == "unknown"
 
@@ -106,8 +121,8 @@ def test_synthetic_letter_suffixes_are_distinct(tmp_path, data):
 
 
 def test_version_and_source_evidence_are_exposed(catalog):
-    assert (catalog.schema_version, catalog.catalog_version) == (1, "1.1.0")
-    assert catalog.reviewed_on.isoformat() == "2026-12-16"
+    assert (catalog.schema_version, catalog.catalog_version) == (1, "1.2.0")
+    assert catalog.reviewed_on.isoformat() == "2026-12-18"
     record = catalog.lookup_code("INS 500(ii)").record
     assert {source.jurisdiction for source in record.sources} == {"India", "European Union", "International"}
     assert all(source.url.startswith("https://") and source.version_or_date and source.evidence_limitations
@@ -119,12 +134,12 @@ def test_version_and_source_evidence_are_exposed(catalog):
 
 
 def test_expanded_catalog_has_exact_coverage_and_resolvable_evidence(catalog):
-    assert len(catalog.records) == 50
+    assert len(catalog.records) == 100
     additives = [record for record in catalog.records if record.codes]
-    assert len(additives) == 38
+    assert len(additives) == 57
     assert {category for record in additives for category in record.functional_categories} == {
-        "acidity_regulator", "antioxidant", "colour", "emulsifier", "flavour_enhancer",
-        "preservative", "stabilizer", "sweetener", "thickener",
+        "acidity_regulator", "anticaking_agent", "antioxidant", "colour", "emulsifier", "flavour_enhancer",
+        "preservative", "raising_agent", "stabilizer", "sweetener", "thickener",
     }
     for record in catalog.records:
         assert record.sources and all(source.locator and source.evidence_limitations for source in record.sources)

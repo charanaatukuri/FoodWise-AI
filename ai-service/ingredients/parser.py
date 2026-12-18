@@ -33,6 +33,14 @@ _POSTFIX_DECLARATION = re.compile(
     r"(?:ఉండవచ్చు|కలిగి ఉంది|हो सकता है|हो सकते हैं|शामिल हैं)"
     r"(?=[ \t]*(?:[.;।\r\n]|$))"
 )
+# A "free from" claim printed on its own after the list. It separates ingredients and is never one itself.
+# It stops at a comma or bracket, so nothing after it is lost.
+_FREE_FROM = re.compile(
+    r"[.;।\r\n]\s*(?:(?:does not contain|doesn't contain|free from|free of|no(?=\s+[^\W\d]))\s+[^\r\n.;।:,()]+"
+    r"|[^\r\n.;।:,()]+?(?:[- ]free|\s(?:లేదు|నుండి విముక్తం|नहीं है|से मुक्त)))"
+    r"(?=[ \t]*(?:[.;।\r\n,)]|$))",
+    re.IGNORECASE,
+)
 _CODE = re.compile(
     r"(?<!\w)(?P<system>INS|E)[ \t-]*(?P<number>[0-9]{3,4})"
     r"(?P<suffix>[a-z]|[ \t]*\([ivxlcdm]{1,6}\))?(?![\w(])",
@@ -124,6 +132,7 @@ class _SectionParser:
         self.text = text
         self.warnings = warnings
         self.closing: dict[int, int] = {}
+        self.claims: dict[int, int] = {}
 
     def validate_parentheses(self, start: int, end: int) -> bool:
         openings: list[int] = []
@@ -152,14 +161,30 @@ class _SectionParser:
             if "," in match["value"]
         }
         token_start = index = start
+        after_claim = False
         while index < end:
+            if index in self.claims:
+                if not after_claim or self.text[token_start:index].strip():
+                    self.append_token(ingredients, token_start, index)
+                index = self.claims[index]
+                while index < end and (self.text[index].isspace() or self.text[index] in ".;।"):
+                    if index in self.claims:
+                        break
+                    index += 1
+                if index < end and self.text[index] == ",":
+                    index += 1
+                token_start = index
+                after_claim = True
+                continue
             if index in self.closing:
                 index = self.closing[index]
             elif self.text[index] == "," and index not in decimal_commas:
                 self.append_token(ingredients, token_start, index)
                 token_start = index + 1
+                after_claim = False
             index += 1
-        self.append_token(ingredients, token_start, end)
+        if not after_claim or self.text[token_start:end].strip():
+            self.append_token(ingredients, token_start, end)
         return tuple(ingredients)
 
     def append_token(self, ingredients: list[Ingredient], start: int, end: int) -> None:
@@ -243,5 +268,6 @@ def parse_ingredients(text: str) -> ParseResult:
     if start == end:
         warnings.append(ParseWarning("empty_ingredient_section", (start, end)))
     elif parser.validate_parentheses(start, end):
+        parser.claims = {match.start(): match.end() for match in _FREE_FROM.finditer(matching_text, start, end)}
         ingredients = parser.parse_list(start, end)
     return ParseResult(text, normalized, (start, end), ingredients, tuple(warnings))

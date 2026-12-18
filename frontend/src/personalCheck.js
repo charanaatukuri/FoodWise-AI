@@ -3,6 +3,7 @@
 
 export const allergyChoices = [
   'milk', 'egg', 'peanut', 'tree_nuts', 'wheat', 'gluten', 'soy', 'fish', 'crustacean', 'sesame', 'mustard',
+  'sulphite',
 ]
 
 // A chosen group also matches the narrower keys the service reports.
@@ -42,20 +43,32 @@ export function saveAllergies(keys, storage = globalThis.localStorage) {
   }
 }
 
+// Claims the service could not classify, such as "Contains no milk" or "Dairy-free".
+// Wide on purpose: a false hit only makes the panel less certain. "Batch No 12" and "toll-free" are not claims.
+const freeFromWords = new RegExp([
+  '(?<!\\btoll[- ])\\bfree\\b', '\\bwithout\\b', "\\b(?:does not|doesn['’]t) contain\\b",
+  '(?<!\\b(?:batch|lot|lic|licen[cs]e|fssai|reg|phone|tel|care|item|code)\\.? )\\bno\\s+(?=\\p{L})',
+  'లేదు', 'లేవు', 'లేని', 'లేకుండా', 'రహిత', 'విముక్త', 'नहीं', 'मुक्त', 'रहित', 'बिना',
+].join('|'), 'iu')
+
+const hasFreeFromClaim = (result, statements) =>
+  statements.some(statement => statement.kind === 'absence_claim') || freeFromWords.test(result.original_text ?? '')
+
 const chosenFor = (allergen, chosen) =>
   chosen.filter(key => (groups[key] ?? [key]).includes(allergen))
 
 /**
  * Compares one analysis result with the chosen allergens.
- * status: 'noChoice' | 'notChecked' | 'noMatch' | 'match'
+ * status: 'noChoice' | 'notChecked' | 'uncertain' | 'noMatch' | 'match'
  * matches: [{ level, allergen, chosen: [...] }], with "contains" first. Each allergen appears once,
  * at its strongest level. An absence claim ("milk-free") never removes or reduces a match.
+ * Without a match, a free-from claim gives 'uncertain', never 'noMatch'.
  */
 export function matchAllergies(result, chosenKeys) {
   const chosen = clean(chosenKeys)
   if (!chosen.length) return { status: 'noChoice', chosen, matches: [] }
   const section = result?.allergens
-  if (!section?.data || section.status === 'unavailable') return { status: 'notChecked', chosen, matches: [] }
+  if (!section?.data) return { status: 'notChecked', chosen, matches: [] }
 
   const found = new Map()
   const add = (allergen, level) => {
@@ -80,5 +93,9 @@ export function matchAllergies(result, chosenKeys) {
     if (avoided.length) matches.push({ level, allergen, chosen: avoided })
   }
   matches.sort((a, b) => matchLevels.indexOf(a.level) - matchLevels.indexOf(b.level))
-  return { status: matches.length ? 'match' : 'noMatch', chosen, matches }
+  if (matches.length) return { status: 'match', chosen, matches }
+  if (hasFreeFromClaim(result, items(section.data.statements))) return { status: 'uncertain', chosen, matches }
+  // "unavailable" only means no allergen statement was printed. The check still ran if ingredients were read.
+  const checked = section.status !== 'unavailable' || items(result.ingredients?.data?.ingredients).length > 0
+  return { status: checked ? 'noMatch' : 'notChecked', chosen, matches }
 }

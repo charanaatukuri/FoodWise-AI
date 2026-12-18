@@ -64,7 +64,28 @@ test('ingredient evidence alone gives the ingredient-name level', () => {
 test('an absence claim never hides other evidence', () => {
   const check = matchAllergies(label([statement('absence_claim', ['milk'])], [evidence('milk')]), ['milk'])
   assert.deepEqual(summary(check), ['ingredients:milk:milk'])
-  assert.equal(matchAllergies(label([statement('absence_claim', ['milk'])]), ['milk']).status, 'noMatch')
+  assert.equal(matchAllergies(label([statement('absence_claim', ['milk'])]), ['milk']).status, 'uncertain')
+})
+
+test('a free-from claim is never followed by "No match found"', () => {
+  const typed = original_text => ({ ...label([statement('unknown', [])]), original_text })
+  for (const text of [
+    'Contains no milk', 'Dairy-free', 'GLUTEN FREE', 'Made without nuts', "Doesn't contain egg", 'No added sulphites',
+    'పాలు లేదు', 'గ్లూటెన్ రహితం', 'दूध नहीं है', 'ग्लूटेन मुक्त',
+  ]) assert.equal(matchAllergies(typed(text), ['milk']).status, 'uncertain', text)
+  for (const text of ['Batch No AB12', 'No. 5', 'Toll-free 1800', 'Sugar, salt']) {
+    assert.equal(matchAllergies(typed(text), ['milk']).status, 'noMatch', text)
+  }
+})
+
+test('ingredient evidence counts when the label prints no allergen statement', () => {
+  const read = { ingredients: { status: 'complete', data: { ingredients: [{}] } } }
+  const result = candidates => ({ ...label([], candidates, 'unavailable'), ...read })
+  assert.deepEqual(summary(matchAllergies(result([evidence('milk')]), ['milk'])), ['ingredients:milk:milk'])
+  assert.deepEqual(summary(matchAllergies(result([evidence('sulphite')]), ['sulphite'])), ['ingredients:sulphite:sulphite'])
+  assert.equal(matchAllergies(result([]), ['milk']).status, 'noMatch')
+  // Nothing was read at all, so the check did not run.
+  assert.equal(matchAllergies(label([], [], 'unavailable'), ['milk']).status, 'notChecked')
 })
 
 test('groups match their narrower keys and keep both names', () => {
@@ -129,6 +150,11 @@ test('the "For you" panel renders each state with an icon and words in all three
       const clear = render(label(), ['milk'])
       assert.ok(clear.includes(t('ui.forYouNoMatch')))
       assert.ok(clear.includes('<svg'))
+
+      const unsure = render(label([statement('absence_claim', ['milk'])]), ['milk'])
+      assert.ok(unsure.includes(t('ui.forYouUncertain')))
+      assert.ok(!unsure.includes(t('ui.forYouNoMatch')))
+      assert.ok(unsure.includes('<svg'))
 
       const html = render(label([statement('precautionary', ['peanut']), statement('explicit', ['wheat'])], [evidence('milk')]),
         ['gluten', 'milk', 'peanut'])

@@ -113,6 +113,7 @@ const copy = [
   ['forYouChose', 'You chose to avoid {{chosen}}.', 'మీరు {{chosen}} వద్దని ఎంచుకున్నారు.', 'आपने {{chosen}} से बचना चुना है।'],
   ['forYouCheck', 'Check the label.', 'లేబుల్‌ను చూడండి.', 'लेबल जाँचें।'],
   ['forYouNoMatch', 'No match found for your allergies. Always check the label.', 'మీ అలెర్జీలకు సరిపోలేది ఏదీ కనిపించలేదు. ఎల్లప్పుడూ లేబుల్‌ను చూడండి.', 'आपकी एलर्जी से कोई मिलान नहीं मिला। लेबल हमेशा जाँचें।'],
+  ['forYouUncertain', 'This check is uncertain, because the label has a “free from” claim. Check the label.', 'లేబుల్‌పై “ఇది లేదు” అనే ప్రకటన ఉంది, అందుకే ఈ తనిఖీ కచ్చితం కాదు. లేబుల్‌ను చూడండి.', 'लेबल पर “यह नहीं है” जैसा दावा है, इसलिए यह जाँच पक्की नहीं है। लेबल जाँचें।'],
   ['forYouNotChecked', 'The allergen check did not finish for this label, so FoodWise could not compare it with your allergies. Check the label.', 'ఈ లేబుల్ అలెర్జీ తనిఖీ పూర్తి కాలేదు, అందుకే మీ అలెర్జీలతో పోల్చలేకపోయాం. లేబుల్‌ను చూడండి.', 'इस लेबल की एलर्जी जाँच पूरी नहीं हुई, इसलिए आपकी एलर्जी से मिलान नहीं हो सका। लेबल जाँचें।'],
 ]
 

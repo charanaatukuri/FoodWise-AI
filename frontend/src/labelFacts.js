@@ -57,6 +57,11 @@ export function flattenIngredients(nodes) {
   return (Array.isArray(nodes) ? nodes : []).flatMap(node => [node, ...flattenIngredients(node.children)])
 }
 
+export function countIngredients(nodes) {
+  const all = flattenIngredients(nodes)
+  return { explained: all.filter(node => node.status === 'confirmed').length, total: all.length }
+}
+
 const coreNutrients = ['energy', 'protein', 'carbohydrates', 'sugars', 'fat', 'saturated_fat', 'fibre', 'sodium']
 const printedBases = ['per_100_g', 'per_100_ml', 'per_serving', 'per_packet']
 

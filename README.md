@@ -65,6 +65,8 @@ Open [FoodWise AI](http://127.0.0.1:5173) or [assisted mode](http://127.0.0.1:51
 
 Open [manual label analysis](http://127.0.0.1:5173/analyze/text) or [assisted manual analysis](http://127.0.0.1:5173/assisted/analyze/text). Paste label text and optionally enter a consumed quantity. The browser calls `POST /api/food/text-analysis` through the proxy. Spring forwards it to the private `POST /internal/v1/text-analysis` route. See the [API contract](docs/API_CONTRACTS.md#phase-3j1-manual-text-analysis) for an example.
 
+On the result screen, select **Compare with another packet** to add a second label and see both side by side. The comparison stays in memory and is cleared by a page refresh.
+
 ## Test
 
 ```powershell
@@ -106,7 +108,7 @@ After separate approval for provisioning, migrations and test writes, follow [th
 
 ## Current limits
 
-Manual analysis uses the text you provide and a small identity catalog. The result can be incomplete or ambiguous. Printed allergen claims and ingredient identities do not establish food safety. Physical-phone and screen-reader testing, representative real-label evaluation and teammate reproduction remain open. Public deployment is blocked pending the controls below. See the [development progress](docs/DEVELOPMENT_PROGRESS.md) for verification results.
+Manual analysis uses the text you provide and a small identity catalog. The result can be incomplete or ambiguous. Printed allergen claims and ingredient identities do not establish food safety. "My allergies" keeps the chosen allergens in this browser only and compares them with each result. If nothing matches but the label has a "free from" claim, it says the check is uncertain. Physical-phone and screen-reader testing, representative real-label evaluation and teammate reproduction remain open. Public deployment is blocked pending the controls below. See the [development progress](docs/DEVELOPMENT_PROGRESS.md) for verification results.
 
 Spring admits at most two concurrent scanner uploads per process, before multipart parsing. A request arriving while both slots are occupied receives HTTP 429 with a request ID and localized retry guidance. Uploads are limited to three images, 5 MiB per image, 16 MiB per multipart request, and 20 million pixels per image.
 

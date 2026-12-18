@@ -1,4 +1,4 @@
-"""Render the immutable catalog 1.1.0 MySQL seed from the validated JSON snapshot."""
+"""Render the immutable catalog 1.1.0 MySQL seed from a frozen JSON snapshot."""
 
 import argparse
 from dataclasses import astuple
@@ -59,8 +59,9 @@ def render_seed(catalog: IngredientCatalog) -> str:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("catalog", type=Path, help="Frozen catalog 1.1.0 JSON")
     parser.add_argument("output", type=Path, help="New SQL file to create")
     options = parser.parse_args()
-    sql = render_seed(load_catalog())
+    sql = render_seed(load_catalog(options.catalog))
     with options.output.open("x", encoding="utf-8", newline="\n") as output:
         output.write(sql)

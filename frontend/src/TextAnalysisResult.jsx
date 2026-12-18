@@ -1,8 +1,9 @@
+import ChooseWisely from './ChooseWisely.jsx'
 import Icon from './Icon.jsx'
 import NutritionTable from './NutritionTable.jsx'
 import PrintedDates from './PrintedDates.jsx'
 import { Gallery } from './parts.jsx'
-import { familiarAmount, flattenIngredients, isEndDate, longDate } from './labelFacts.js'
+import { countIngredients, familiarAmount, isEndDate, longDate } from './labelFacts.js'
 import { safeEvidenceUrl } from './textAnalysis.js'
 
 const items = value => Array.isArray(value) ? value : []
@@ -130,8 +131,7 @@ function IngredientList({ nodes, t }) {
 
 function Overview({ result, photos, t }) {
   const { allergens, ingredients, nutrition } = result
-  const all = flattenIngredients(ingredients?.data?.ingredients)
-  const explained = all.filter(node => node.status === 'confirmed').length
+  const { explained, total } = countIngredients(ingredients?.data?.ingredients)
   const declared = [...new Set(items(allergens?.data?.statements)
     .filter(statement => statement.kind === 'explicit').flatMap(statement => items(statement.allergens)))]
   const end = items(nutrition?.data?.printed_dates).find(item => isEndDate(item.kind))
@@ -139,7 +139,7 @@ function Overview({ result, photos, t }) {
     {photos?.length > 0 && <Gallery files={photos} />}
     <dl>
       <div><dt>{t('overviewIngredients')}</dt>
-        <dd>{all.length ? t('overviewCount', { explained, total: all.length }) : t('notFound')}</dd></div>
+        <dd>{total ? t('overviewCount', { explained, total }) : t('notFound')}</dd></div>
       <div><dt>{t('overviewAllergens')}</dt>
         <dd>{declared.length ? declared.map(key => translated(t, key)).join(', ') : t('notFound')}</dd></div>
       <div><dt>{end ? t(`date_${end.kind}`) : t('overviewDate')}</dt>
@@ -209,7 +209,7 @@ function exposureNote(nodes) {
 }
 
 // forYou is the personal allergy panel. The caller supplies it because it links to other screens.
-export default function TextAnalysisResult({ result, heading, t, photos, forYou }) {
+export default function TextAnalysisResult({ result, heading, t, photos, comparison, forYou }) {
   const { allergens, ingredients, nutrition, whole_packet: packet, consumption } = result
   const statements = items(allergens?.data?.statements)
   const nodes = items(ingredients?.data?.ingredients)
@@ -222,6 +222,8 @@ export default function TextAnalysisResult({ result, heading, t, photos, forYou 
     <h1 ref={heading} id="analysis-result-heading" tabIndex={-1}>{t('resultTitle')}</h1>
     {forYou}
     <p className="intro">{t('manual')} {t('resultHelp')}</p>
+    {comparison}
+    <ChooseWisely printed={printed} packet={items(packet?.data?.nutrients)} t={t} />
     <Overview result={result} photos={photos} t={t} />
 
     <Section title="allergenTitle" section={allergens} t={t}>

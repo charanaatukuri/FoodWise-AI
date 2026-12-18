@@ -57,7 +57,7 @@ _ALIASES = {
     for allergen, variants in {
         "milk": ("milk", "పాలు", "పాలను", "दूध"),
         "egg": ("egg", "eggs", "గుడ్డు", "గుడ్లు", "अंडा", "अंडे"),
-        "peanut": ("peanut", "peanuts", "వేరుశెనగ", "వేరుశెనగలు", "मूंगफली", "मूँगफली"),
+        "peanut": ("peanut", "peanuts", "groundnut", "groundnuts", "వేరుశెనగ", "వేరుశెనగలు", "मूंगफली", "मूँगफली"),
         "tree_nuts": ("tree nuts", "చెట్టు కాయలు", "पेड़ के मेवे"),
         "wheat": ("wheat", "గోధుమ", "గోధుమలు", "गेहूं", "गेहूँ"),
         "gluten": ("gluten", "గ్లూటెన్", "ग्लूटेन"),
@@ -66,6 +66,8 @@ _ALIASES = {
         "sesame": ("sesame", "sesame seeds", "నువ్వులు", "तिल"),
         "mustard": ("mustard", "ఆవాలు", "सरसों"),
         "almond": ("almond", "almonds", "బాదం", "बादाम"),
+        "sulphite": ("sulphite", "sulphites", "sulfite", "sulfites", "sulphur dioxide", "sulfur dioxide",
+                     "సల్ఫైట్", "సల్ఫైట్లు", "సల్ఫైట్‌లు", "सल्फाइट", "सल्फाइट्स"),
         "cashew": ("cashew", "cashews", "జీడిపప్పు", "काजू"),
     }.items()
     for alias in variants
