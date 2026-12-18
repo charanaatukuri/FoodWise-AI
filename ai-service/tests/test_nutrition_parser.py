@@ -157,3 +157,11 @@ def test_empty_oversized_and_unrecognized_inputs(text, warning):
     result = parse_nutrition(text)
     assert not result.values and not result.package_measures
     assert result.warnings[0].code == warning
+
+
+def test_indian_packet_count_and_daily_value_column():
+    result = parse_nutrition("No. of servings per pack: 4\nNutrition Information\n"
+                             "Nutrient | Per 100 g | % RDA per serving\nAdded sugars | 2 g | 3%")
+    assert result.package_measures[0].name == "servings_per_packet"
+    assert [(v.nutrient, v.kind, v.basis) for v in result.values] == [
+        ("added_sugars", "nutrient", "per_100_g"), ("added_sugars", "daily_value", "unknown")]

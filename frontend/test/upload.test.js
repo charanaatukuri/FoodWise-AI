@@ -31,7 +31,7 @@ test('keeps good photos, refuses bad ones and never exceeds the limit', () => {
 test('never treats the mock fixture as label text and reads real pages', () => {
   const pages = [{ rawText: 'Ingredients: Sugar\n' }, { rawText: ' ' }, { rawText: 'EXP 09/04/2027' }]
   assert.deepEqual(scanOutcome({ mock: true, pages }), { type: 'notConnected' })
-  assert.deepEqual(scanOutcome({ mock: false, pages }), { type: 'text', text: 'Ingredients: Sugar\nEXP 09/04/2027' })
+  assert.deepEqual(scanOutcome({ mock: false, pages }), { type: 'text', text: 'Ingredients: Sugar\nEXP 09/04/2027', needsRetake: true })
   assert.deepEqual(scanOutcome({ mock: false, pages: [{ rawText: '' }] }), { type: 'unreadable' })
   assert.equal(scanOutcome(null).type, 'error')
 })

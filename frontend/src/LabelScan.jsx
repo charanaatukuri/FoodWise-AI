@@ -63,7 +63,7 @@ export default function LabelScan() {
     active.current = null
     if (next.type === 'text') {
       setState({ type: 'idle' })
-      setReview({ text: next.text, read: true })
+      setReview({ text: next.text, read: true, needsRetake: next.needsRetake })
     } else setState(next)
   }
 
@@ -74,7 +74,7 @@ export default function LabelScan() {
   }
 
   if (review) {
-    return <TextAnalysis initialText={review.text} photos={files} read={review.read}
+    return <TextAnalysis initialText={review.text} photos={files} read={review.read} needsRetake={review.needsRetake}
       onBack={text => { setDraft(text); setReview(null) }} />
   }
 
@@ -89,7 +89,7 @@ export default function LabelScan() {
     <KeptPacket />
     <form onSubmit={submit} aria-busy={loading}>
       <ImageUploader files={files} max={maxLabelPhotos} title={t('ui.dropLabel')} help={t('ui.fileTypes')}
-        disabled={loading} onFiles={next => { setFiles(next); setState({ type: 'idle' }) }} />
+        disabled={loading} scanning={loading} onFiles={next => { setFiles(next); setState({ type: 'idle' }) }} />
       <div className="actions">
         <button className="primary" type="submit" disabled={loading}>
           {t(loading ? 'ui.reading' : 'ui.readLabel')}{!loading && <Icon name="next" />}

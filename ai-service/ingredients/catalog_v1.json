@@ -1,8 +1,18 @@
 {
   "schema_version": 1,
-  "catalog_version": "1.2.0",
+  "catalog_version": "1.3.0",
   "reviewed_on": "2026-12-18",
   "sources": [
+    {
+      "id": "codex_pectins",
+      "publisher": "FAO/WHO Codex Alimentarius",
+      "title": "GSFA food additive details for Pectins",
+      "url": "https://www.fao.org/gsfaonline/additives/details.html?id=21",
+      "jurisdiction": "International",
+      "version_or_date": "Accessed 2026-12-18",
+      "locator": "Pectins (440), functional classes",
+      "evidence_limitations": "Identity and selected technological functions only. Regional aliases are app-authored transliterations. Product-specific use, dose and health effects are unassessed."
+    },
     {
       "id": "codex_rep25_fa",
       "publisher": "Codex Alimentarius Commission (FAO/WHO)",
@@ -2172,6 +2182,14 @@
         "eu_specs_2012",
         "efsa_sulfites_2022"
       ]
+    },
+    {
+      "id": "pectins",
+      "canonical_name": "Pectins",
+      "aliases": {"en": ["Pectin"], "te": ["పెక్టిన్"], "hi": ["पेक्टिन"]},
+      "codes": ["INS 440"],
+      "functional_categories": ["emulsifier", "stabilizer", "thickener"],
+      "source_ids": ["codex_pectins"]
     }
   ]
 }

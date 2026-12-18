@@ -30,7 +30,8 @@ def test_model_fails_closed(tmp_path):
         ocr.stage_models(tmp_path, tmp_path, ("hin",))
 
 
-def test_offline_worker_transcription_contract(tmp_path, monkeypatch):
+@pytest.mark.parametrize("blank_first", [False, True])
+def test_offline_worker_transcription_contract(tmp_path, monkeypatch, blank_first):
     import hashlib
 
     if ocr.os.name != "nt":
@@ -47,16 +48,21 @@ def test_offline_worker_transcription_contract(tmp_path, monkeypatch):
     (models / "eng.traineddata").write_bytes(b"fixture")
     monkeypatch.setattr(ocr, "MODELS", {"eng": (7, hashlib.sha256(b"fixture").hexdigest())})
     stored = []
-    def transport(exe, directory, languages, data):
+    def transport(exe, directory, languages, data, **options):
         stored.append(directory)
         assert exe == binary and languages == ("eng",)
         assert (directory / "eng.traineddata").read_bytes() == b"fixture"
         assert data == b"P6\n1 1\n255\nabc"
+        if blank_first and len(stored) == 1:
+            return ""
+        if blank_first:
+            assert options["sparse"] and 0 < options["timeout"] <= 15
         return "INS 500(ii)\n1.05 mg\n"
     monkeypatch.setattr(ocr, "invoke", transport)
     result = ocr.recognize(frame(), ("eng",))
     assert result.text == "INS 500(ii)\n1.05 mg\n"
     assert result.recognition_models == ("eng",) and result.error is None
+    assert len(stored) == (2 if blank_first else 1)
     assert not stored[0].exists()
 
 

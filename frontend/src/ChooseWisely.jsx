@@ -1,9 +1,17 @@
 import { useTranslation } from 'react-i18next'
 import Icon from './Icon.jsx'
+import { meterParts } from './motion.js'
 import { dailySaltLimit, everydayAmounts, nutrientLevels, summaryLine } from './chooseWisely.js'
 
 export const names = { sugars: 'wiseSugar', salt: 'wiseSalt', fat: 'fat', saturated_fat: 'saturated_fat' }
 export const icons = { high: 'up', medium: 'equal', low: 'down', missing: 'minus', unclear: 'info' }
+
+// The words beside it give the level, so screen readers skip the meter.
+function Meter({ level }) {
+  if (!meterParts[level]) return null
+  return <span className="meter" aria-hidden="true">{[1, 2, 3].map(part =>
+    <span key={part}>{part <= meterParts[level] && <span className="filled" />}</span>)}</span>
+}
 
 export default function ChooseWisely({ printed, packet, t }) {
   const { i18n } = useTranslation()
@@ -20,7 +28,7 @@ export default function ChooseWisely({ printed, packet, t }) {
       {basis === 'per_100_ml' && <span className="tag">{t('wiseDrink')}</span>}</p>
     <dl className="wise-levels">{levels.map(({ nutrient, level }) => <div key={nutrient} className={`wise-${level}`}>
       <dt>{t(names[nutrient])}</dt>
-      <dd><Icon name={icons[level]} />{t(`wise_${level}`)}</dd>
+      <dd><Icon name={icons[level]} />{t(`wise_${level}`)}<Meter level={level} /></dd>
     </div>)}</dl>
     {(sugar || salt) && <ul className="rows">
       {sugar && <li>{sugar.underHalf ? t('wiseUnderTeaspoon') : t('wiseTeaspoons', { count: sugar.teaspoons })}</li>}

@@ -14,7 +14,7 @@ const units = ['packets', 'servings', 'g', 'mL']
 const noPhotos = []
 
 // Opened directly for typing, or from LabelScan with photos and any text read from them.
-export default function TextAnalysis({ initialText = '', photos = noPhotos, read = false, onBack }) {
+export default function TextAnalysis({ initialText = '', photos = noPhotos, read = false, needsRetake = false, onBack }) {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: 'text' })
   const { t: app } = useTranslation()
   const assisted = useAssisted()
@@ -103,6 +103,7 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
   return <div className="analysis-screen">
     {progress}
     <h1 ref={heading} tabIndex={-1}>{app(read ? 'ui.checkTitle' : 'ui.typeLabel')}</h1>
+    {needsRetake && <p role="status">{app('ui.unreadableText')}</p>}
     <p className="intro">{read ? app('ui.checkHelp') : t('entryHelp')}</p>
     <KeptPacket />
     <div className={photos.length ? 'review-grid' : undefined}>

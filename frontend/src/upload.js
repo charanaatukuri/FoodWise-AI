@@ -29,13 +29,15 @@ export function addFiles(current, added, max) {
   return { files, error }
 }
 
-// The scan route still returns a fixed fixture until OCR is connected. Never show it as label text.
+// Only real OCR pages supply editable label evidence.
 export function scanOutcome(data) {
   if (data?.mock === true) return { type: 'notConnected' }
   if (!Array.isArray(data?.pages)) return { type: 'error', message: 'sendError' }
   const text = data.pages.map(page => typeof page?.rawText === 'string' ? page.rawText.trim() : '')
     .filter(Boolean).join('\n')
-  return text ? { type: 'text', text } : { type: 'unreadable' }
+  if (!text) return { type: 'unreadable' }
+  const needsRetake = data.pages.some(page => !page?.rawText?.trim() || page.qualityIssues?.includes('check_photo_quality'))
+  return needsRetake ? { type: 'text', text, needsRetake } : { type: 'text', text }
 }
 
 export function errorMessage(status) {

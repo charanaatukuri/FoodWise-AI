@@ -121,7 +121,7 @@ def test_synthetic_letter_suffixes_are_distinct(tmp_path, data):
 
 
 def test_version_and_source_evidence_are_exposed(catalog):
-    assert (catalog.schema_version, catalog.catalog_version) == (1, "1.2.0")
+    assert (catalog.schema_version, catalog.catalog_version) == (1, "1.3.0")
     assert catalog.reviewed_on.isoformat() == "2026-12-18"
     record = catalog.lookup_code("INS 500(ii)").record
     assert {source.jurisdiction for source in record.sources} == {"India", "European Union", "International"}
@@ -134,9 +134,9 @@ def test_version_and_source_evidence_are_exposed(catalog):
 
 
 def test_expanded_catalog_has_exact_coverage_and_resolvable_evidence(catalog):
-    assert len(catalog.records) == 100
+    assert len(catalog.records) == 101
     additives = [record for record in catalog.records if record.codes]
-    assert len(additives) == 57
+    assert len(additives) == 58
     assert {category for record in additives for category in record.functional_categories} == {
         "acidity_regulator", "anticaking_agent", "antioxidant", "colour", "emulsifier", "flavour_enhancer",
         "preservative", "raising_agent", "stabilizer", "sweetener", "thickener",

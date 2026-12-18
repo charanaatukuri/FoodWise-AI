@@ -36,6 +36,7 @@ const copy = [
   ['complete', 'Complete', 'పూర్తి', 'पूरा'],
   ['partial', 'Partial results', 'పాక్షిక ఫలితాలు', 'आंशिक परिणाम'],
   ['unavailableStatus', 'Unavailable', 'అందుబాటులో లేదు', 'उपलब्ध नहीं'],
+  ['spellingHint', 'Possible spelling. Check the printed label.', 'సాధ్యమైన స్పెల్లింగ్. లేబుల్‌పై చూసి సరిచూడండి.', 'संभावित वर्तनी। छपे लेबल से जाँचें।'],
   ['ambiguous', 'Needs review', 'సమీక్ష అవసరం', 'समीक्षा ज़रूरी'],
   ['confirmed', 'Catalog match', 'కేటలాగ్‌లో సరిపోలింది', 'कैटलॉग में मिला'],
   ['unknown', 'Unknown', 'తెలియదు', 'अज्ञात'],
