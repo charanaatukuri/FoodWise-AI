@@ -52,6 +52,7 @@ for _allergen, _reference, _names in (
     ("milk", _FDA, ("casein", "sodium caseinate", "whey", "whey powder", "whey protein",
                     "కేసిన్", "వే ప్రోటీన్", "केसीन", "व्हे प्रोटीन")),
     ("wheat", _FDA, ("wheat flour", "గోధుమ పిండి", "गेहूं का आटा", "गेहूँ का आटा")),
+    ("wheat", _FSSAI, ("refined wheat flour", "whole wheat flour", "maida", "మైదా", "मैदा")),
     ("soy", _FDA, ("soy lecithin", "soya lecithin", "సోయా లెసిథిన్", "सोया लेसिथिन")),
     ("milk", _FSSAI, ("milk powder", "పాల పొడి", "दूध पाउडर")),
     ("egg", _FSSAI, ("egg white", "గుడ్డు తెల్లసొన", "अंडे की सफेदी")),

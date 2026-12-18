@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import Icon from './Icon.jsx'
 import TextAnalysisResult from './TextAnalysisResult.jsx'
+import { modePath, useAssisted } from './mode.js'
+import { Gallery, Notice, Steps } from './parts.jsx'
 import { createTextAnalysisSession, prepareTextRequest } from './textAnalysis.js'
 
 const units = ['packets', 'servings', 'g', 'mL']
+const noPhotos = []
 
-export default function TextAnalysis({ assisted = false }) {
+// Opened directly for typing, or from LabelScan with photos and any text read from them.
+export default function TextAnalysis({ initialText = '', photos = noPhotos, read = false, onBack }) {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: 'text' })
-  const [text, setText] = useState('')
+  const { t: app } = useTranslation()
+  const assisted = useAssisted()
+  const [text, setText] = useState(initialText)
   const [amount, setAmount] = useState('')
   const [unit, setUnit] = useState('servings')
   const [state, setState] = useState({ type: 'idle' })
@@ -16,13 +23,17 @@ export default function TextAnalysis({ assisted = false }) {
   const textField = useRef(null)
   const amountField = useRef(null)
   const submitButton = useRef(null)
+  const heading = useRef(null)
   const resultHeading = useRef(null)
+  const analyzed = useRef(null)
   const busy = state.type === 'loading'
   const error = state.type === 'error'
 
   useEffect(() => () => session.cancel(), [session])
+  useEffect(() => { if (onBack) heading.current?.focus() }, [])
   useEffect(() => {
     if (state.type === 'result') resultHeading.current?.focus()
+    if (state.type === 'editing') textField.current?.focus()
     if (state.field === 'text') textField.current?.focus()
     if (state.field === 'amount') amountField.current?.focus()
     if (state.type === 'error' && !state.field && document.activeElement === document.body) {
@@ -39,9 +50,20 @@ export default function TextAnalysis({ assisted = false }) {
       return
     }
     setState({ type: 'loading' })
+    analyzed.current = { body: prepared.body, locale: i18n.language }
     const next = await session.submit(prepared.body, i18n.language)
     if (next) setState(next)
   }
+
+  // Explanations are written by the service in one language, so a new language needs a new analysis.
+  useEffect(() => {
+    const last = analyzed.current
+    if (!last || last.locale === i18n.language || !['result', 'loading'].includes(state.type)) return
+    analyzed.current = { body: last.body, locale: i18n.language }
+    session.cancel()
+    setState({ type: 'loading' })
+    session.submit(last.body, i18n.language).then(next => { if (next) setState(next) })
+  }, [i18n.language, session, state.type])
 
   function cancel() {
     session.cancel()
@@ -49,49 +71,75 @@ export default function TextAnalysis({ assisted = false }) {
     setState({ type: 'cancelled' })
   }
 
-  return <div className={assisted ? 'analysis-screen analysis-assisted' : 'analysis-screen'}>
-    <h1 tabIndex={-1}>{t('title')}</h1>
-    <p className="intro">{t('entryHelp')}</p>
-    <Link className="analysis-route-link" to="/scan/ingredients">{t('scanner')}</Link>
-    <form className="panel" onSubmit={submit} autoComplete="off" aria-busy={busy}>
-      <label htmlFor="analysis-label">{t('label')}</label>
-      <p id="analysis-label-help">{t('labelHelp')}</p>
-      <textarea id="analysis-label" ref={textField} rows={7} value={text} readOnly={busy}
-        aria-invalid={state.field === 'text' || undefined}
-        aria-describedby={state.field === 'text' ? 'analysis-label-help analysis-error' : 'analysis-label-help'}
-        onChange={event => { setText(event.target.value); setState({ type: 'idle' }) }} />
-      <fieldset className="analysis-quantity">
-        <legend>{t('quantity')}</legend>
-        <p id="analysis-quantity-help">{t('amountHelp')}</p>
-        <div className="analysis-quantity-grid">
-          <div>
-            <label htmlFor="analysis-amount">{t('amount')}</label>
-            <input id="analysis-amount" ref={amountField} inputMode="decimal" value={amount} readOnly={busy}
-              aria-invalid={state.field === 'amount' || undefined}
-              aria-describedby={state.field === 'amount' ? 'analysis-quantity-help analysis-error' : 'analysis-quantity-help'}
-              onChange={event => { setAmount(event.target.value); setState({ type: 'idle' }) }} />
-          </div>
-          <div>
-            <label htmlFor="analysis-unit">{t('unit')}</label>
-            <select id="analysis-unit" value={unit} disabled={busy}
-              onChange={event => { setUnit(event.target.value); setState({ type: 'idle' }) }}>
-              {units.map(value => <option key={value} value={value}>{t(value)}</option>)}
-            </select>
-          </div>
-        </div>
-      </fieldset>
-      <div className="analysis-actions">
-        <button ref={submitButton} className="primary" type="submit" aria-disabled={busy}>
-          {t(error && !state.field ? 'retry' : 'submit')}
-        </button>
-        {busy && <button className="secondary" type="button" onClick={cancel}>{t('cancel')}</button>}
+  const steps = onBack
+    ? [app('ui.stepPhoto'), app('ui.stepCheck'), app('ui.stepResult')]
+    : [app('ui.stepType'), app('ui.stepResult')]
+  const result = state.type === 'result'
+  const progress = <Steps labels={steps} current={steps.length - (result ? 1 : 2)} />
+
+  if (result) {
+    return <div className="analysis-screen">
+      {progress}
+      <TextAnalysisResult result={state.data} heading={resultHeading} t={t} photos={photos} />
+      <div className="actions">
+        <button type="button" className="secondary" onClick={() => setState({ type: 'editing' })}>
+          <Icon name="pencil" />{app('ui.editText')}</button>
+        <Link className="primary" to={modePath('/', assisted)}>{app('ui.finish')}</Link>
       </div>
-    </form>
-    <div role="status">
-      {busy && <p>{t('loading')}</p>}
-      {state.type === 'cancelled' && <p>{t('cancelled')}</p>}
     </div>
-    {error && <p id="analysis-error" className="error" role={state.field ? undefined : 'alert'}>{t(state.message)}</p>}
-    {state.type === 'result' && <TextAnalysisResult result={state.data} heading={resultHeading} t={t} />}
+  }
+
+  return <div className="analysis-screen">
+    {progress}
+    <h1 ref={heading} tabIndex={-1}>{app(read ? 'ui.checkTitle' : 'ui.typeLabel')}</h1>
+    <p className="intro">{read ? app('ui.checkHelp') : t('entryHelp')}</p>
+    <div className={photos.length ? 'review-grid' : undefined}>
+      <Gallery files={photos} />
+      <form onSubmit={submit} autoComplete="off" aria-busy={busy}>
+        <label htmlFor="analysis-label">{t('label')}</label>
+        <p id="analysis-label-help">{t('labelHelp')}</p>
+        <textarea id="analysis-label" ref={textField} rows={9} value={text} readOnly={busy}
+          aria-invalid={state.field === 'text' || undefined}
+          aria-describedby={state.field === 'text' ? 'analysis-label-help analysis-error' : 'analysis-label-help'}
+          onChange={event => { setText(event.target.value); setState({ type: 'idle' }) }} />
+        <details className="plain-details" open={state.field === 'amount' || undefined}>
+          <summary>{t('quantity')}</summary>
+          <p id="analysis-quantity-help">{t('amountHelp')}</p>
+          <div className="quantity-grid">
+            <div>
+              <label htmlFor="analysis-amount">{t('amount')}</label>
+              <input id="analysis-amount" ref={amountField} inputMode="decimal" value={amount} readOnly={busy}
+                aria-invalid={state.field === 'amount' || undefined}
+                aria-describedby={state.field === 'amount' ? 'analysis-quantity-help analysis-error' : 'analysis-quantity-help'}
+                onChange={event => { setAmount(event.target.value); setState({ type: 'idle' }) }} />
+            </div>
+            <div>
+              <label htmlFor="analysis-unit">{t('unit')}</label>
+              <select id="analysis-unit" value={unit} disabled={busy}
+                onChange={event => { setUnit(event.target.value); setState({ type: 'idle' }) }}>
+                {units.map(value => <option key={value} value={value}>{t(value)}</option>)}
+              </select>
+            </div>
+          </div>
+        </details>
+        {error && state.field && <p id="analysis-error" className="error">{t(state.message)}</p>}
+        <div className="actions">
+          {onBack && <button type="button" className="secondary" disabled={busy} onClick={() => onBack(text)}>
+            <Icon name="back" />{app('ui.back')}</button>}
+          <button ref={submitButton} className="primary" type="submit" aria-disabled={busy}>
+            {error && !state.field ? t('retry') : app('ui.analyze')}<Icon name="next" />
+          </button>
+          {busy && <button className="secondary" type="button" onClick={cancel}>{t('cancel')}</button>}
+        </div>
+      </form>
+    </div>
+    <p role="status" className={busy ? 'loading' : undefined}>
+      {busy && t('loading')}{state.type === 'cancelled' && t('cancelled')}
+    </p>
+    {error && !state.field && <Notice tone="warn" role="alert" title={app('ui.problem')}>
+      <p>{t(state.message)}</p>
+    </Notice>}
+    {!onBack && <p className="aside-link">
+      <Link to={modePath('/scan/ingredients', assisted)}>{t('scanner')}</Link></p>}
   </div>
 }

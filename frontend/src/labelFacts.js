@@ -1,0 +1,81 @@
+const endKinds = new Set(['expiry', 'use_by', 'best_before'])
+const isoDate = /^(20\d{2})-(\d{2})-(\d{2})$/
+
+// Calendar days are compared in UTC so a clock change never shifts the count.
+function dayNumber(iso) {
+  const match = isoDate.exec(iso ?? '')
+  if (!match) return null
+  const [year, month, day] = match.slice(1).map(Number)
+  const value = new Date(Date.UTC(year, month - 1, day))
+  return value.getUTCMonth() === month - 1 && value.getUTCDate() === day ? value.getTime() / 86400000 : null
+}
+
+// A month name removes any doubt about day and month order.
+export function longDate(iso, locale = globalThis.document?.documentElement.lang || 'en') {
+  const day = dayNumber(iso)
+  return day === null ? null : new Intl.DateTimeFormat(`${locale}-IN`, {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  }).format(new Date(day * 86400000))
+}
+
+export const isEndDate = kind => endKinds.has(kind)
+
+export function localToday(now = new Date()) {
+  const pad = value => String(value).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+export function daysLeft(iso, today = localToday()) {
+  const end = dayNumber(iso)
+  const start = dayNumber(today)
+  return end === null || start === null ? null : end - start
+}
+
+export function countdown(kind, iso, today) {
+  const days = daysLeft(iso, today)
+  if (days === null) return null
+  const quality = kind === 'best_before'
+  if (days === 0) return { key: quality ? 'bestToday' : 'expiresToday', days: 0 }
+  if (days < 0) return { key: quality ? 'bestPassed' : 'expired', days: -days }
+  return { key: quality ? 'bestIn' : 'expiresIn', days }
+}
+
+const round = number => String(Math.round(number * 10) / 10)
+
+// The service calculates in kJ and g. Indian labels usually print kcal and mg.
+export function familiarAmount(nutrient, value, unit) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return null
+  if (nutrient === 'energy' && unit === 'kJ') return { value: round(number / 4.184), unit: 'kcal' }
+  if ((nutrient === 'sodium' || nutrient === 'cholesterol') && unit === 'g') {
+    return { value: round(number * 1000), unit: 'mg' }
+  }
+  return null
+}
+
+export function flattenIngredients(nodes) {
+  return (Array.isArray(nodes) ? nodes : []).flatMap(node => [node, ...flattenIngredients(node.children)])
+}
+
+const coreNutrients = ['energy', 'protein', 'carbohydrates', 'sugars', 'fat', 'saturated_fat', 'fibre', 'sodium']
+const printedBases = ['per_100_g', 'per_100_ml', 'per_serving', 'per_packet']
+
+// Columns exist only for bases that the label or the calculation supports. A missing value stays missing.
+export function nutritionTable(printed, packet) {
+  const totals = packet.filter(row => row.status === 'value' && !row.conflicted)
+  const columns = printedBases.filter(basis => printed.some(row => row.basis === basis)
+    && !(basis === 'per_packet' && totals.length))
+  if (totals.length) columns.push('packet')
+  if (!columns.length) return null
+  const extra = [...printed, ...totals].map(row => row.nutrient)
+    .filter(nutrient => nutrient && !coreNutrients.includes(nutrient))
+  return {
+    columns,
+    rows: [...coreNutrients, ...new Set(extra)].map(nutrient => ({
+      nutrient,
+      cells: columns.map(column => column === 'packet'
+        ? { total: totals.find(row => row.nutrient === nutrient) ?? null }
+        : { printed: printed.filter(row => row.nutrient === nutrient && row.basis === column).map(row => row.amount) }),
+    })),
+  }
+}

@@ -58,6 +58,49 @@ test('renders ambiguous alternatives and contradictory package evidence in all t
   }
 })
 
+test('renders explanations, possible allergens and date checks in all three languages', async () => {
+  const vite = await createServer({
+    server: { middlewareMode: true, ws: false, watch: null },
+  })
+  try {
+    const { default: TextAnalysisResult } = await vite.ssrLoadModule('/src/TextAnalysisResult.jsx')
+    for (const locale of ['en', 'te', 'hi']) {
+      const messages = textAnalysisLocale(locale)
+      const t = (key, options) => messages[key] ?? options?.defaultValue ?? key
+      const html = renderToStaticMarkup(createElement(TextAnalysisResult, {
+        t, result: {
+          ...result,
+          ingredients: { status: 'partial', data: { ingredients: [{
+            status: 'confirmed', ingredient: { name: 'Sugar', original_text: 'Sugar' }, candidates: [], children: [],
+            health: { exposure_note: 'Exposure note', findings: [{
+              topic: 'purpose', explanation: 'Explanation text', limitations: 'Limit text', sources: [],
+            }] },
+          }] } },
+          allergens: { status: 'partial', data: { statements: [], ingredient_evidence: [{
+            kind: 'ingredient_derived', original_text: 'Milk powder', candidates: [{ allergen: 'milk' }],
+          }] } },
+          nutrition: { status: 'partial', data: { printed_dates: [{
+            kind: 'best_before', status: 'read', date: '2027-04-09', precision: 'day', order_assumed: true,
+            original_text: 'Best Before: 09/04/2027',
+          }] } },
+          whole_packet: { status: 'partial', data: { nutrients: [
+            { nutrient: 'energy', status: 'value', value: '3012.480', unit: 'kJ' },
+          ] } },
+        },
+      }))
+      for (const key of ['healthNotice', 'topic_purpose', 'possibleAllergens', 'dates', 'dateOrder', 'dateConfirm']) {
+        assert.ok(html.includes(t(key)), `${locale} ${key}`)
+      }
+      for (const text of ['Explanation text', 'Limit text', 'Exposure note', '9 April 2027', 'Milk powder', 'value="2027-04-09"', `720 ${t('kcal')}`]) {
+        assert.ok(html.includes(text), `${locale} ${text}`)
+      }
+      assert.ok(!html.includes(t('bestIn').replace('{days}', '')), 'No countdown before confirmation')
+    }
+  } finally {
+    await vite.close()
+  }
+})
+
 test('prepares only manual text and optional decimal-string consumption', () => {
   assert.deepEqual(JSON.parse(prepareTextRequest('సిట్రిక్ ఆమ్లం', '', 'servings').body), { text: 'సిట్రిక్ ఆమ్లం' })
   for (const amount of ['०.५०००००', '౦.౫౦౦౦౦౦', '0.500000']) {
