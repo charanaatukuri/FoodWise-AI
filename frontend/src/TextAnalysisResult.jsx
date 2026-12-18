@@ -105,12 +105,13 @@ function IngredientList({ nodes, t }) {
             {confirmed && <span lang="en">{[confirmed.canonical_name, ...codes].join(' · ')}</span>}
           </span>
           <span className={confirmed ? 'tag' : 'tag tag-unsure'}>
-            {t(confirmed ? 'explained' : node.status === 'ambiguous' ? 'ambiguous' : 'notInList')}</span>
+            {t(confirmed ? 'explained' : node.status === 'conflict' ? 'conflict' : node.status === 'ambiguous' ? 'ambiguous' : 'notInList')}</span>
           <span className="ingredient-purpose">{purpose || t('unknownIngredient')}</span>
         </summary>
         <div className="ingredient-body">
           {items(original.percentages).length > 0 && <p>{t('printedShare')}{' '}
             {original.percentages.map(value => value + '%').join(', ')}</p>}
+          {items(node.spelling_hints).length > 0 && <p>{t('spellingHint')} <span lang="en">{node.spelling_hints.join(', ')}</span></p>}
           <Health health={node.health} t={t} />
           {candidates.length > 0 && <details className="analysis-details">
             <summary>{t(confirmed ? 'evidence' : 'candidates')}</summary>

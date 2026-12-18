@@ -27,6 +27,8 @@ class EnrichedIngredient:
     candidates: tuple[IngredientRecord, ...]
     children: tuple["EnrichedIngredient", ...]
 
+    spelling_hints: tuple[str, ...] = ()
+
     @property
     def record(self) -> IngredientRecord | None:
         """Expose a single identity only when supported by the catalog evidence."""
@@ -93,7 +95,8 @@ def _enrich_node(
     else:
         status = "unknown"
     children = tuple(_enrich_node(child, catalog, warnings) for child in ingredient.children)
-    return EnrichedIngredient(ingredient, status, query, name_match, codes, candidates, children)
+    hints = catalog.spelling_hints(query) if status == "unknown" and not codes else ()
+    return EnrichedIngredient(ingredient, status, query, name_match, codes, candidates, children, hints)
 
 
 def enrich_ingredients(parsed: ParseResult, catalog: IngredientCatalog) -> EnrichmentResult:

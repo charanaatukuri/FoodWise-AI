@@ -9,9 +9,9 @@ from typing import Literal
 MAX_TEXT_LENGTH = 16_384
 MAX_NESTING = 8
 _PUNCTUATION = str.maketrans("，（）％：", ",()%:")
-_INGREDIENTS = r"ingredients?|ingredient list|పదార్థాలు|కావలసిన పదార్థాలు|సామగ్రి|सामग्री|सामग्रियाँ|घटक"
+_INGREDIENTS = r"ingredient list|list of ingredients|ingredients?|lngredients|ingredlents|composition|घटक सूची|सामग्री सूची|పదార్థాల జాబితా|పదార్థాలు|కావలసిన పదార్థాలు|సామగ్రి|सामग्री|सामग्रियाँ|घटक"
 _OTHER_SECTIONS = (
-    r"nutrition(?:al)?(?: facts| information| values)?|allergens?(?: advice| information| declaration)?"
+    r"allergy advice|allergy information|పోషక సమాచారం|एलर्जी सलाह|nutrition(?:al)?(?: facts| information| values)?|allergens?(?: advice| information| declaration)?"
     r"|పోషక(?:ాహార)? (?:విలువలు|సమాచారం)|అలెర్జీ (?:సమాచారం|హెచ్చరిక)"
     r"|पोषण(?: संबंधी)? (?:जानकारी|तथ्य|मूल्य)|एलर्जी (?:की जानकारी|सूचना|चेतावनी)"
 )
@@ -108,6 +108,10 @@ def _find_section(text: str, warnings: list[ParseWarning]) -> Span:
     ]
     events.extend((match.start(), match.end(), False) for match in _DECLARATION.finditer(text))
     events.extend((match.start(), match.end(), False) for match in _POSTFIX_DECLARATION.finditer(text))
+    # Printed end-of-panel notices also occur without a colon.
+    events.extend((m.start(), m.end(), False) for m in re.finditer(
+        r"^[ \t]*(?:suitable for vegetarians|storage instructions|directions for use|"
+        r"allergy advice|allergen information)(?=\s|:|$)", text, re.I | re.M))
     events.sort()
     headings = [event for event in events if event[2]]
     if headings:
@@ -138,13 +142,13 @@ class _SectionParser:
         openings: list[int] = []
         for index in range(start, end):
             char = self.text[index]
-            if char == "(":
+            if char in "([":
                 openings.append(index)
                 if len(openings) > MAX_NESTING:
                     self.warnings.append(ParseWarning("nesting_limit", (index, index + 1)))
                     return False
-            elif char == ")":
-                if not openings:
+            elif char in ")]":
+                if not openings or self.text[openings[-1]] != {")": "(", "]": "["}[char]:
                     self.warnings.append(ParseWarning("unmatched_closing_parenthesis", (index, index + 1)))
                     return False
                 self.closing[openings.pop()] = index
@@ -178,7 +182,9 @@ class _SectionParser:
                 continue
             if index in self.closing:
                 index = self.closing[index]
-            elif self.text[index] == "," and index not in decimal_commas:
+            elif ((self.text[index] in ",;•·" and index not in decimal_commas)
+                  or (self.text[index] in "-–—" and start < index < end - 1
+                      and self.text[index - 1].isspace() and self.text[index + 1].isspace())):
                 self.append_token(ingredients, token_start, index)
                 token_start = index + 1
                 after_claim = False
@@ -193,6 +199,28 @@ class _SectionParser:
             self.warnings.append(ParseWarning("empty_ingredient", (start, end)))
             return
         ingredients.append(self.parse_token(start, end))
+
+    def grouped_codes(self, start: int, end: int) -> list[Ingredient]:
+        """A shared prefix is meaningful only inside a printed list of additive codes."""
+        content = self.text[start:end]
+        if "," not in content or not re.match(r"\s*(?:INS|E)\s*[-0-9]", content, re.I):
+            return []
+        scheme = ""
+        nodes = []
+        for part in content.split(","):
+            first, last = _trim(self.text, start, start + len(part))
+            token = self.text[first:last]
+            explicit = _CODE.fullmatch(token)
+            match = explicit or _CODE.fullmatch(scheme + token)
+            if match is None:
+                return []
+            scheme = match["system"].upper()
+            original = self.original[first:last]
+            code = AdditiveCode(scheme, match["number"], (match["suffix"] or "").strip().lower() or None,
+                                original, (first, last))
+            nodes.append(Ingredient("", original, _normalize(original), (first, last), (), (code,), ()))
+            start += len(part) + 1
+        return nodes
 
     def parse_token(self, start: int, end: int) -> Ingredient:
         children: list[Ingredient] = []
@@ -214,7 +242,7 @@ class _SectionParser:
                 if _PERCENT_ONLY.fullmatch(content) or _CODE.fullmatch(content):
                     own[index - start] = own[close - start] = " "
                 else:
-                    parsed = self.parse_list(index + 1, close)
+                    parsed = self.grouped_codes(index + 1, close) or self.parse_list(index + 1, close)
                     if len(parsed) == 1:
                         self.warnings.append(ParseWarning("ambiguous_parenthetical", (index, close + 1)))
                     children.extend(parsed)

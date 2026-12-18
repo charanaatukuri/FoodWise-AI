@@ -35,6 +35,7 @@ PURPOSE_ONLY_IDS = {
     "garlic_powder", "red_chilli_powder", "spices_condiments",
 }
 UNASSESSED_IDS = {
+    "pectins",
     "besan", "black_pepper", "coriander_seed", "cumin", "nature_identical_flavouring", "added_flavours",
 }
 
@@ -124,7 +125,7 @@ def test_evidence_is_immutable():
 
 def test_full_catalog_coverage_and_gaps_match_the_curated_snapshot():
     records = load_catalog().records
-    assert len(records) == 100
+    assert len(records) == 101
     results = [get_health_knowledge(record.id, "en") for record in records]
     assert {result.ingredient_id for result in results if result.status == "available"} == set(CURATED_IDS)
     unassessed = [result for result in results if result.status == "not_curated"]

@@ -63,7 +63,7 @@ export default function LabelScan() {
     active.current = null
     if (next.type === 'text') {
       setState({ type: 'idle' })
-      setReview({ text: next.text, read: true })
+      setReview({ text: next.text, read: true, needsRetake: next.needsRetake })
     } else setState(next)
   }
 
@@ -74,7 +74,7 @@ export default function LabelScan() {
   }
 
   if (review) {
-    return <TextAnalysis initialText={review.text} photos={files} read={review.read}
+    return <TextAnalysis initialText={review.text} photos={files} read={review.read} needsRetake={review.needsRetake}
       onBack={text => { setDraft(text); setReview(null) }} />
   }
 

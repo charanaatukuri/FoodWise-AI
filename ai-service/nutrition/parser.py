@@ -99,7 +99,7 @@ _PACKAGE = {
                      "सर्विंग का आकार"),
     "net_quantity": ("net quantity", "నికర పరిమాణం", "शुद्ध मात्रा", *_NET_DIMENSIONS),
     "servings_per_packet": ("servings per packet", "servings per pack", "servings per package",
-                            "servings per container", "ప్యాకెట్‌కు సర్వింగ్‌లు", "ప్యాకెట్‌కు సర్వింగులు",
+                            "servings per container", "number of servings per pack", "no. of servings per pack", "ప్యాకెట్‌కు సర్వింగ్‌లు", "ప్యాకెట్‌కు సర్వింగులు",
                             "प्रति पैकेट सर्विंग", "प्रति पैकेट सर्विंग्स"),
 }
 _LABELS = {alias: name for group in (_NUTRIENTS, _PACKAGE) for name, aliases in group.items() for alias in aliases}
@@ -111,7 +111,7 @@ _HEADING = re.compile(
 )
 _TABLE_LABEL = re.compile(r"(?:nutrients?|nutrient name|పోషకం|పోషకాలు|पोषक तत्व)", re.IGNORECASE)
 _OTHER_SECTION = re.compile(
-    r"^(?:ingredients?|allergens?|allergen information|పదార్థాలు|అలెర్జీ సమాచారం|सामग्री"
+    r"^(?:ingredient list|composition|పదార్థాల జాబితా|घटक सूची|सामग्री सूची|ingredients?|allergens?|allergen information|పదార్థాలు|అలెర్జీ సమాచారం|सामग्री"
     r"|एलर्जी सूचना|एलर्जी की जानकारी)\s*(?::|$)", re.IGNORECASE,
 )
 _PER = r"(?:per|ప్రతి|కు|प्रति)"
@@ -125,7 +125,7 @@ _BASES: tuple[tuple[Basis, str], ...] = (
     ("per_serving", rf"{_PER}\s*{_SERVING}|{_SERVING}\s*(?:కు|के लिए)"),
     ("per_packet", rf"{_PER}\s*{_PACKET}|{_PACKET}\s*(?:కు|के लिए)"),
 )
-_DAILY = re.compile(r"(?:%\s*(?:dv|rda)|(?:dv|rda)\s*%|%\s*daily value|రోజువారీ విలువ\s*%|दैनिक मूल्य\s*%)", re.I)
+_DAILY = re.compile(r"(?:%\s*(?:dv|rda)(?:\s+per\s+serving)?|(?:dv|rda)\s*%|%\s*daily value|రోజువారీ విలువ\s*%|दैनिक मूल्य\s*%)", re.I)
 _COLUMN_CUE = re.compile(
     rf"^(?:amount(?:\s|$)|per\b|ప్రతి|प्रति|%\s*(?:dv|rda|daily\b)|\d+\s*(?:{_MASS}|{_VOLUME})$)",
     re.I,

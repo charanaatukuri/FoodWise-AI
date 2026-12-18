@@ -85,6 +85,18 @@ class IngredientCatalog:
             return CatalogMatch("ambiguous", matches)
         return CatalogMatch("matched", matches) if matches else CatalogMatch("unknown")
 
+    def spelling_hints(self, query: str) -> tuple[str, ...]:
+        """One common Latin OCR confusion in a longer name, for manual review only."""
+        key = _normalize_name(query)
+        if not 6 <= len(key) <= 64 or not key.isascii() or not key.replace(" ", "").isalpha():
+            return ()
+        names = set()
+        for printed, possible in (("rn", "m"), ("m", "rn"), ("l", "i"), ("i", "l")):
+            for occurrence in re.finditer(printed, key):
+                variant = key[:occurrence.start()] + possible + key[occurrence.end():]
+                names.update(record.canonical_name for record in self._names.get(variant, ()))
+        return tuple(sorted(names))
+
     def lookup_code(self, query: str | AdditiveCode) -> CatalogMatch:
         if isinstance(query, AdditiveCode):
             query = f"{query.system} {query.number}{query.suffix or ''}"

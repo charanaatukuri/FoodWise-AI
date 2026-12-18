@@ -32,7 +32,7 @@ def test_confirmed_exact_names_and_suffix_specific_codes(catalog, label, identit
     assert item.ingredient.original_text == label
     assert item.record.functional_categories
     assert all(reference.url and reference.evidence_limitations for reference in item.record.sources)
-    assert result.catalog_version == "1.2.0"
+    assert result.catalog_version == "1.3.0"
     assert result.catalog_schema_version == 1
     assert result.catalog_reviewed_on == catalog.reviewed_on
 
@@ -174,3 +174,32 @@ def test_parser_failure_and_empty_results_stay_empty(catalog, text):
     assert result.parsed is parsed
     assert not result.ingredients
     assert result.warnings == parsed.warnings
+
+
+@pytest.mark.parametrize("heading", ["Composition", "పదార్థాల జాబితా", "घटक सूची", "lngredients"])
+def test_unseen_product_list_boundaries(catalog, heading):
+    label = f"Unseen packet\n{heading}: Wheat flour (45%); Sugar • INS 415 · Mystery XYZ\nAllergy Advice: contains milk"
+    parsed = enrich_ingredients(parse_ingredients(label), catalog)
+    assert [node.record.id if node.record else None for node in parsed.ingredients] == [
+        "wheat_flour_atta", "white_sugar", "xanthan_gum", None,
+    ]
+    for node in parsed.ingredients:
+        assert label[slice(*node.ingredient.span)] == node.ingredient.original_text
+    assert parsed.ingredients[-1].status == "unknown"
+
+
+def test_shared_prefix_with_suffixes_and_pectin(catalog):
+    label = "Ingredients: raising agents [INS 503(ii), 500(ii)], Pectin · novel flavour"
+    result = enrich_ingredients(parse_ingredients(label), catalog)
+    children = result.ingredients[0].children
+    assert [child.record.id for child in children] == ["ammonium_hydrogen_carbonate", "sodium_hydrogen_carbonate"]
+    assert children[1].ingredient.original_text == "500(ii)"
+    assert result.ingredients[1].record.id == "pectins"
+    assert result.ingredients[2].status == "unknown"
+
+
+def test_spelling_hint_does_not_assign_an_identity(catalog):
+    node = enrich_ingredients(parse_ingredients("Ingredients: citrlc acid"), catalog).ingredients[0]
+    assert node.spelling_hints == ("Citric acid",)
+    assert node.status == "unknown" and node.record is None and not node.candidates
+    assert node.ingredient.original_text == "citrlc acid"

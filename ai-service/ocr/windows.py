@@ -6,6 +6,7 @@ import struct
 import subprocess
 import tempfile
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -59,13 +60,13 @@ def stage_models(source: Path, target: Path, languages: tuple[str, ...]) -> None
         (target / name).write_bytes(data)
 
 
-def invoke(exe: Path, directory: Path, languages: tuple[str, ...], ppm: bytes) -> str:
+def invoke(exe: Path, directory: Path, languages: tuple[str, ...], ppm: bytes, *, sparse: bool = False, timeout: float = 15) -> str:
     # Use a clean working directory and only the Windows system DLL search path.
     system = os.environ["SystemRoot"]
     env = {"SystemRoot": system, "PATH": str(Path(system) / "System32"),
            "TEMP": str(directory), "TMP": str(directory)}
     command = [str(exe), "stdin", "stdout", "--tessdata-dir", str(directory),
-               "-l", "+".join(languages), "--oem", "1", "--psm", "6"]
+               "-l", "+".join(languages), "--oem", "1", "--psm", "11" if sparse else "6"]
     output = []
     with subprocess.Popen(command, cwd=directory, env=env, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
@@ -87,7 +88,7 @@ def invoke(exe: Path, directory: Path, languages: tuple[str, ...], ppm: bytes) -
         for thread in threads:
             thread.start()
         try:
-            proc.wait(timeout=15)
+            proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             raise OcrFailure("recognition_timeout") from None
         finally:
@@ -140,8 +141,17 @@ def recognize(frame: bytes, languages: tuple[str, ...]) -> Result:
         with tempfile.TemporaryDirectory(prefix="foodwise-ocr-") as tmp:
             directory = Path(tmp)
             stage_models(models, directory, languages)
+            started = time.monotonic()
             text = invoke(exe, directory, languages, ppm)
+            remaining = 15 - (time.monotonic() - started)
+            # A blank block can contain disconnected text. Retry only a blank result,
+            # so a second segmentation can never overwrite a printed word or number.
+            if not text.strip() and remaining >= 1:
+                text = invoke(exe, directory, languages, ppm, sparse=True, timeout=remaining)
         warnings = ("verify_transcription",) if text.strip() else ("no_text_recognized",)
+        # Sparse output may be correct (e.g. a date-only panel). Keep all text editable.
+        if text.strip() and sum(ch.isalpha() for ch in text) < 12:
+            warnings += ("check_photo_quality",)
         return Result(text, languages, languages, warnings=warnings)
     except OcrFailure as exc:
         return Result("", languages, error=str(exc))
