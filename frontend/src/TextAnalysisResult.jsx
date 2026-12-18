@@ -2,6 +2,7 @@ import ChooseWisely from './ChooseWisely.jsx'
 import Icon from './Icon.jsx'
 import NutritionTable, { NumberChecks } from './NutritionTable.jsx'
 import PrintedDates from './PrintedDates.jsx'
+import TooMuch from './TooMuch.jsx'
 import { Gallery } from './parts.jsx'
 import { countIngredients, countKey, declaredAllergens, familiarAmount, isEndDate, longDate } from './labelFacts.js'
 import { useAssisted } from './mode.js'
@@ -261,6 +262,7 @@ export default function TextAnalysisResult({ result, heading, t, photos, compari
     {comparison}
     <ChooseWisely printed={printed} packet={items(packet?.data?.nutrients)}
       per100={nutrition?.data?.per_100} warnings={nutrition?.data?.warnings} t={t} />
+    <TooMuch packet={items(packet?.data?.nutrients)} consumed={consumption?.data?.nutrients} t={t} />
     <Overview result={result} photos={photos} t={t} />
 
     <Section title="allergenTitle" section={allergens} t={t}>

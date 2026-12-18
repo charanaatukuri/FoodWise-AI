@@ -941,6 +941,16 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Checked in desktop Chrome with a fake microphone and fake voices.
 - [ ] Real speech, screen reader and phone checks from Phase 1 are still open.
 
+### How much is too much? (19 December 2026)
+
+- [x] The result compares one packet with an adult's daily limit for added sugar, salt, saturated fat, trans fat, fat and energy. The limits are the FSSAI 2020 reference amounts in `frontend/src/dailyLimits.js`.
+- [x] It says how many packets reach each limit, rounded down, and uses the amount the user entered, if any.
+- [x] Total sugar is used only when added sugar is missing, and the panel says so. Missing and unclear values never get a percentage.
+- [x] The bands at 20%, 50% and 100% are FoodWise display choices, not official figures.
+- [ ] The original patch arrived without its strings, styles and tests. They were written again here, so compare them with the original.
+- [ ] Open the FSSAI link by hand. The site answered with an error when it was checked on 19 December 2026.
+- [ ] Have Telugu and Hindi readers check the `limit…` strings in `textAnalysisLocales.js`.
+
 ### Voice navigation, Phase 3 (19 December 2026)
 
 - [x] When a result is ready, voice asks whether to read it. It stays silent if voice was never used or the user is talking.
