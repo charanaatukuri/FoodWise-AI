@@ -75,3 +75,43 @@ export async function preparePhoto(file) {
     bitmap.close()
   }
 }
+
+// Each turn starts from the first photo, so turning many times does not wear it down.
+const originals = new WeakMap()
+const maxRotatedSide = 3000
+
+export const quarterTurn = (degrees, change) => (((degrees + change) % 360) + 360) % 360
+
+export function rotatedSize(width, height, degrees) {
+  const scale = Math.min(1, maxRotatedSide / Math.max(width, height))
+  const size = [width, height].map(side => Math.max(1, Math.round(side * scale)))
+  const [across, down] = degrees % 180 ? [size[1], size[0]] : size
+  return { width: across, height: down, drawWidth: size[0], drawHeight: size[1] }
+}
+
+export async function rotatePhoto(file, change) {
+  const { source, degrees: before } = originals.get(file) ?? { source: file, degrees: 0 }
+  const degrees = quarterTurn(before, change)
+  if (degrees === 0) return source
+  const bitmap = await createImageBitmap(source, { imageOrientation: 'from-image' })
+  try {
+    const { width, height, drawWidth, drawHeight } = rotatedSize(bitmap.width, bitmap.height, degrees)
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext('2d')
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, width, height)
+    context.imageSmoothingQuality = 'high'
+    context.translate(width / 2, height / 2)
+    context.rotate(degrees * Math.PI / 180)
+    context.drawImage(bitmap, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight)
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95))
+    if (!blob) throw new Error('Photo could not be rotated')
+    const turned = new File([blob], source.name, { type: 'image/jpeg', lastModified: source.lastModified })
+    originals.set(turned, { source, degrees })
+    return turned
+  } finally {
+    bitmap.close()
+  }
+}

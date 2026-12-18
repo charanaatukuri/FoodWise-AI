@@ -877,3 +877,23 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] "Choose wisely" and compare use values per 100 g or 100 mL calculated from per-serving values, marked "Calculated from per serving". This needs one printed serving weight or volume, and no printed values per 100. The per-container column is never used.
 - [x] A calculated value is called low only when its rounding range stays low. Compare names a winner only when the ranges do not overlap.
 - [ ] Have Telugu and Hindi readers check the two new messages, and repeat the test with the original photo.
+
+### Sideways and coloured label photos (18 December 2026)
+
+- [x] The photo reader picks the colour channel with the strongest text contrast, stretches it and inverts light text. It levels uneven light and softens grainy photos.
+- [x] It tries four directions on a small copy, first in English and then in the other allowed languages, and turns the photo only for a clear winner. If no direction is clear, it repeats this at full size.
+- [x] In "auto" it reads English first and compares that with a three-language reading. Telugu or Hindi text is kept only when the reader is sure of it and it is clearly better, or clearly adds text.
+- [x] Mostly-junk text is returned as empty with the quality issue `unreadable`. The app then shows "Could not read the label clearly".
+- [x] Plain borders are trimmed and small print is enlarged within the existing limits of 1,048,576 pixels and 2048 pixels a side. All passes share the existing 15 second limit.
+- [x] The label photo step has rotate left and rotate right buttons in English, Telugu and Hindi.
+- [x] NumPy is now a runtime requirement in `ai-service/requirements.txt`.
+- [ ] Test with the original red carton and more real packets. The measured results come from generated labels and one real photo, so no accuracy figure is claimed.
+- [ ] Have Telugu and Hindi readers check the new strings.
+
+### Misread nutrition rows (18 December 2026)
+
+- [x] Nutrition row names may have lost spaces, a leading dash or bar, and one or two wrong letters. Short names must match exactly.
+- [x] A value without a unit that ends in 9 after a decimal digit, such as 14.89, is read as 14.8 g and marked "Check this number".
+- [x] Sodium above 200 mg per 100 mL is kept as read and marked "Check this number on the pack". Lost decimals are never guessed.
+- [x] "Choose wisely" marks every rating built on a flagged number. The rating itself does not change.
+- [ ] The sodium check needs a printed "per 100 ml" heading in the photo text.

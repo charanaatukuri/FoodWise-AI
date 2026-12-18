@@ -7,8 +7,17 @@ def frame(w=1, h=1, stride=3, count=3):
     return ocr.HEADER.pack(b"FWR1", 1, 3, 0, w, h, stride, count) + b"abc"
 
 
+def table(*lines, confidence=95):
+    """The tab-separated output of the reader for some lines of text."""
+    rows = ["level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext"]
+    for number, line in enumerate(lines, 1):
+        rows += [f"5\t1\t1\t1\t{number}\t{at}\t0\t0\t40\t30\t{confidence}\t{word}" for at, word in enumerate(line.split(), 1)]
+    return "\n".join(rows)
+
+
 def test_rgb_bytes_are_preserved():
-    assert ocr.as_ppm(frame()) == b"P6\n1 1\n255\nabc"
+    assert ocr.as_rgb(frame()).tolist() == [[[97, 98, 99]]]
+    assert ocr.as_pgm(ocr.as_rgb(frame())[..., 1]) == b"P5\n1 1\n255\nb"
 
 
 @pytest.mark.parametrize("bad", [b"", frame(w=2049), frame(h=0), frame(stride=1),
@@ -52,17 +61,16 @@ def test_offline_worker_transcription_contract(tmp_path, monkeypatch, blank_firs
         stored.append(directory)
         assert exe == binary and languages == ("eng",)
         assert (directory / "eng.traineddata").read_bytes() == b"fixture"
-        assert data == b"P6\n1 1\n255\nabc"
-        if blank_first and len(stored) == 1:
-            return ""
-        if blank_first:
-            assert options["sparse"] and 0 < options["timeout"] <= 15
-        return "INS 500(ii)\n1.05 mg\n"
+        assert data.startswith(b"P5\n1 1\n255\n") and 0 < options["timeout"] <= 15
+        # Four directions come first, then the full reading. Blank print is tried once more as scattered text.
+        if options.get("threads") or (blank_first and not options.get("sparse")):
+            return table()
+        return table("INS 500(ii)", "1.05 mg")
     monkeypatch.setattr(ocr, "invoke", transport)
     result = ocr.recognize(frame(), ("eng",))
-    assert result.text == "INS 500(ii)\n1.05 mg\n"
+    assert result.text == "INS 500(ii)\n1.05 mg"
     assert result.recognition_models == ("eng",) and result.error is None
-    assert len(stored) == (2 if blank_first else 1)
+    assert len(stored) == (6 if blank_first else 5)
     assert not stored[0].exists()
 
 

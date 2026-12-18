@@ -1,6 +1,6 @@
 import ChooseWisely from './ChooseWisely.jsx'
 import Icon from './Icon.jsx'
-import NutritionTable from './NutritionTable.jsx'
+import NutritionTable, { NumberChecks } from './NutritionTable.jsx'
 import PrintedDates from './PrintedDates.jsx'
 import { Gallery } from './parts.jsx'
 import { countIngredients, countKey, familiarAmount, isEndDate, longDate } from './labelFacts.js'
@@ -191,10 +191,11 @@ function Section({ title, section, t, children }) {
   </section>
 }
 
-function PrintedRows({ rows, t, daily = false }) {
+function PrintedRows({ rows, warnings, t, daily = false }) {
   if (!rows.length) return null
   return <ul className="rows">{rows.map((row, index) => <li key={index}>
-    <p><strong>{translated(t, row.nutrient ?? row.name)}</strong> · {printedAmount(row.amount, t)}</p>
+    <p><strong>{translated(t, row.nutrient ?? row.name)}</strong> · {printedAmount(row.amount, t)}{' '}
+      <NumberChecks rows={[row]} warnings={warnings} t={t} /></p>
     {row.expected_dimension && row.amount?.dimension && row.expected_dimension !== row.amount.dimension
       && <p>{t('contradictory_package_unit')}</p>}
     {!daily && row.basis && <p>{translated(t, row.basis)}</p>}
@@ -258,7 +259,7 @@ export default function TextAnalysisResult({ result, heading, t, photos, compari
     <p className="intro">{t('manual')} {t('resultHelp')}</p>
     {comparison}
     <ChooseWisely printed={printed} packet={items(packet?.data?.nutrients)}
-      per100={nutrition?.data?.per_100} t={t} />
+      per100={nutrition?.data?.per_100} warnings={nutrition?.data?.warnings} t={t} />
     <Overview result={result} photos={photos} t={t} />
 
     <Section title="allergenTitle" section={allergens} t={t}>
@@ -299,10 +300,11 @@ export default function TextAnalysisResult({ result, heading, t, photos, compari
     </Section>
 
     <Section title="nutritionTitle" section={nutrition} t={t}>
-      <NutritionTable printed={printed} packet={items(packet?.data?.nutrients)} printedAmount={printedAmount} t={t} />
+      <NutritionTable printed={printed} packet={items(packet?.data?.nutrients)} printedAmount={printedAmount}
+        warnings={nutrition?.data?.warnings} t={t} />
       {rows.length + measures.length > 0 && <details className="analysis-details">
         <summary>{t('nutrition')}</summary>
-        <PrintedRows rows={printed} t={t} />
+        <PrintedRows rows={printed} warnings={nutrition?.data?.warnings} t={t} />
         {daily.length > 0 && <><h4>{t('dailyValues')}</h4><PrintedRows rows={daily} t={t} daily /></>}
         {measures.length > 0 && <><h4>{t('packageMeasures')}</h4><PrintedRows rows={measures} t={t} /></>}
       </details>}

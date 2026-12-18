@@ -15,6 +15,8 @@ const paths = {
   down: 'M12 4v15M6 13l6 6 6-6',
   back: 'M19 12H5M11 6l-6 6 6 6',
   next: 'M5 12h14M13 6l6 6-6 6',
+  turnLeft: 'M4 4v5h5M4.6 9A8 8 0 1 1 4 13',
+  turnRight: 'M20 4v5h-5M19.4 9A8 8 0 1 0 20 13',
   pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
 }
 

@@ -74,6 +74,15 @@ export function hasUnclearNames(nodes) {
   return flattenIngredients(nodes).some(node => node.status === 'spelling')
 }
 
+const numberChecks = ['check_this_number', 'check_number_on_pack']
+
+// Message keys for the printed values of one nutrition row. A warning belongs to the value at the same place in the text.
+export function numberWarnings(rows, warnings) {
+  const places = new Set(rows.map(row => row.amount?.span?.join()).filter(Boolean))
+  return numberChecks.filter(code => (Array.isArray(warnings) ? warnings : [])
+    .some(warning => warning.code === code && places.has(warning.span?.join())))
+}
+
 const coreNutrients = ['energy', 'protein', 'carbohydrates', 'sugars', 'fat', 'saturated_fat', 'fibre', 'sodium']
 const printedBases = ['per_100_g', 'per_100_ml', 'per_serving', 'per_packet']
 

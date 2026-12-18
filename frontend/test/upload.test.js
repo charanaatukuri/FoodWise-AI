@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addFiles, errorMessage, fitSize, maxImageBytes, scanOutcome, validFiles } from '../src/upload.js'
+import { addFiles, errorMessage, fitSize, maxImageBytes, quarterTurn, rotatedSize, scanOutcome, validFiles } from '../src/upload.js'
 
 test('checks type, count and size before uploading', () => {
   const png = { type: 'image/png', size: maxImageBytes }
@@ -43,4 +43,20 @@ test('fits photos inside the size the service reads without dropping pixels', ()
     assert.ok(size.width * size.height <= 1_048_576 && Math.max(size.width, size.height) <= 2048)
     assert.ok(size.width >= 1 && size.height >= 1)
   }
+})
+
+test('an unreadable photo never fills the text box', () => {
+  const unreadable = { rawText: '', status: 'no_text', qualityIssues: ['unreadable'] }
+  assert.deepEqual(scanOutcome({ mock: false, pages: [unreadable] }), { type: 'unreadable' })
+  assert.deepEqual(scanOutcome({ mock: false, pages: [{ rawText: 'Sugar' }, unreadable] }),
+    { type: 'text', text: 'Sugar', needsRetake: true })
+})
+
+test('turns add up, return to the start and swap the sides', () => {
+  assert.equal(quarterTurn(0, -90), 270)
+  assert.equal(quarterTurn(270, 90), 0)
+  assert.equal([90, 90, 90, 90].reduce(quarterTurn, 0), 0)
+  assert.deepEqual(rotatedSize(800, 600, 90), { width: 600, height: 800, drawWidth: 800, drawHeight: 600 })
+  assert.deepEqual(rotatedSize(800, 600, 180), { width: 800, height: 600, drawWidth: 800, drawHeight: 600 })
+  assert.deepEqual(rotatedSize(6000, 4000, 270), { width: 2000, height: 3000, drawWidth: 3000, drawHeight: 2000 })
 })

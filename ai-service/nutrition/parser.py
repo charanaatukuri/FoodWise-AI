@@ -25,6 +25,8 @@ class Amount:
     normalized_value: Decimal | None = None
     normalized_unit: str | None = None
     dimension: Dimension | None = None
+    # The printed text was corrected, so a person should compare it with the pack.
+    needs_check: bool = False
 
 
 @dataclass(frozen=True)
@@ -107,6 +109,18 @@ _PACKAGE = {
 _LABELS = {alias: name for group in (_NUTRIENTS, _PACKAGE) for name, aliases in group.items() for alias in aliases}
 _LABEL_PATTERN = "|".join(re.escape(label) for label in sorted(_LABELS, key=len, reverse=True))
 _LABEL = re.compile(rf"^(?P<name>{_LABEL_PATTERN})(?=$|[ ():：])", re.IGNORECASE)
+# Photo text often loses spaces or misreads a letter, as in "TOTALSUGARS" or "TOTALEAT". Latin nutrient names only.
+_COMPACT_NAMES = {
+    alias.replace(" ", ""): name for name, aliases in _NUTRIENTS.items() for alias in aliases if alias.isascii()
+}
+_ROW_PREFIX = re.compile(r"[\s|\-‐‑–—•*]+")
+_AMOUNT_NEXT = re.compile(r"\s*(?:$|[|:：(]|(?:<=|>=|[<>≤≥~≈])?\s*\+?\d)")
+# A lone letter after the value is a smudge or table line. "g" is left alone because it may be the unit.
+_STRAY_LETTER = re.compile(r"(?<=[\w%])\s+[a-fh-z]\s*$", re.I)
+# "14.8g" is often read as "14.89".
+_G_READ_AS_9 = re.compile(r"\d+[.,]\d+9")
+# Above this, sodium in a drink is more likely a lost decimal point than a real value.
+_HIGH_DRINK_SODIUM = Decimal("0.2")
 _HEADING = re.compile(
     r"^(?:nutrition(?:al)?(?: facts| information| values)?|పోషక(?:ాహార)? (?:సమాచారం|విలువలు)"
     r"|पोषण(?: संबंधी)? (?:जानकारी|तथ्य|मूल्य))(?=$|[ (:：])", re.IGNORECASE,
@@ -169,6 +183,51 @@ _HEADER_PART = re.compile(
 _SERVING_WEIGHT = re.compile(
     rf"(?<![\w.,/])\d+(?:[.,]\d+)?\s*(?:{_MASS}|{_VOLUME}|కిలోగ్రాములు|kg|l)(?!\w)", re.I,
 )
+
+
+def _distance(left: str, right: str, limit: int) -> int:
+    """Wrong, missing, extra or swapped letters, or limit + 1 when there are more."""
+    if abs(len(left) - len(right)) > limit:
+        return limit + 1
+    before: list[int] = []
+    previous = list(range(len(right) + 1))
+    for row, char in enumerate(left, 1):
+        current = [row]
+        for column, other in enumerate(right, 1):
+            current.append(min(previous[column] + 1, current[-1] + 1, previous[column - 1] + (char != other)))
+            if row > 1 and column > 1 and char == right[column - 2] and left[row - 2] == other:
+                current[-1] = min(current[-1], before[column - 2] + 1)
+        before, previous = previous, current
+    return min(previous[-1], limit + 1)
+
+
+def _close_name(text: str) -> tuple[int, str] | None:
+    """The end and key of a nutrient name at the start of a row, allowing lost spaces and one or two wrong letters."""
+    best: tuple[int, int, str] | None = None
+    tied = False
+    for word in list(re.finditer(r"[^\s|:(]+", text))[:4]:
+        if word[0][0].isdigit():
+            break  # The value has started, as in "Includes 4g Added Sugars".
+        end = word.end()
+        printed = re.sub(r"\s+", "", text[:end]).casefold()
+        # "Unsaturated fat" is two letters from "saturated fat" but means something else.
+        if not printed.isascii() or "unsat" in printed or not _AMOUNT_NEXT.match(text, end):
+            continue
+        for alias, name in _COMPACT_NAMES.items():
+            limit = 2 if len(alias) >= 8 else 1 if len(alias) >= 6 else 0
+            distance = _distance(printed, alias, limit)
+            if distance > limit:
+                continue
+            if best is None or distance < best[0]:
+                best, tied = (distance, end, name), False
+            elif distance == best[0] and name != best[2]:
+                tied = True
+    return None if best is None or tied else best[1:]
+
+
+def _drop_stray_letter(text: str, span: Span) -> Span:
+    match = _STRAY_LETTER.search(text[slice(*span)])
+    return (span[0], span[0] + match.start()) if match and re.search(r"\d", text[slice(*span)]) else span
 
 
 def _row_amounts(text: str, start: int, end: int) -> tuple[list[Span], list[Span]] | None:
@@ -251,6 +310,10 @@ def _parse_amount(
     number = original[slice(*match.span("trace" if trace else "number"))]
     unit = original[slice(*match.span("unit"))] if match["unit"] else inherited_unit
     qualifier = None if trace else match["qualifier"]
+    needs_check = False
+    if not trace and not unit and dimensions == {"mass"} and _G_READ_AS_9.fullmatch(number):
+        number, unit, needs_check = number[:-1], "g", True
+        warnings.append(ParseWarning("check_this_number", span))
     unit_key = _normalize(unit).casefold() if unit else ""
     if not unit_key and dimensions == {"count"}:
         unit_key = "servings"
@@ -270,7 +333,7 @@ def _parse_amount(
     with localcontext() as context:
         context.prec = 40
         normalized = value * factor
-    return Amount(original, span, "number", number, unit, qualifier, value, normalized, normalized_unit, dimension)
+    return Amount(original, span, "number", number, unit, qualifier, value, normalized, normalized_unit, dimension, needs_check)
 
 
 def _dimensions(name: str) -> set[Dimension]:
@@ -335,7 +398,19 @@ def parse_nutrition(text: str) -> NutritionResult:
         cells = _cells(text, start, end)
         first = text[slice(*cells[0])]
         label = _LABEL.match(first)
-        if not label:
+        # Rows such as "-TOTALSUGARS | 14.89" and "TOTALEAT 0g".
+        name_length, name = (label.end("name"), _LABELS[label["name"].casefold()]) if label else (0, "")
+        if not label and active and not heading:
+            prefix = _ROW_PREFIX.match(text, start, end)
+            row_start = prefix.end() if prefix else start
+            exact = _LABEL.match(text[row_start:end])
+            close = ((exact.end("name"), _LABELS[exact["name"].casefold()]) if exact
+                     else _close_name(text[row_start:end]))
+            if close and close[1] in _NUTRIENTS:
+                name_length, name = close
+                start = row_start
+                cells = _cells(text, start, end)
+        if not name:
             if not active:
                 continue
             header_cells = cells[1:] if _TABLE_LABEL.fullmatch(first) or (not first and len(cells) > 1) else cells
@@ -360,9 +435,8 @@ def parse_nutrition(text: str) -> NutritionResult:
                     warnings.append(ParseWarning("ambiguous_columns", (start, end)))
             continue
 
-        name_span = (cells[0][0], cells[0][0] + label.end("name"))
+        name_span = (cells[0][0], cells[0][0] + name_length)
         original_name = text[slice(*name_span)]
-        name = _LABELS[original_name.casefold()]
         if not active and name not in _PACKAGE:
             continue
         field_start, field_end = name_span[1], cells[0][1]
@@ -390,11 +464,12 @@ def parse_nutrition(text: str) -> NutritionResult:
                 warnings.append(ParseWarning("contradictory_package_unit", amount.span))
             measures.append(measure)
             continue
+        data = [_drop_stray_letter(text, span) for span in data]
         row_columns = columns
         if inherited_unit is None and original_name.casefold() in _CALORIES:
             inherited_unit = "kcal"
         plain = not any(separator in row for separator in "|;\t")
-        found = _row_amounts(text, *_trim(text, field_start, end)) if plain and columns else None
+        found = _row_amounts(text, *_drop_stray_letter(text, _trim(text, field_start, end))) if plain and columns else None
         if found and len(found[0]) + len(found[1]) > 1:
             # Amounts follow the printed column order. Percentages are never used as amounts.
             amounts, percents = found
@@ -420,6 +495,10 @@ def parse_nutrition(text: str) -> NutritionResult:
             ))
             if column.kind == "nutrient" and column.basis == "unknown":
                 warnings.append(ParseWarning("unknown_basis", span))
+            if (name == "sodium" and column.basis == "per_100_ml" and amount.normalized_value is not None
+                    and amount.normalized_value > _HIGH_DRINK_SODIUM):
+                # The printed number is kept. A lost decimal point is never guessed.
+                warnings.append(ParseWarning("check_number_on_pack", span))
 
     _flag_conflicts(values, measures, warnings)
     if not values and not measures:
