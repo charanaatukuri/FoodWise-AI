@@ -18,7 +18,22 @@ export function longDate(iso, locale = globalThis.document?.documentElement.lang
   }).format(new Date(day * 86400000))
 }
 
+export function declaredAllergens(result) {
+  const statements = result.allergens?.data?.statements
+  return [...new Set((Array.isArray(statements) ? statements : []).filter(statement => statement.kind === 'explicit')
+    .flatMap(statement => statement.allergens ?? []))]
+}
+
 export const isEndDate = kind => endKinds.has(kind)
+
+// The result with the end dates that the user checked against the packet. checked maps a place in printed_dates to a date.
+export function withCheckedDates(result, checked) {
+  const dates = result.nutrition?.data?.printed_dates
+  if (!Array.isArray(dates) || !Object.keys(checked).length) return result
+  const printed_dates = dates.map((item, index) => checked[index]
+    ? { ...item, date: checked[index], status: 'read', precision: 'day', order_assumed: false } : item)
+  return { ...result, nutrition: { ...result.nutrition, data: { ...result.nutrition.data, printed_dates } } }
+}
 
 export function localToday(now = new Date()) {
   const pad = value => String(value).padStart(2, '0')
@@ -84,7 +99,7 @@ export function numberWarnings(rows, warnings) {
 }
 
 const coreNutrients = ['energy', 'protein', 'carbohydrates', 'sugars', 'fat', 'saturated_fat', 'fibre', 'sodium']
-const printedBases = ['per_100_g', 'per_100_ml', 'per_serving', 'per_packet']
+const printedBases = ['per_100_g', 'per_100_ml', 'per_serving', 'per_packet', 'unknown']
 
 // Columns exist only for bases that the label or the calculation supports. A missing value stays missing.
 export function nutritionTable(printed, packet) {

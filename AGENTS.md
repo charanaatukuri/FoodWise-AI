@@ -12,9 +12,9 @@ This is a professional AI-powered FoodTech application being developed by a stud
 - Backend: Java, Spring Boot, Maven.
 - AI services: Python, FastAPI.
 - Database: MySQL.
-- Machine learning: Scikit-learn, TensorFlow, Keras.
-- Computer vision: OpenCV and EasyOCR.
-- Accessibility: PWA, NFC, QR codes, multilingual voice assistance.
+- Text recognition: Tesseract, through the Windows OCR worker.
+- Barcodes: ZXing, with product data from Open Food Facts.
+- Accessibility: assisted mode and multilingual voice assistance, using the browser's Web Speech API.
 
 ## Development rules
 

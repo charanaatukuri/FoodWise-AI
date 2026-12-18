@@ -18,6 +18,18 @@ class Envelope(BaseModel, Generic[Payload]):
     data: Payload
 
 
+class ProductResult(BaseModel):
+    barcode: str
+    productName: str | None
+    brands: str | None
+    quantity: str | None
+    labelText: str
+    missing: list[Literal["ingredients", "nutrition"]]
+    omitted: list[str]
+    source: Literal["open_food_facts"] = "open_food_facts"
+    savedOn: str | None
+
+
 class FieldError(BaseModel):
     path: str
     code: str

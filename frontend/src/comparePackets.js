@@ -3,7 +3,7 @@ import { countIngredients } from './labelFacts.js'
 
 const previewLength = 120
 
-// The analysis has no product name, so the start of the label text identifies the packet.
+// Only a barcode lookup gives a product name. Otherwise the start of the label text identifies the packet.
 export function labelPreview(text) {
   const letters = Array.from(String(text ?? '').replace(/\s+/g, ' ').trim())
   if (letters.length <= previewLength) return letters.join('')
@@ -14,7 +14,7 @@ export function packetFacts(result) {
   const list = value => Array.isArray(value) ? value : []
   const printed = list(result.nutrition?.data?.values).filter(row => row.kind === 'nutrient')
   return {
-    preview: labelPreview(result.original_text),
+    preview: result.productName || labelPreview(result.original_text),
     ...nutrientLevels(printed, list(result.whole_packet?.data?.nutrients), result.nutrition?.data?.per_100),
     ingredients: countIngredients(result.ingredients?.data?.ingredients),
   }

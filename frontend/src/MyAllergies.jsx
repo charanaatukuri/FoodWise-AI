@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from './Icon.jsx'
 import { modePath, useAssisted } from './mode.js'
 import { allergyChoices, loadAllergies, saveAllergies } from './personalCheck.js'
+import { useVoiceActions } from './voice/VoiceProvider.jsx'
 
 // What each choice also finds, or cannot find, in the allergen data.
 const hints = { gluten: 'ui.allergyHintGluten', tree_nuts: 'ui.allergyHintNuts', crustacean: 'ui.allergyHintCrustacean',
@@ -15,11 +16,15 @@ export default function MyAllergies() {
   const [chosen, setChosen] = useState(() => loadAllergies())
   const [saved, setSaved] = useState(null)
 
-  function toggle(key, checked) {
-    const next = checked ? [...chosen, key] : chosen.filter(item => item !== key)
-    setSaved(saveAllergies(next))
+  function choose(next) {
+    const stored = saveAllergies(next)
+    setSaved(stored)
     setChosen(allergyChoices.filter(item => next.includes(item)))
+    return stored
   }
+  const toggle = (key, checked) => choose(checked ? [...chosen, key] : chosen.filter(item => item !== key))
+
+  useVoiceActions({ save_allergies: keys => choose([...chosen, ...keys]) })
 
   return <>
     <h1 tabIndex={-1}>{t('ui.myAllergies')}</h1>

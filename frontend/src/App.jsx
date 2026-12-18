@@ -1,15 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { CompareContext } from './ComparePackets.jsx'
-import Freshness from './Freshness.jsx'
 import Home from './Home.jsx'
 import Icon from './Icon.jsx'
 import LabelScan from './LabelScan.jsx'
 import MyAllergies from './MyAllergies.jsx'
 import TextAnalysis from './TextAnalysis.jsx'
+import VoiceSettings from './VoiceSettings.jsx'
 import { languages, queryLocale, savedLocale } from './locales.js'
 import { AssistedContext, basePath, isAssisted, modePath } from './mode.js'
+import VoiceButton from './voice/VoiceButton.jsx'
+import VoiceProvider from './voice/VoiceProvider.jsx'
 
 function ServiceStatus() {
   const { t, i18n } = useTranslation()
@@ -56,7 +58,6 @@ function Header({ assisted, toggleMode, select }) {
       <nav aria-label={t('ui.mainNav')}>
         <NavLink end to={modePath('/', assisted)}>{t('home')}</NavLink>
         <NavLink to={modePath('/scan/ingredients', assisted)}>{t('ui.navScan')}</NavLink>
-        <NavLink to={modePath('/scan/freshness', assisted)}>{t('ui.navFresh')}</NavLink>
         {/* "My allergies" is linked from the home page and the result instead: in Telugu assisted mode
             at 390 px it would add a third row to the header. */}
       </nav>
@@ -96,7 +97,7 @@ export default function App() {
   }, [choose, path, scanRun])
 
   function select(locale) {
-    void i18n.changeLanguage(locale)
+    const changed = i18n.changeLanguage(locale)
     try { localStorage.setItem('foodwise.locale', locale) } catch { /* Storage may be unavailable. */ }
     const search = new URLSearchParams(location.search)
     if (search.has('lang')) {
@@ -104,6 +105,7 @@ export default function App() {
       navigate({ pathname: location.pathname, search: search.toString() }, { replace: true })
     }
     setChoose(false)
+    return changed
   }
 
   // A new key gives the scan screen no photos or text from the previous packet.
@@ -129,17 +131,21 @@ export default function App() {
     </main>
   }
 
-  return <AssistedContext value={assisted}>
+  return <AssistedContext value={assisted}><VoiceProvider select={select}>
     <a className="skip" href="#main">{t('skip')}</a>
     <Header assisted={assisted} toggleMode={toggleMode} select={select} />
+    {/* Before the page content, so one Shift+Tab from a new heading reaches it. */}
+    <VoiceButton />
     <main ref={main} id="main" tabIndex={-1} className="wrap">
       <CompareContext value={{ kept, setKept, startScan }}>
         <div key={path} className="page"><Routes location={{ ...location, pathname: path }}>
           <Route path="/analyze/text" element={<TextAnalysis />} />
           <Route path="/scan/ingredients" element={<LabelScan key={scanRun} />} />
-          <Route path="/scan/freshness" element={<Freshness />} />
           <Route path="/my-allergies" element={<MyAllergies />} />
-          <Route path="*" element={<Home />} />
+          <Route path="/voice-settings" element={<VoiceSettings />} />
+          <Route path="/" element={<Home />} />
+          {/* Old and mistyped links open Home in the same mode. */}
+          <Route path="*" element={<Navigate replace to={{ pathname: modePath('/', assisted), search: location.search }} />} />
         </Routes></div>
       </CompareContext>
     </main>
@@ -150,7 +156,9 @@ export default function App() {
           <a href="https://world.openfoodfacts.org" rel="noreferrer">Open Food Facts</a>{' · '}
           <a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noreferrer">ODbL</a></p>
       </div>
+      {/* On every screen, so voice can be turned on again from anywhere. */}
+      <Link className="text-button" to={modePath('/voice-settings', assisted)}>{t('voice.settings')}</Link>
       <ServiceStatus />
     </div></footer>
-  </AssistedContext>
+  </VoiceProvider></AssistedContext>
 }

@@ -56,7 +56,9 @@ class FoundationEndpointsTests {
     void readinessReportsUnavailableCapability() throws Exception {
         mvc.perform(get("/api/health/ready"))
             .andExpect(status().isServiceUnavailable())
-            .andExpect(jsonPath("$.data.capabilities.ocr").value("unavailable"));
+            .andExpect(jsonPath("$.data.capabilities.ocr").value("unavailable"))
+            .andExpect(jsonPath("$.data.capabilities.freshness").doesNotExist())
+            .andExpect(jsonPath("$.data.capabilities.weather").doesNotExist());
     }
 
     @Test

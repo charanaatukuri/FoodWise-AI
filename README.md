@@ -4,7 +4,7 @@ FoodWise AI is a guest-first food label analysis prototype by VISIONARY6. Paste 
 
 | Directory | Role |
 |---|---|
-| frontend/ | React, Vite and Tailwind. Standard and assisted text analysis, image upload and a freshness placeholder. |
+| frontend/ | React, Vite and Tailwind. Standard and assisted text analysis, image upload and voice help. |
 | backend/ | Java 17 and Spring Boot. Guest health, validated image upload and manual text analysis API. |
 | ai-service/ | Private FastAPI service with a manual label analysis engine, small cited ingredient catalog and private raster OCR endpoint. |
 | docs/ | [Plan](docs/DEVELOPMENT_PLAN.md), [progress](docs/DEVELOPMENT_PROGRESS.md), [contracts](docs/API_CONTRACTS.md), [wireframes](docs/UI_WIREFRAMES.md) and [dependencies](docs/DEPENDENCY_MATRIX.md). |
@@ -116,6 +116,24 @@ FoodWise looks in its own checked catalog first, then in these names. A name fou
 .\.venv\Scripts\python.exe ai-service\scripts\build_off_taxonomy.py
 ```
 
+## Is this food harmful to eat?
+
+Every result starts with one plain answer: do not eat this, harmful if you eat the whole packet, only occasionally, we cannot tell, or OK in normal amounts for most adults. It uses only what the label prints: dates, allergens you saved, nutrient levels and daily limits. It is general information, not medical advice, and it cannot tell whether food has gone bad.
+
+## Voice
+
+Press the voice button and speak in the app language. English, Telugu and Hindi each have their own commands. Ask "What can I say?" for examples. Every action also works by touch and keyboard. After two tries in a row that FoodWise cannot understand, it offers up to four numbered buttons. Press one or say its number.
+
+Open "Voice settings" from the bottom of any page to turn voice off, to have results read without being asked, or to choose the speaking speed. The choices stay on the device.
+
+Voice can open every screen, go home or back, add an allergy after you confirm it, change the language, turn simple mode on or off, and speak slower or faster. It can also read a result and answer questions about nutrients, allergens and dates. On the scan page it can open the barcode camera, turn or replace the last photo, read the label, analyze it and compare two packets. A label photo still needs one press: voice moves to the photo button and says its name.
+
+- Listening uses the browser's Web Speech API. A browser without it shows a short note in place of the button.
+- FoodWise never records, stores or receives audio. The browser may send it to its maker to turn it into text. Chrome normally does this, so listening there needs the internet.
+- The microphone needs `localhost` or HTTPS.
+- Spoken replies need a voice for the language on the device. Without one, replies appear as text only.
+- Real Telugu, Hindi and English speech has not been tested on a phone yet. Recognition and voices depend on the device and browser.
+
 ## Current limits
 
 Manual analysis uses the text you provide and a small identity catalog. The result can be incomplete or ambiguous. Printed allergen claims and ingredient identities do not establish food safety. "My allergies" keeps the chosen allergens in this browser only and compares them with each result. If nothing matches but the label has a "free from" claim, it says the check is uncertain. Physical-phone and screen-reader testing, representative real-label evaluation and teammate reproduction remain open. Public deployment is blocked pending the controls below. See the [development progress](docs/DEVELOPMENT_PROGRESS.md) for verification results.
@@ -126,7 +144,7 @@ Public deployment requires additional ingress controls. Enforce upload size, bod
 
 The current embedded Tomcat defaults allow 50 multipart parts, 512 bytes of headers per part, and 2 MiB of rejected-body draining. An oversized fixed-length request that keeps writing after rejection can see a connection reset. Verify a client-readable HTTP 413 at the deployment ingress.
 
-The label gateway decodes supported images in memory and caps uploads before forwarding. Spring sends bounded RGB rasters to the private Windows OCR worker. Freshness prediction, voice, NFC/QR/PWA, accounts and weather remain future work. The prototype and CI use synthetic test data and run without trained weights or a heavyweight ML runtime.
+The label gateway decodes supported images in memory and caps uploads before forwarding. Spring sends bounded RGB rasters to the private Windows OCR worker. NFC/QR/PWA and accounts remain future work. The prototype and CI use synthetic test data and run without trained weights or a heavyweight ML runtime.
 
 ## Standalone Windows label OCR
 

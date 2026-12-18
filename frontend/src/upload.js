@@ -4,8 +4,6 @@ export const maxImageBytes = 30 * 1024 * 1024
 const maxSide = 2048
 const maxPixels = 1_048_576
 export const maxLabelPhotos = 3
-export const minFreshnessPhotos = 2
-export const maxFreshnessPhotos = 6
 
 const validFile = file => supported.has(file.type) && file.size > 0 && file.size <= maxImageBytes
 

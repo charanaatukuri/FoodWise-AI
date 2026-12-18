@@ -35,6 +35,8 @@ export const dailySaltLimit = 5
 export const sugarPerTeaspoon = 4
 
 const nutrients = ['sugars', 'salt', 'fat', 'saturated_fat']
+// Keys of the everyday names in textAnalysisLocales.js.
+export const names = { sugars: 'wiseSugar', salt: 'wiseSalt', fat: 'fat', saturated_fat: 'saturated_fat' }
 // Printed sodium comes first. A printed salt row is used only when sodium is missing.
 const printedNames = nutrient => nutrient === 'salt' ? ['sodium', 'salt'] : [nutrient]
 

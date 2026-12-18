@@ -24,6 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 class FastApiClient {
     private static final int MAX_TEXT_RESPONSE = 4 * 1024 * 1024;
+    private static final int MAX_PRODUCT_RESPONSE = 256 * 1024;
     private static final Duration TEXT_TIMEOUT = Duration.ofSeconds(10);
     private static final Set<String> ANALYSIS_STATUSES = Set.of("complete", "partial", "unavailable", "ambiguous");
     private static final Set<String> ANALYSIS_FIELDS = Set.of("schema_version", "status", "source",
@@ -34,6 +35,7 @@ class FastApiClient {
     private final RestClient healthClient;
     private final RestClient scanClient;
     private final RestClient textClient;
+    private final RestClient productClient;
     private final JsonMapper json;
 
     FastApiClient(@Value("${foodwise.ai-url}") String baseUrl, JsonMapper json) {
@@ -44,6 +46,8 @@ class FastApiClient {
         healthClient = client(builder, http, baseUrl, Duration.ofSeconds(2));
         scanClient = client(builder, http, baseUrl, Duration.ofSeconds(30));
         textClient = client(builder, http, baseUrl, TEXT_TIMEOUT);
+        // The private service gives Open Food Facts five seconds.
+        productClient = client(builder, http, baseUrl, Duration.ofSeconds(7));
     }
 
     private RestClient client(RestClient.Builder builder, HttpClient http, String baseUrl, Duration timeout) {
@@ -113,6 +117,48 @@ class FastApiClient {
         }
         String status = pages.stream().allMatch(page -> page.rawText().isBlank()) ? "retake_recommended" : "review_required";
         return new ApiContract.ScanResult(status, false, "ocr.reviewRequired", pages, List.of());
+    }
+
+    ApiContract.Product product(RequestContext context, String code) {
+        try {
+            return productClient.get().uri("/internal/v1/barcode/{code}", code)
+                .header("X-Request-Id", context.requestId()).header("Accept-Language", context.locale())
+                .exchange((request, response) -> {
+                    int status = response.getStatusCode().value();
+                    if (status == 429) throw new ApiFailure(429, "TOO_MANY_REQUESTS", "errors.tryAgain", true);
+                    byte[] bytes = response.getBody().readNBytes(MAX_PRODUCT_RESPONSE + 1);
+                    if (bytes.length > MAX_PRODUCT_RESPONSE) throw productUnavailable();
+                    var envelope = json.readTree(bytes);
+                    if (envelope == null) throw productUnavailable();
+                    var error = envelope.path("error").path("code");
+                    if (status == 404 && textEquals(error, "PRODUCT_NOT_FOUND"))
+                        throw new ApiFailure(404, "PRODUCT_NOT_FOUND", "errors.productNotFound", false);
+                    if (status == 422 && textEquals(error, "INVALID_BARCODE")) throw invalidBarcode();
+                    var data = envelope.path("data");
+                    if (status != 200 || !data.path("barcode").isString() || !data.path("labelText").isString()
+                            || !textEquals(data.path("source"), "open_food_facts")
+                            || !data.path("missing").isArray() || !data.path("omitted").isArray())
+                        throw productUnavailable();
+                    return new ApiContract.Product(data.path("barcode").stringValue(), optional(data.path("productName")),
+                        optional(data.path("brands")), optional(data.path("quantity")), data.path("labelText").stringValue(),
+                        strings(data.path("missing")), strings(data.path("omitted")), "open_food_facts",
+                        optional(data.path("savedOn")));
+                });
+        } catch (RestClientException | JacksonException exception) {
+            throw productUnavailable();
+        }
+    }
+
+    private static String optional(JsonNode node) {
+        return node.isString() ? node.stringValue() : null;
+    }
+
+    static ApiFailure invalidBarcode() {
+        return new ApiFailure(422, "INVALID_BARCODE", "errors.invalidInput", false);
+    }
+
+    private static ApiFailure productUnavailable() {
+        return new ApiFailure(503, "PRODUCT_LOOKUP_UNAVAILABLE", "errors.productNotFound", true);
     }
 
     private static List<String> strings(JsonNode array) {

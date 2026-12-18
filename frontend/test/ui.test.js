@@ -5,7 +5,7 @@ import { basePath, isAssisted, modePath } from '../src/mode.js'
 import { uiLocale } from '../src/uiLocales.js'
 
 test('every screen has a matching assisted address', () => {
-  for (const path of ['/', '/scan/ingredients', '/scan/freshness', '/analyze/text', '/my-allergies']) {
+  for (const path of ['/', '/scan/ingredients', '/analyze/text', '/my-allergies']) {
     assert.equal(isAssisted(path), false)
     assert.equal(isAssisted(modePath(path, true)), true)
     assert.equal(basePath(modePath(path, true)), path)
@@ -35,5 +35,8 @@ test('nutrition columns appear only when the label supports them', () => {
   assert.deepEqual(table.columns, ['per_100_g', 'packet'])
   assert.equal(table.rows.find(row => row.nutrient === 'fibre').cells.every(cell => !cell.total && !cell.printed?.length), true)
   assert.deepEqual(nutritionTable(printed, [{ ...packet[0], conflicted: true }]).columns, ['per_100_g'])
+  const unstated = nutritionTable([{ ...printed[0], basis: 'unknown' }], [])
+  assert.deepEqual(unstated.columns, ['unknown'])
+  assert.equal(unstated.rows[0].cells[0].printed[0].original_value, '480')
   assert.equal(flattenIngredients([{ children: [{ children: [] }] }]).length, 2)
 })

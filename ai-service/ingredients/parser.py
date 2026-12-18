@@ -156,6 +156,7 @@ class _SectionParser:
         self.warnings = warnings
         self.closing: dict[int, int] = {}
         self.claims: dict[int, int] = {}
+        self.dropped: dict[int, int] = {}
 
     def validate_parentheses(self, start: int, end: int) -> bool:
         openings: list[int] = []
@@ -187,7 +188,7 @@ class _SectionParser:
         after_claim = False
         while index < end:
             if index in self.claims:
-                if not after_claim or self.text[token_start:index].strip():
+                if not (after_claim or index in self.dropped) or self.text[token_start:index].strip():
                     self.append_token(ingredients, token_start, index)
                 index = self.claims[index]
                 while index < end and (self.text[index].isspace() or self.text[index] in ".;।"):
@@ -326,11 +327,25 @@ def parse_ingredients(text: str) -> ParseResult:
     warnings: list[ParseWarning] = []
     matching_text = text.translate(_PUNCTUATION)
     start, end = _find_section(matching_text, warnings)
+    headed = all(warning.code != "missing_ingredient_heading" for warning in warnings)
+    # Imported here because the nutrition parser it uses shares this module's helpers.
+    from .label_lines import non_ingredient_spans
+    dropped = non_ingredient_spans(matching_text, (start, end), headed)
+    for first, last in dropped:
+        # Spaces keep every offset valid.
+        matching_text = matching_text[:first] + " " * (last - first) + matching_text[last:]
+    start, end = _trim(matching_text, start, end)
+    if dropped and end > start and matching_text[end - 1] in ".;।":
+        start, end = _trim(matching_text, start, end - 1)
+    if not headed and start == end:
+        warnings.append(ParseWarning("no_ingredient_list", (0, len(text))))
     parser = _SectionParser(text, matching_text, warnings)
+    parser.dropped = dict(dropped)
     ingredients = ()
     if start == end:
         warnings.append(ParseWarning("empty_ingredient_section", (start, end)))
     elif parser.validate_parentheses(start, end):
         parser.claims = {match.start(): match.end() for match in _FREE_FROM.finditer(matching_text, start, end)}
+        parser.claims |= parser.dropped
         ingredients = parser.parse_list(start, end)
     return ParseResult(text, normalized, (start, end), ingredients, tuple(warnings))

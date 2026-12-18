@@ -1,4 +1,4 @@
-# FoodWise AI — Intelligent Food Analysis & Freshness Management Platform
+# FoodWise AI — Intelligent Packaged Food Label Analysis Platform
 
 ## 1. Role and project objective
 
@@ -16,12 +16,11 @@ We are a team of six students developing our first major full-stack AI applicati
 
 The project should look and function like a professional FoodTech startup product rather than a basic student-level machine learning demonstration. However, the implementation must remain understandable, manageable and achievable by a student development team.
 
-Build one unified application containing two major independent but interconnected modules:
+Build one unified application around one main module:
 
 1. AI-Powered Food Ingredient, Nutrition and Health Awareness Analyzer.
-2. AI-Powered Food Freshness, Spoilage and Storage Intelligence Analyzer.
 
-Both modules must share the same frontend, backend, database, accessibility system and user preferences.
+All features must share the same frontend, backend, database, accessibility system and user preferences.
 
 ## 2. Main vision and target audience
 
@@ -34,7 +33,6 @@ The application is primarily designed for:
 - People who are unfamiliar with URLs, browsers and application icons.
 - People who prefer communicating in regional languages.
 - Consumers who cannot understand complicated food labels.
-- People who struggle to identify visibly spoiled food.
 - Health-conscious individuals and families.
 
 The fundamental principle of the application must be:
@@ -66,7 +64,7 @@ Support:
 - Different screen resolutions.
 - Low-bandwidth internet connections where practical.
 
-Users must be able to access both food analysis modules directly through dedicated URLs.
+Users must be able to access food label analysis directly through dedicated URLs.
 
 ## 3.2 Progressive Web Application — PWA
 
@@ -110,7 +108,6 @@ Create dedicated routes for different NFC stickers:
 
 - `/access/nfc`
 - `/scan/ingredients`
-- `/scan/freshness`
 - `/assisted`
 - `/assisted?lang=te`
 
@@ -141,7 +138,6 @@ Create separate QR codes for:
 
 - Main application.
 - Ingredient analysis.
-- Freshness analysis.
 - Elderly-friendly assisted mode.
 - Telugu language mode.
 - Hindi language mode.
@@ -163,7 +159,6 @@ Design printable FoodWise AI access cards containing:
 Implement PWA manifest shortcuts for:
 
 - Scan packaged food.
-- Check food freshness.
 - Voice assistance.
 - My kitchen.
 
@@ -183,7 +178,6 @@ Example commands:
 
 - Open FoodWise.
 - Open food scanner.
-- Check food freshness.
 
 Implement setup instructions where supported.
 
@@ -196,7 +190,6 @@ Provide an optional WhatsApp assistant for users who are more comfortable using 
 Allow users to:
 
 - Send a food packet image.
-- Send a fruit or vegetable image.
 - Select an analysis type using interactive options.
 - Receive a simplified analysis.
 - Receive information in their preferred language.
@@ -310,8 +303,6 @@ Translate all of the following:
 - Health awareness messages.
 - Food recommendations.
 - Food comparison reports.
-- Freshness predictions.
-- Storage guidance.
 - Error messages.
 - Authentication screens.
 - Notifications.
@@ -346,7 +337,6 @@ The assisted mode must prioritize usability for elderly and digitally inexperien
 The assisted home screen should contain only the essential options:
 
 - Scan packaged food.
-- Check food freshness.
 - Speak to FoodWise.
 - Change language.
 - Help.
@@ -371,7 +361,7 @@ Follow WCAG accessibility principles.
 
 Do not rely on color alone to communicate warnings.
 
-Do not force users to understand technical terms such as OCR, CNN, API, nutrition density or classification confidence.
+Do not force users to understand technical terms such as OCR, API, nutrition density or classification confidence.
 
 Provide automatic assistance during camera usage.
 
@@ -405,7 +395,6 @@ The system must recognize simple natural-language requests and navigate to the c
 Example English commands:
 
 - What is in this food?
-- Is this food fresh?
 - How much sugar is in this packet?
 - What can I eat instead?
 - Read the results.
@@ -435,7 +424,6 @@ Optionally integrate:
 
 - Whisper for multilingual speech recognition.
 - Faster-Whisper for efficient backend inference.
-- A trained scikit-learn intent classification model.
 - A suitable multilingual text-to-speech engine.
 
 Support push-to-talk interaction instead of continuously recording the microphone.
@@ -755,7 +743,6 @@ Recommendations must consider:
 
 Develop a content-based recommendation engine using:
 
-- Scikit-learn.
 - Pandas.
 - NumPy.
 - Cosine similarity.
@@ -825,6 +812,8 @@ Do not provide medical diagnosis, treatment or guaranteed personalized medical a
 ---
 
 # 9. Feature 2 — AI-Powered Food Freshness and Spoilage Analyzer
+
+Removed from scope on 19 December 2026; FoodWise focuses on packaged-food label analysis.
 
 Develop a hybrid freshness intelligence system combining computer vision, weather information, storage conditions and a verified storage knowledge base.
 
@@ -1107,18 +1096,15 @@ Develop the following pages:
 11. Health awareness report.
 12. Healthier alternatives page.
 13. Smart food comparison page.
-14. Freshness scanner.
-15. Freshness analysis report.
-16. Storage guidance page.
-17. Smart kitchen inventory.
-18. Analysis history.
-19. Voice assistant.
-20. NFC and QR access setup page.
-21. PWA installation guidance page.
-22. User preferences.
-23. Help and accessibility center.
-24. About the project and team.
-25. Scientific references and limitations.
+14. Smart kitchen inventory.
+15. Analysis history.
+16. Voice assistant.
+17. NFC and QR access setup page.
+18. PWA installation guidance page.
+19. User preferences.
+20. Help and accessibility center.
+21. About the project and team.
+22. Scientific references and limitations.
 
 Prioritize the core pages before developing optional pages.
 
@@ -1129,7 +1115,7 @@ Include:
 - Professional navigation bar.
 - Attractive hero section.
 - Clear explanation of the application.
-- Two primary feature cards.
+- One primary feature card.
 - Accessibility demonstration.
 - How it works section.
 - Benefits section.
@@ -1145,7 +1131,6 @@ Include:
 
 - Quick scan options.
 - Ingredient analyzer.
-- Freshness analyzer.
 - Voice assistance.
 - Recent scans.
 - Recommended alternatives.
@@ -1171,35 +1156,28 @@ Use accurate units, labels and accessible chart descriptions.
 
 # 11. Final technology stack
 
+This section lists only what the application uses today. Planned tools stay in the sections that describe their features, and are added here once the code uses them.
+
 ## Frontend
 
-- React.js.
+- React.
 - Vite.
-- JavaScript or TypeScript.
-- HTML5.
+- JavaScript.
 - Tailwind CSS.
 - React Router.
 - React i18next.
-- Framer Motion.
-- Recharts.
-- Lucide React.
-- Axios or Fetch API.
-- vite-plugin-pwa.
-- qrcode.react.
 - ZXing.
-- Web Speech API.
-- Speech Synthesis API.
+- Fetch API.
+- Web Speech API, for speech recognition and speech synthesis.
 
 ## Main backend
 
 - Java.
 - Spring Boot.
-- Spring Security.
-- Spring JDBC or Spring Data JPA.
-- Maven.
-- REST APIs.
+- Spring JDBC.
+- Flyway.
+- Maven Wrapper.
 - Input validation.
-- Secure authentication.
 - Swagger/OpenAPI.
 
 ## AI backend
@@ -1208,42 +1186,23 @@ Use accurate units, labels and accessible chart descriptions.
 - FastAPI.
 - Uvicorn.
 - Pydantic.
-- OpenCV.
-- EasyOCR.
-- spaCy.
-- RapidFuzz.
 - NumPy.
-- Pandas.
-- Scikit-learn.
-- TensorFlow.
-- Keras.
-- Optional Faster-Whisper.
+- HTTPX.
+- Tesseract, through the Windows OCR worker.
 
 ## Database
 
 - MySQL.
 
-## External data services
+## External data and references
 
 - Open Food Facts.
-- USDA FoodData Central.
 - FSSAI references.
 - WHO references.
-- ICMR-NIN references.
-- FoodKeeper storage guidance.
-- OpenWeatherMap or Open-Meteo.
-- Optional WhatsApp Cloud API.
-
-## Hardware
-
-- NTAG213 NFC stickers.
-- NFC-enabled smartphones.
-- Printed NFC and QR access cards.
 
 ## Development tools
 
 - Visual Studio Code.
-- Google Colab.
 - Git.
 - GitHub.
 - Postman.
@@ -1290,9 +1249,6 @@ FastAPI must manage:
 - Ingredient matching.
 - Nutrition calculation.
 - Recommendation ranking.
-- Food classification.
-- Freshness inference.
-- Storage guidance.
 - Optional speech recognition.
 
 Keep MySQL access primarily within the main backend to avoid inconsistent data ownership.
@@ -1324,8 +1280,6 @@ Suggested tables:
 - food_alternatives
 - food_scans
 - food_comparisons
-- freshness_scans
-- storage_guidelines
 - kitchen_inventory
 - reminders
 - source_references
@@ -1367,12 +1321,6 @@ Ingredient analysis:
 - POST /api/food/nutrition
 - POST /api/food/alternatives
 - POST /api/food/compare
-
-Freshness analysis:
-
-- POST /api/freshness/predict
-- POST /api/freshness/storage
-- GET /api/weather
 
 Accessibility:
 
@@ -1432,8 +1380,6 @@ FoodWise-AI/
   - ingredient_analysis/
   - nutrition/
   - recommendations/
-  - freshness/
-  - storage/
   - voice/
   - integrations/
   - models/
@@ -1447,7 +1393,6 @@ FoodWise-AI/
   - ingredients.csv
   - ingredient_translations.json
   - alternatives.csv
-  - storage_guidelines.csv
 - database/
   - schema.sql
   - seed_data.sql
@@ -1522,19 +1467,6 @@ Ingredient analysis testing:
 - Allergy matching.
 - Recommendation accuracy.
 
-Freshness testing:
-
-- Fresh-looking food.
-- Visibly deteriorating food.
-- Rotten food.
-- Normal ripening.
-- Poor lighting.
-- Unsupported food categories.
-- Low-confidence predictions.
-- Incorrect food-type selection.
-- Missing storage information.
-- Unavailable weather API.
-
 Accessibility testing:
 
 - Elderly-friendly navigation.
@@ -1601,14 +1533,11 @@ Member 4 — OCR, NLP and Voice Engineer:
 - Intent classification.
 - Text-to-speech.
 
-Member 5 — Deep Learning Engineer:
+Member 5 — Testing and Evaluation Engineer:
 
 - Dataset collection.
-- Custom CNN.
-- MobileNetV2.
-- Model evaluation.
-- Freshness classification.
-- Model deployment.
+- Label photo test set.
+- OCR and analysis evaluation.
 
 Member 6 — Data and Recommendation Engineer:
 
@@ -1617,8 +1546,6 @@ Member 6 — Data and Recommendation Engineer:
 - Nutrition validation.
 - Food alternatives.
 - Recommendation ranking.
-- Weather integration.
-- Storage knowledge base.
 - Multilingual content verification.
 
 Use separate Git branches and pull requests.
@@ -1673,21 +1600,7 @@ Phase 4 — Recommendation intelligence:
 - Food comparison.
 - Professional analysis reports.
 
-Phase 5 — Freshness intelligence:
-
-- Dataset preparation.
-- CNN baseline.
-- MobileNetV2.
-- Model evaluation.
-- FastAPI integration.
-- Freshness report.
-
-Phase 6 — Environmental and storage intelligence:
-
-- Weather API.
-- Storage knowledge base.
-- Conditional freshness guidance.
-- Preservation recommendations.
+Phases 5 and 6 (freshness, weather and storage) were removed from scope. See section 9.
 
 Phase 7 — Accessibility integration:
 
@@ -1730,7 +1643,7 @@ Check hackathon rules regarding pre-built code, datasets and trained models befo
 ## Mandatory features
 
 - Professional responsive web application.
-- Both main AI analysis modules.
+- The food label analysis module.
 - Guest access.
 - English, Telugu and Hindi language support.
 - Camera and image upload.
@@ -1740,9 +1653,6 @@ Check hackathon rules regarding pre-built code, datasets and trained models befo
 - Complete packet nutrition calculation.
 - Healthier food recommendations.
 - Food comparison.
-- Trained freshness classification model.
-- Basic storage guidance.
-- Weather integration.
 - PWA installation.
 - NFC sticker access.
 - QR code access.
@@ -1797,13 +1707,7 @@ Demonstration 4 — Intelligent alternatives:
 
 The application recommends suitable replacement foods and compares their nutritional characteristics.
 
-Demonstration 5 — Freshness analysis:
-
-The user scans a supported fruit or vegetable.
-
-The trained model identifies its visible condition and provides appropriate storage guidance using available environmental and storage information.
-
-Demonstration 6 — Technical explanation:
+Demonstration 5 — Technical explanation:
 
 Present:
 
@@ -1811,9 +1715,7 @@ Present:
 - OCR pipeline.
 - Ingredient knowledge base.
 - Recommendation algorithm.
-- CNN architecture.
-- MobileNetV2 model.
-- Actual model evaluation metrics.
+- Actual evaluation results.
 - Database design.
 - API integration.
 - Accessibility architecture.
@@ -1872,7 +1774,7 @@ Do not replace real functionality with hardcoded demo responses.
 
 Mock responses may be used temporarily during frontend development, but clearly label them and replace them with real integrations before completion.
 
-Do not fabricate scientific evidence, ingredient quantities, model accuracy, product information, weather data or food safety predictions.
+Do not fabricate scientific evidence, ingredient quantities, model accuracy, product information or food safety predictions.
 
 Do not generate fake datasets and present them as real-world observations.
 

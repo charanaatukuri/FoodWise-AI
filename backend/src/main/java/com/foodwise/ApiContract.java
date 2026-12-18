@@ -20,4 +20,7 @@ final class ApiContract {
     record Page(int imageIndex, String status, String rawText, List<String> qualityIssues, List<String> recognitionModels, tools.jackson.databind.JsonNode analysis) {}
     record Field(String path, String rawText, String value, Double confidence, int imageIndex,
                  List<Double> bounds, boolean requiresConfirmation) {}
+
+    record Product(String barcode, String productName, String brands, String quantity, String labelText,
+                   List<String> missing, List<String> omitted, String source, String savedOn) {}
 }

@@ -4,23 +4,23 @@ The original Phase 1 examples remain mock fixtures. The Phase 3J.1 text-analysis
 
 ## Transport and ownership
 
-React calls Spring on the same origin under /api. Spring validates requests, generates a request ID, calls one private FastAPI service, and owns database and external provider access. FastAPI owns OCR, analysis, calculation, ranking, image inference and storage-rule evaluation. The browser never calls FastAPI directly. Configure network access so only the backend and operations tooling can reach it. Spring propagates X-Request-Id and the resolved Accept-Language. Never put images, label text, allergy preferences, locations or secrets in logs. Guest state stays in memory across the flow and images expire with the request. No guest account or saved database scan is required.
+React calls Spring on the same origin under /api. Spring validates requests, generates a request ID, calls one private FastAPI service, and owns database and external provider access. FastAPI owns OCR, analysis, calculation and ranking. The browser never calls FastAPI directly. Configure network access so only the backend and operations tooling can reach it. Spring propagates X-Request-Id and the resolved Accept-Language. Never put images, label text, allergy preferences, locations or secrets in logs. Guest state stays in memory across the flow and images expire with the request. No guest account or saved database scan is required.
 
-- JSON uses camelCase and UTF-8. Uploads use multipart/form-data, repeated images parts (or one image part for freshness) and one metadata part of type application/json. React lets the browser set the multipart boundary.
+- JSON uses camelCase and UTF-8. Uploads use multipart/form-data, repeated images parts and one metadata part of type application/json. React lets the browser set the multipart boundary.
 - Resolve Accept-Language by quality order and canonical base language en, te or hi. Fall back to en for unsupported preferences. Include Content-Language and Vary: Accept-Language on localized responses. Stable codes and identifiers stay identical across locales. React translates UI and operational messageKey values. Reviewed findings and explanations use localized text with an explicit locale when a reviewed translation is unavailable. The UI labels any fallback and does not speak English with a Telugu/Hindi voice by default. Keep label text and evidence in the original script. OCR script selection is independent.
 - Success envelope fields are requestId, locale, warnings (array of objects with code, messageKey and optional params), and data. Error envelope has requestId, locale and error containing code, messageKey, retryable and fieldErrors (array of path, code and messageKey). Unknown fields and invalid enum values are rejected. Locale and content provenance are never treated as confidence.
-- Proposed limits for initial testing: 1–3 label images or one produce image, up to 5 MiB each, at most 16 MiB per request, JPEG/PNG/WebP validated by signature and safe decode, at most 20 megapixels per decoded image. Reject oversized or invalid inputs before inference. The public and private services enforce limits. Manual entry and JPEG re-capture are fallbacks for unsupported formats.
-- Starting timeout budgets are 30 seconds for OCR/inference through Spring and 3 seconds for weather. Confirm by measurement. Cap concurrent image work. User retry may resend a read-only request. No automatic retry of heavy upload/inference. Clear temporary files after success, failure or timeout.
+- Proposed limits for initial testing: 1–3 label images, up to 5 MiB each, at most 16 MiB per request, JPEG/PNG/WebP validated by signature and safe decode, at most 20 megapixels per decoded image. Reject oversized or invalid inputs before inference. The public and private services enforce limits. Manual entry and JPEG re-capture are fallbacks for unsupported formats.
+- Starting timeout budgets are 30 seconds for OCR through Spring. Confirm by measurement. Cap concurrent image work. User retry may resend a read-only request. No automatic retry of heavy upload/inference. Clear temporary files after success, failure or timeout.
 
 | Status | Meaning | Example code |
 |---|---|---|
-| 200 | Result including a well-formed inconclusive outcome | OCR recapture, uncertain freshness, weather unavailable |
+| 200 | Result including a well-formed inconclusive outcome | OCR recapture |
 | 400 | Malformed JSON/multipart or missing part | MALFORMED_REQUEST |
 | 413 | Upload/resource size limit | IMAGE_TOO_LARGE |
 | 415 | Unsupported or mismatched media | UNSUPPORTED_IMAGE_TYPE |
 | 422 | Structurally valid request with invalid field or combination | INVALID_QUANTITY |
 | 429 | Rate/concurrency limit | TOO_MANY_REQUESTS; include Retry-After when known |
-| 503 | Required capability unavailable | OCR_UNAVAILABLE, MODEL_UNAVAILABLE |
+| 503 | Required capability unavailable | OCR_UNAVAILABLE |
 | 504 | Required upstream exceeded its deadline | ANALYSIS_TIMEOUT |
 
 ```json
@@ -47,9 +47,6 @@ React calls Spring on the same origin under /api. Spring validates requests, gen
 | POST /api/food/nutrition | POST /internal/v1/nutrition | Recalculate with confirmed nutrition |
 | POST /api/food/alternatives | POST /internal/v1/alternatives | JSON ranking parameters |
 | POST /api/food/compare | POST /internal/v1/compare | JSON foods and selected portions |
-| POST /api/freshness/predict | POST /internal/v1/freshness | One multipart produce image |
-| POST /api/freshness/storage | POST /internal/v1/storage | JSON crop and storage context |
-| GET /api/weather | None | Spring calls Open-Meteo |
 | GET /api/languages | None | Supported locales |
 | GET /api/access/qr | None | Allowlisted URL for client-side QR |
 | POST /api/voice/intent | None initially | Spring accepts optional transcript intent matching |
@@ -70,6 +67,8 @@ The implemented POST routes validate their documented request schemas. Both text
 - `ingredients.data.ingredients[].health` holds localized findings, limitations and sources for a confirmed identity, and `null` otherwise. Nested ingredients follow the same rule.
 - `allergens.data.ingredient_evidence` lists allergens matched from ingredient names. It stays separate from printed `statements`. `sulphite` is also matched from INS or E codes 220–228. INS 322 alone never names an allergen.
 - A printed salt row is returned as the nutrient `salt`, separate from `sodium`. The service does not convert one into the other.
+- Nutrition values without a printed basis have `basis: "unknown"` and an `unknown_basis` warning. When the text has no ingredients heading and no ingredient list, `ingredients.data.warnings` contains `no_ingredient_list`.
+- `GET /api/food/barcode/{code}` accepts 8, 12 or 13 digits. `data` has `barcode`, `productName`, `brands`, `quantity`, `labelText`, `missing`, `omitted`, `source` (`open_food_facts`) and `savedOn` (a date for a saved copy, else `null`). Send `labelText` to the text-analysis route. Errors are `INVALID_BARCODE` (422), `PRODUCT_NOT_FOUND` (404), `TOO_MANY_REQUESTS` (429) and `PRODUCT_LOOKUP_UNAVAILABLE` (503).
 - `nutrition.data.printed_dates` lists labelled dates with `kind`, `status` (`read`, `calculated` or `unreadable`), an ISO `date` or `null`, `precision` and `order_assumed`. `date_warnings` lists conflicts. Clients must ask the user to confirm a date before showing a countdown.
 - Responses include `X-Request-Id`, `Content-Language`, `Vary: Accept-Language` and `Cache-Control: no-store`. The services process text in memory. Keep label text in the JSON body and keep body logging disabled at gateways and proxies.
 
@@ -175,43 +174,15 @@ POST /api/food/compare accepts 2–4 items, each with unique itemId, displayName
 {"requestId":"mock-05","locale":"en","warnings":[],"data":{"rows":[{"nutrient":"totalSugar","unit":"g","values":{"a":"5","b":null},"difference":null}]}}
 ```
 
-## Freshness, weather and storage
-
-POST /api/freshness/predict accepts one image with metadata containing cropId. For MVP use a known crop catalogue; known crops outside deployed model coverage return unsupported. Unknown identifiers produce 422. outcome is fresh_looking, visibly_spoiled, uncertain or unsupported, with deteriorating added only after validation. Include modelVersion when inference was attempted, image quality flags and reason codes. Uncertainty is a valid outcome. This route makes no shelf-life or consumption-safety decision.
-
-```json
-{"cropId":"apple"}
-```
-
-```json
-{"requestId":"mock-06","locale":"en","warnings":[{"code":"LOW_IMAGE_QUALITY","messageKey":"freshness.retake"}],"data":{"cropId":"apple","outcome":"uncertain","modelVersion":"fixture","reasonCodes":["LOW_IMAGE_QUALITY"],"qualityFlags":["BLUR"]}}
-```
-
-GET /api/weather accepts either a configured cityId or consented coarse lat/lon and consent=true. Latitude and longitude must be in range, with at most two decimal places; redact coordinates from access logs. Spring returns weather observed or forecast time, provider, units and status. On provider timeout or missing data return status unavailable and conditions null, allowing guidance to continue. Never infer indoor or refrigerator conditions from weather.
-
-```json
-{"requestId":"mock-07","locale":"en","warnings":[],"data":{"status":"available","conditions":{"provider":"Open-Meteo","timestamp":"2026-12-11T12:00:00Z","outdoorTemperatureC":25,"outdoorRelativeHumidityPct":58}}}
-```
-
-POST /api/freshness/storage accepts cropId, optional cutState (whole, cut, unknown), storageMethod (ambient, refrigerated, frozen, unknown), optional nonnegative ageDays (up to 3650), optional measuredStorageTemperatureC (-50 to 70) and optional visibleOutcome. Decisions use reviewed storage rules and reported conditions. Weather is a separate UI block. For an unsupported or unmatched rule return guidance empty and a reason. Guidance entries carry ruleId, localized title and text, and sourceIds. A conditional window contains minimum, maximum, unit, applicableConditions and sourceIds when supported, otherwise null. Return source citations and a reason if unavailable.
-
-```json
-{"cropId":"apple","cutState":"whole","storageMethod":"unknown","ageDays":null,"measuredStorageTemperatureC":null,"visibleOutcome":"uncertain"}
-```
-
-```json
-{"requestId":"mock-08","locale":"en","warnings":[],"data":{"guidance":[],"conditionalWindow":null,"reasonCodes":["STORAGE_CONDITIONS_UNKNOWN"],"sources":[]}}
-```
-
 ## Health, entry and localization examples
 
 GET health routes accept no body. Liveness uses status up. Readiness reports ready or degraded for enabled capabilities with ready, unavailable or disabled values per capability. Return 503 when an enabled required capability is unavailable.
 
 ```json
-{"requestId":"mock-09","locale":"en","warnings":[],"data":{"status":"ready","capabilities":{"ocr":"ready","freshness":"disabled","weather":"disabled"}}}
+{"requestId":"mock-09","locale":"en","warnings":[],"data":{"status":"ready","capabilities":{"ocr":"ready","realOcr":"ready"}}}
 ```
 
-GET /api/languages returns languages with code and nativeName. GET /api/access/qr?target=assisted&lang=te accepts only known targets (home, ingredients, freshness, assisted, install) and supported locale codes; generates an HTTPS URL against the configured public origin. POST /api/voice/intent optionally accepts a transcript of at most 200 characters and locale. Return a stable intent from scan_ingredients, scan_freshness, read_report, change_language or clarify and an array of choice keys for clarification. UI buttons work independently.
+GET /api/languages returns languages with code and nativeName. GET /api/access/qr?target=assisted&lang=te accepts only known targets (home, ingredients, assisted, install) and supported locale codes; generates an HTTPS URL against the configured public origin. POST /api/voice/intent optionally accepts a transcript of at most 200 characters and locale. Return a stable intent from scan_ingredients, read_report, change_language or clarify and an array of choice keys for clarification. UI buttons work independently.
 
 ```json
 {"requestId":"mock-10","locale":"te","warnings":[],"data":{"languages":[{"code":"en","nativeName":"English"},{"code":"te","nativeName":"తెలుగు"},{"code":"hi","nativeName":"हिन्दी"}]}}
@@ -222,7 +193,7 @@ GET /api/languages returns languages with code and nativeName. GET /api/access/q
 ```
 
 ```json
-{"requestId":"mock-12","locale":"hi","warnings":[],"data":{"intent":"clarify","choiceKeys":["voice.scanIngredients","voice.scanFreshness"]}}
+{"requestId":"mock-12","locale":"hi","warnings":[],"data":{"intent":"clarify","choiceKeys":["voice.scanIngredients","voice.readReport"]}}
 ```
 
-Before parallel work, Members 1–4 review the endpoint map, example DTOs and translation keys. Validate success/error fixtures against both sides of the contract and include denied permissions, zero vs missing, OCR corrections, uncertain images, and weather outages in integration tests.
+Before parallel work, Members 1–4 review the endpoint map, example DTOs and translation keys. Validate success/error fixtures against both sides of the contract and include denied permissions, zero vs missing, OCR corrections and uncertain images in integration tests.

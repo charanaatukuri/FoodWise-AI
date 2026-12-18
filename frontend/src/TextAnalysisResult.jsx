@@ -2,8 +2,10 @@ import ChooseWisely from './ChooseWisely.jsx'
 import Icon from './Icon.jsx'
 import NutritionTable, { NumberChecks } from './NutritionTable.jsx'
 import PrintedDates from './PrintedDates.jsx'
+import TooMuch from './TooMuch.jsx'
+import Verdict from './Verdict.jsx'
 import { Gallery } from './parts.jsx'
-import { countIngredients, countKey, familiarAmount, isEndDate, longDate } from './labelFacts.js'
+import { countIngredients, countKey, declaredAllergens, familiarAmount, isEndDate, longDate } from './labelFacts.js'
 import { useAssisted } from './mode.js'
 import { useCountUp } from './motion.js'
 import { safeEvidenceUrl } from './textAnalysis.js'
@@ -164,10 +166,9 @@ function ExplainedCount({ counts, t }) {
 }
 
 function Overview({ result, photos, t }) {
-  const { allergens, ingredients, nutrition } = result
+  const { ingredients, nutrition } = result
   const counts = countIngredients(ingredients?.data?.ingredients)
-  const declared = [...new Set(items(allergens?.data?.statements)
-    .filter(statement => statement.kind === 'explicit').flatMap(statement => items(statement.allergens)))]
+  const declared = declaredAllergens(result)
   const end = items(nutrition?.data?.printed_dates).find(item => isEndDate(item.kind))
   return <section className="panel overview">
     {photos?.length > 0 && <Gallery files={photos} />}
@@ -198,7 +199,7 @@ function PrintedRows({ rows, warnings, t, daily = false }) {
       <NumberChecks rows={[row]} warnings={warnings} t={t} /></p>
     {row.expected_dimension && row.amount?.dimension && row.expected_dimension !== row.amount.dimension
       && <p>{t('contradictory_package_unit')}</p>}
-    {!daily && row.basis && <p>{translated(t, row.basis)}</p>}
+    {!daily && row.basis && <p>{translated(t, row.basis === 'unknown' ? 'unknownBasisColumn' : row.basis)}</p>}
     <details className="analysis-details">
       <summary>{t('evidence')}</summary>
       <p dir="auto">{row.original_name} {row.amount?.original_text}</p>
@@ -243,8 +244,10 @@ function exposureNote(nodes) {
   return null
 }
 
+// source replaces "the text you entered" when the text came from a product record.
+// verdict comes from verdictFor. checkedDates and onCheckDate belong to PrintedDates.
 // forYou is the personal allergy panel. The caller supplies it because it links to other screens.
-export default function TextAnalysisResult({ result, heading, t, photos, comparison, forYou, language = 'en' }) {
+export default function TextAnalysisResult({ result, heading, t, photos, comparison, forYou, source, verdict, checkedDates, onCheckDate, language = 'en' }) {
   const { allergens, ingredients, nutrition, whole_packet: packet, consumption } = result
   const statements = items(allergens?.data?.statements)
   const nodes = items(ingredients?.data?.ingredients)
@@ -255,11 +258,14 @@ export default function TextAnalysisResult({ result, heading, t, photos, compari
   const note = exposureNote(nodes)
   return <section className="analysis-result" aria-labelledby="analysis-result-heading">
     <h1 ref={heading} id="analysis-result-heading" tabIndex={-1}>{t('resultTitle')}</h1>
+    {verdict && <Verdict answer={verdict} t={t} language={language} />}
+    {source}
     {forYou}
-    <p className="intro">{t('manual')} {t('resultHelp')}</p>
+    {!source && <p className="intro">{t('manual')} {t('resultHelp')}</p>}
     {comparison}
     <ChooseWisely printed={printed} packet={items(packet?.data?.nutrients)}
       per100={nutrition?.data?.per_100} warnings={nutrition?.data?.warnings} t={t} />
+    <TooMuch packet={items(packet?.data?.nutrients)} consumed={consumption?.data?.nutrients} t={t} />
     <Overview result={result} photos={photos} t={t} />
 
     <Section title="allergenTitle" section={allergens} t={t}>
@@ -287,10 +293,11 @@ export default function TextAnalysisResult({ result, heading, t, photos, compari
     </Section>
 
     <PrintedDates key={result.original_text} dates={nutrition?.data?.printed_dates}
-      warnings={nutrition?.data?.date_warnings} t={t} />
+      warnings={nutrition?.data?.date_warnings} checked={checkedDates} onCheck={onCheckDate} t={t} />
 
     <Section title="ingredients" section={ingredients} t={t}>
-      {nodes.length === 0 && <p>{t('noIngredients')}</p>}
+      {nodes.length === 0 && <p>{t(items(ingredients?.data?.warnings).some(({ code }) => code === 'no_ingredient_list')
+        ? 'no_ingredient_list' : 'noIngredients')}</p>}
       {nodes.length > 0 && <p>{t('tapIngredient')}</p>}
       <IngredientList nodes={nodes} t={t} language={language} />
       {countIngredients(nodes).recognised > 0 && <OpenFoodFactsCredit t={t} />}

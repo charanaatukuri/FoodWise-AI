@@ -33,7 +33,7 @@ export default function ForYou({ result, chosen, t, language }) {
 
   if (check.status === 'noChoice') {
     return <section className="panel for-you" aria-labelledby="for-you-heading">
-      <h2 id="for-you-heading"><Icon name="info" />{t('ui.forYouTitle')}</h2>
+      <h2 id="for-you-heading" tabIndex={-1}><Icon name="info" />{t('ui.forYouTitle')}</h2>
       <p>{t('ui.forYouNoChoice')}</p>
       <p><Link className="text-button" to={settings}>{t('ui.forYouSetup')}</Link></p>
     </section>
@@ -46,14 +46,14 @@ export default function ForYou({ result, chosen, t, language }) {
 
   if (check.status !== 'match') {
     return <section className="panel for-you" aria-labelledby="for-you-heading">
-      <h2 id="for-you-heading"><Icon name="info" />{t('ui.forYouTitle')}</h2>
+      <h2 id="for-you-heading" tabIndex={-1}><Icon name="info" />{t('ui.forYouTitle')}</h2>
       <p className="for-you-summary">{t(summaries[check.status])}</p>
       {yours}
     </section>
   }
 
   return <section className="panel for-you for-you-match" aria-labelledby="for-you-heading">
-    <h2 id="for-you-heading"><Icon name="alert" />{t('ui.forYouTitle')}</h2>
+    <h2 id="for-you-heading" tabIndex={-1}><Icon name="alert" />{t('ui.forYouTitle')}</h2>
     <ul className="for-you-list">{check.matches.map(match => {
       const allergen = name(match.allergen)
       const avoided = listOf(match.chosen.map(name), language)

@@ -4,24 +4,15 @@ import Art from './Art.jsx'
 import Icon from './Icon.jsx'
 import { modePath, useAssisted } from './mode.js'
 
-function FeatureCard({ to, art, title, text, action, quiet }) {
-  return <article className={quiet ? 'feature' : 'feature feature-main'}>
-    <div className="feature-art">{art.map(name => <Art key={name} name={name} />)}</div>
-    <h2>{title}</h2>
-    <p>{text}</p>
-    <Link className={quiet ? 'secondary' : 'primary'} to={to}>{action}<Icon name="next" /></Link>
-  </article>
-}
-
 function Features({ assisted }) {
   const { t } = useTranslation()
   return <>
-    <div className="feature-grid">
-      <FeatureCard to={modePath('/scan/ingredients', assisted)} art={['packet', 'magnifier']} title={t('ui.foodTitle')}
-        text={t('ui.foodText')} action={t('ui.foodAction')} />
-      <FeatureCard quiet to={modePath('/scan/freshness', assisted)} art={['apple', 'leaf']} title={t('ui.freshTitle')}
-        text={t('ui.freshText')} action={t('ui.freshAction')} />
-    </div>
+    <article className="feature">
+      <div className="feature-art"><Art name="packet" /><Art name="magnifier" /></div>
+      <h2>{t('ui.foodTitle')}</h2>
+      <p>{t('ui.foodText')}</p>
+      <Link className="primary" to={modePath('/scan/ingredients', assisted)}>{t('ui.foodAction')}<Icon name="next" /></Link>
+    </article>
     <p className="aside-link">{t('ui.noPhoto')}{' '}
       <Link to={modePath('/analyze/text', assisted)}>{t('ui.typeInstead')}</Link></p>
     <p className="aside-link">{t('ui.allergyPrompt')}{' '}
