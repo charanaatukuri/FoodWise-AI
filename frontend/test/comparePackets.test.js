@@ -67,3 +67,15 @@ test('gives every nutrient its own verdict', () => {
     { nutrient: 'saturated_fat', lower: 'unknown' },
   ])
 })
+
+test('values calculated from a serving have a winner only when their rounding ranges do not overlap', () => {
+  const calculated = (value, lower, upper) => packetFacts({
+    original_text: 'Label', whole_packet: { data: { nutrients: [] } },
+    nutrition: { data: { values: [row('fat', '5', 'per_serving')], per_100: { basis: 'per_100_g', values: [
+      { source: { nutrient: 'fat' }, value, lower, upper, unit: 'g', qualifier: null }] } } },
+  })
+  const first = calculated('10', '9', '11')
+  assert.equal(first.calculated, true)
+  assert.equal(lowerPacket(first, packet([row('fat', '10.5')]), 'fat'), 'unknown')
+  assert.equal(lowerPacket(first, packet([row('fat', '15')]), 'fat'), 1)
+})

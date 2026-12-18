@@ -13,9 +13,9 @@ function Meter({ level }) {
     <span key={part}>{part <= meterParts[level] && <span className="filled" />}</span>)}</span>
 }
 
-export default function ChooseWisely({ printed, packet, t }) {
+export default function ChooseWisely({ printed, packet, per100, t }) {
   const { i18n } = useTranslation()
-  const { basis, levels } = nutrientLevels(printed, packet)
+  const { basis, calculated, levels } = nutrientLevels(printed, packet, per100)
   const { sugar, salt } = everydayAmounts(packet)
   const line = summaryLine(levels)
   const list = new Intl.ListFormat(i18n.language === 'en' ? 'en-GB' : i18n.language)
@@ -25,6 +25,7 @@ export default function ChooseWisely({ printed, packet, t }) {
     <h2 id="wise-heading">{t('wiseTitle')}</h2>
     <p className="wise-line">{t(line.key, { list })}</p>
     <p className="wise-basis">{t(basis)}
+      {calculated && <span className="tag">{t('wiseCalculated')}</span>}
       {basis === 'per_100_ml' && <span className="tag">{t('wiseDrink')}</span>}</p>
     <dl className="wise-levels">{levels.map(({ nutrient, level }) => <div key={nutrient} className={`wise-${level}`}>
       <dt>{t(names[nutrient])}</dt>

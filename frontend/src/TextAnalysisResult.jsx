@@ -257,7 +257,8 @@ export default function TextAnalysisResult({ result, heading, t, photos, compari
     {forYou}
     <p className="intro">{t('manual')} {t('resultHelp')}</p>
     {comparison}
-    <ChooseWisely printed={printed} packet={items(packet?.data?.nutrients)} t={t} />
+    <ChooseWisely printed={printed} packet={items(packet?.data?.nutrients)}
+      per100={nutrition?.data?.per_100} t={t} />
     <Overview result={result} photos={photos} t={t} />
 
     <Section title="allergenTitle" section={allergens} t={t}>

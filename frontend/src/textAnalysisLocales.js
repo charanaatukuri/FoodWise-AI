@@ -239,6 +239,7 @@ const copy = [
   ['wise_low', 'Low', 'తక్కువ', 'कम'],
   ['wise_missing', 'Not found on the label', 'లేబుల్‌పై కనిపించలేదు', 'लेबल पर नहीं मिला'],
   ['wise_unclear', 'Cannot tell', 'చెప్పలేం', 'बता नहीं सकते'],
+  ['wiseCalculated', 'Calculated from per serving', 'ఒక సర్వింగ్ విలువల నుండి లెక్కించాం', 'प्रति सर्विंग मान से गणना की गई'],
   ['wiseDrink', 'Judged as a drink', 'పానీయంగా పరిగణించాం', 'पेय मानकर आँका गया'],
   ['wiseHighLine', 'High in {{list}}. Have it occasionally.', '{{list}} మోతాదు ఎక్కువ. దీన్ని అప్పుడప్పుడు మాత్రమే తీసుకోండి.', '{{list}} की मात्रा ज़्यादा है। इसे कभी-कभी ही लें।'],
   ['wiseMediumLine', 'Medium in {{list}}. Keep the portion small.', '{{list}} మోతాదు మధ్యస్థం. కొద్ది పరిమాణంలో తీసుకోండి.', '{{list}} की मात्रा मध्यम है। थोड़ी मात्रा में लें।'],

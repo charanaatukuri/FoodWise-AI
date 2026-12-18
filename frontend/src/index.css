@@ -238,7 +238,7 @@ summary { min-height: var(--tap); padding-block: .6rem; font-weight: 650; }
 .analysis-health { display: grid; gap: .9rem; }
 .analysis-section-status { color: var(--quiet); font-weight: 600; }
 .analysis-note { color: var(--quiet); }
-.analysis-details { padding-inline: .9rem; border: 1px solid var(--line); border-radius: .6rem; }
+.analysis-details { overflow-wrap: anywhere; padding-inline: .9rem; border: 1px solid var(--line); border-radius: .6rem; }
 .analysis-details[open] { padding-bottom: .8rem; }
 .analysis-details p { white-space: pre-wrap; }
 .analysis-details ul { display: grid; gap: .6rem; }

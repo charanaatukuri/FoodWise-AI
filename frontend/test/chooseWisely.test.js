@@ -76,3 +76,31 @@ test('packet totals become teaspoons and a share of the daily salt limit', () =>
     [total('sugars', null, { status: 'bounded' }), total('sodium', null, { status: 'unknown' })],
   ]) assert.deepEqual(everydayAmounts(packet), { sugar: null, salt: null })
 })
+
+const perServing = (basis, ...values) => ({
+  basis, values: values.map(([nutrient, value, lower = value, upper = value, qualifier = null]) =>
+    ({ source: { nutrient, basis: 'per_serving' }, value, lower, upper, unit: 'g', qualifier })),
+})
+
+test('values calculated from one serving are judged and marked', () => {
+  const printed = [row('fat', '5', 'per_serving'), row('fat', '10', 'per_packet')]
+  const found = nutrientLevels(printed, [], perServing('per_100_g', ['fat', '1.96', '1.76', '2.16']))
+  assert.deepEqual([found.basis, found.calculated], ['per_100_g', true])
+  assert.equal(found.levels.find(item => item.nutrient === 'fat').level, 'low')
+  assert.equal(nutrientLevels([row('sugars', '30', 'per_serving')], [], perServing('per_100_ml', ['sugars', '12'])).basis, 'per_100_ml')
+})
+
+test('printed values per 100 are never replaced, and no serving weight means no level', () => {
+  const printed = [row('fat', '20'), row('fat', '1', 'per_serving')]
+  const found = nutrientLevels(printed, [], perServing('per_100_g', ['fat', '1']))
+  assert.equal(found.calculated, false)
+  assert.equal(found.levels.find(item => item.nutrient === 'fat').level, 'high')
+  const unknown = nutrientLevels([row('fat', '1', 'per_serving')], [], null)
+  assert.equal(unknown.calculated, false)
+  assert.equal(unknown.levels.find(item => item.nutrient === 'fat').level, 'unclear')
+})
+
+test('a zero rounded down in a tiny serving is never called low', () => {
+  const found = nutrientLevels([row('sugars', '0', 'per_serving')], [], perServing('per_100_g', ['sugars', '0', '0', '100']))
+  assert.equal(found.levels.find(item => item.nutrient === 'sugars').level, 'unclear')
+})

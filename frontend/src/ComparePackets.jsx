@@ -52,9 +52,10 @@ export default function ComparePackets({ first, second, t }) {
     <table className="nutrition" role="table" style={{ '--columns': 2 }}>
       <thead role="rowgroup"><tr role="row">
         <th role="columnheader" scope="col">{t('nutrient')}</th>
-        {packets.map(({ basis }, index) => <th key={index} role="columnheader" scope="col">
+        {packets.map(({ basis, calculated }, index) => <th key={index} role="columnheader" scope="col">
           {t('comparePacket', { number: index + 1 })}
           <span className="compare-basis">{t(basis)}</span>
+          {calculated && <span className="compare-basis">{t('wiseCalculated')}</span>}
           {basis === 'per_100_ml' && <span className="compare-basis">{t('wiseDrink')}</span>}
         </th>)}
       </tr></thead>
