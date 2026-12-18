@@ -103,11 +103,18 @@ def test_cereals_and_crustaceans_are_specific_and_sesame_has_us_reference():
     assert candidates[5].reference.jurisdiction == candidates[6].reference.jurisdiction == "United States"
 
 
-@pytest.mark.parametrize("label", ["", "Ingredients: blend (milk, soy", "milk" * MAX_TEXT_LENGTH])
+@pytest.mark.parametrize("label", ["", "Ingredients: " + "(" * 9 + "milk" + ")" * 9, "milk" * MAX_TEXT_LENGTH])
 def test_empty_malformed_and_oversize_never_produce_positive_evidence(label):
     result = detect_ingredient_allergens(label)
     assert not result.ingredient_evidence
     assert result.warnings
+
+
+def test_a_bracket_without_a_partner_still_finds_allergens_but_is_never_definite():
+    result = detect_ingredient_allergens("Ingredients: blend (milk, soy")
+    found = [(item.kind, item.candidates[0].allergen) for item in result.ingredient_evidence if item.candidates]
+    assert found == [("ambiguous", "milk"), ("ambiguous", "soy")]
+    assert "unclosed_parenthesis" in {item.code for item in result.warnings}
 
 
 def _found(label):

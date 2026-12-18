@@ -131,7 +131,7 @@ def test_partial_results_keep_other_sections_when_ingredients_are_malformed():
     )
     assert result.source == "ocr"
     assert result.status == "partial"
-    assert result.ingredients.status == "unavailable"
+    assert result.ingredients.status == "partial"
     assert "unclosed_parenthesis" in {item.code for item in result.ingredients.data.warnings}
     assert result.allergens.status == "complete"
     assert result.whole_packet.data.nutrients[0].value == Decimal("2")

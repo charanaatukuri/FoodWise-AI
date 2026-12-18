@@ -1187,7 +1187,7 @@ All voice strings for review:
 | `reason_half` | One packet uses half or more of a day’s limit for {{list}}. | {{list}}: రోజువారీ పరిమితిలో సగం లేదా అంతకంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది. | {{list}}: एक पैकेट में दैनिक सीमा का आधा या उससे ज़्यादा है। |
 | `reason_unclear` | The label does not clearly show {{list}}. | లేబుల్‌పై ఇది స్పష్టంగా లేదు: {{list}}. | लेबल पर यह साफ़ नहीं है: {{list}}। |
 | `reason_noShare` | We could not work out how much the whole packet has. | మొత్తం ప్యాకెట్‌లో ఎంత ఉందో లెక్కించలేకపోయాం. | पूरे पैकेट में कितनी मात्रा है, यह पता नहीं चल सका। |
-| `reason_allergyUnchecked` | We could not finish checking for your allergies. | మీ అలెర్జీల తనిఖీని పూర్తి చేయలేకపోయాం. | आपकी एलर्जी की जाँच पूरी नहीं हो सकी। |
+| `reason_allergyUnchecked` | We could not check this for your allergies. Read the ingredients on the pack. | మీ అలెర్జీల కోసం దీన్ని తనిఖీ చేయలేకపోయాం. ప్యాకెట్‌పై ఉన్న పదార్థాలను చదవండి. | आपकी एलर्जी के लिए इसकी जाँच नहीं हो सकी। पैकेट पर लिखी सामग्री पढ़ें। |
 | `reason_notHigh` | Sugar and salt are not high on this label. | ఈ లేబుల్ ప్రకారం చక్కెర, ఉప్పు ఎక్కువగా లేవు. | इस लेबल के अनुसार चीनी और नमक ज़्यादा नहीं हैं। |
 
 ### Freshness removed from scope (19 December 2026)
@@ -1208,3 +1208,13 @@ FoodWise now focuses on packaged-food label analysis. Reading the printed dates 
 |---|---|---|---|
 | `heroText` | Understand the ingredients, allergens, nutrition and dates on food packets in simple language. | ప్యాకెట్ ఆహారంలోని పదార్థాలు, అలెర్జీ కారకాలు, పోషక విలువలు, తేదీలను సులభమైన భాషలో అర్థం చేసుకోండి. | पैकेट वाले खाने की सामग्री, एलर्जी कारक, पोषण और तारीखों को आसान भाषा में समझें। |
 | `datesFromLabel` | FoodWise checks packaged food labels. Scan the packet to read its dates. | ఫుడ్‌వైజ్ ప్యాకెట్ ఆహార లేబుళ్లను మాత్రమే చూస్తుంది. తేదీలను చదవడానికి ప్యాకెట్‌ను స్కాన్ చేయండి. | फ़ूडवाइज़ पैकेट वाले खाने के लेबल जाँचता है। तारीखें पढ़ने के लिए पैकेट स्कैन करें। |
+
+### Missing brackets and the allergy check (19 December 2026)
+
+A barcode scan of "Maaza Refresh Mango Drink" (8901764175022, 150 ml) said "We cannot tell" for a user with saved allergies.
+
+- [x] Cause: the Open Food Facts ingredient text has no closing bracket after "331(iii)". The ingredient parser returned no ingredients at all for a list with unbalanced brackets, so the allergy check had nothing to read. The same happened to typed and photographed labels.
+- [x] A bracket without a partner is now read as a separator, so every name is kept. The warning stays, and an allergen found in such a list counts as "may contain", never as a definite match. Nesting beyond eight levels still prevents extraction.
+- [x] An allergy check that did not finish rules out only the green answer. A red or amber answer stays and gets the allergy line as an extra reason. With no saved allergies, the check is never mentioned.
+- [x] Barcode products already used their values per 100 ml and the pack size. Tests now cover this: 10.7 g of sugar per 100 ml is Medium, and 150 ml holds 16 g, which is 32% of the daily limit.
+- [x] Restart the AI service to see the change.

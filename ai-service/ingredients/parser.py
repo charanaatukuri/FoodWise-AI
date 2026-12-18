@@ -158,8 +158,17 @@ class _SectionParser:
         self.claims: dict[int, int] = {}
         self.dropped: dict[int, int] = {}
 
+    def separate(self, index: int, start: int, end: int) -> None:
+        """A bracket without a partner becomes a separator, so no name around it is lost or joined to another."""
+        before, after = self.text[start:index].rstrip(), self.text[index + 1:end].lstrip()
+        # Beside a separator, bracket or edge there is nothing to separate.
+        needed = before and after and before[-1] not in ",;•·([" and after[0] not in ",;•·)]"
+        self.text = self.text[:index] + ("," if needed else " ") + self.text[index + 1:]
+
     def validate_parentheses(self, start: int, end: int) -> bool:
+        """Pair the brackets. Returns False only when they are nested too deeply to read."""
         openings: list[int] = []
+        unpaired: list[int] = []
         for index in range(start, end):
             char = self.text[index]
             if char in "([":
@@ -170,12 +179,13 @@ class _SectionParser:
             elif char in ")]":
                 if not openings or self.text[openings[-1]] != {")": "(", "]": "["}[char]:
                     self.warnings.append(ParseWarning("unmatched_closing_parenthesis", (index, index + 1)))
-                    return False
-                self.closing[openings.pop()] = index
-        if openings:
-            index = openings[0]
-            self.warnings.append(ParseWarning("unclosed_parenthesis", (index, index + 1)))
-        return not openings
+                    unpaired.append(index)
+                else:
+                    self.closing[openings.pop()] = index
+        self.warnings.extend(ParseWarning("unclosed_parenthesis", (index, index + 1)) for index in openings)
+        for index in (*unpaired, *openings):
+            self.separate(index, start, end)
+        return True
 
     def parse_list(self, start: int, end: int) -> tuple[Ingredient, ...]:
         ingredients: list[Ingredient] = []

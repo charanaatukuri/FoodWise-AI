@@ -80,8 +80,6 @@ def test_parenthesized_additive_code_belongs_to_outer_ingredient():
         (" \n\t", "empty_input"),
         ("Ingredients: ", "empty_ingredient_section"),
         ("Nutrition: Calories 300", "empty_ingredient_section"),
-        ("Ingredients: flour (salt, sugar", "unclosed_parenthesis"),
-        ("Ingredients: flour), salt", "unmatched_closing_parenthesis"),
         ("Ingredients: " + "(" * (MAX_NESTING + 1) + "salt" + ")" * (MAX_NESTING + 1), "nesting_limit"),
     ],
 )
@@ -89,6 +87,21 @@ def test_empty_or_structurally_uncertain_input_returns_no_ingredients(text, expe
     result = parse_ingredients(text)
     assert not result.ingredients
     assert expected in warning_codes(result)
+
+
+@pytest.mark.parametrize(("text", "names", "expected"), [
+    ("Ingredients: flour (salt, sugar", ["flour", "salt", "sugar"], "unclosed_parenthesis"),
+    ("Ingredients: flour), salt", ["flour", "salt"], "unmatched_closing_parenthesis"),
+    ("Ingredients: flour) milk, salt", ["flour", "milk", "salt"], "unmatched_closing_parenthesis"),
+    ("Ingredients: (flour, salt", ["flour", "salt"], "unclosed_parenthesis"),
+    ("Ingredients: spices (chilli, [cumin), peanut", ["spices", "chilli", "cumin", "peanut"], "unmatched_closing_parenthesis"),
+])
+def test_a_bracket_without_a_partner_loses_no_ingredient(text, names, expected):
+    result = parse_ingredients(text)
+    assert [item.name for item in result.ingredients] == names
+    assert expected in warning_codes(result)
+    for item in result.ingredients:
+        assert text[slice(*item.span)] == item.original_text
 
 
 def test_limits_and_valid_maximum_depth():

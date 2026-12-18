@@ -167,7 +167,7 @@ def test_code_identity_can_confirm_when_printed_term_is_not_a_catalog_alias(cata
     assert item.code_matches[0].match.record is item.record
 
 
-@pytest.mark.parametrize("text", ["", "Ingredients: mix (salt", "x" * 16385])
+@pytest.mark.parametrize("text", ["", "Ingredients: " + "(" * 9 + "salt" + ")" * 9, "x" * 16385])
 def test_parser_failure_and_empty_results_stay_empty(catalog, text):
     parsed = parse_ingredients(text)
     result = enrich_ingredients(parsed, catalog)

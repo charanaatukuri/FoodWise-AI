@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from decimal import Decimal
 
 import httpx
 import pytest
@@ -142,6 +143,27 @@ def test_five_saved_products_work_without_internet():
         result = analyze_label(item.product.label_text)
         assert item.saved_on == saved_on and item.product.name and not item.product.missing
         assert result.ingredients.data.ingredients and result.nutrition.data.values
+
+
+# The Open Food Facts record of barcode 8901764175022, read on 2026-12-19. A bracket is missing after "331(iii)".
+MAAZA = {
+    "code": "8901764175022", "product_name": "Maaza Refresh Mango Drink", "quantity": "150 ml",
+    "product_quantity": 150, "product_quantity_unit": "ml", "allergens_tags": [], "traces_tags": [],
+    "ingredients_text": "WATER, MANGO PULP (11.3%), SUGAR ACIDITY REGULATORS (330, 331(iii), STABILIZER (466),\n"
+                        "ANTIOXIDANT (300) SWEETENER (960), COLOUR(110),\n"
+                        "MANGO FLAVOUR (NATURE-IDENTICAL & ARTIFICIAL FLAVOURING SUBSTANCES).",
+    "nutriments": {"energy-kcal_100g": 60, "proteins_100g": 0, "carbohydrates_100g": 15, "sugars_100g": 10.7,
+                   "fat_100g": 0, "salt_100g": 0.06, "sodium_100g": 0.0221},
+}
+
+
+def test_a_drink_with_a_missing_bracket_keeps_its_ingredients_and_packet_totals():
+    result = analyze_label(to_product("8901764175022", MAAZA).label_text)
+    names = [item.ingredient.name for item in result.ingredients.data.ingredients]
+    assert names[:2] == ["WATER", "MANGO PULP"] and any("STABILIZER" in name for name in names)
+    assert {row.basis for row in result.nutrition.data.values} == {"per_100_ml"}
+    totals = {item.nutrient: (item.value, item.unit) for item in result.whole_packet.data.nutrients if item.status == "value"}
+    assert totals["sugars"] == (Decimal("16.05"), "g") and totals["sodium"] == (Decimal("0.03315"), "g")
 
 
 def test_route(monkeypatch, tmp_path):

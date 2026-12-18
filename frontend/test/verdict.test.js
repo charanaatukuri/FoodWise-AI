@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import i18n from 'i18next'
+import { nutrientLevels } from '../src/chooseWisely.js'
+import { dailyLimitShares } from '../src/dailyLimits.js'
 import { withCheckedDates } from '../src/labelFacts.js'
 import { textAnalysisLocale } from '../src/textAnalysisLocales.js'
 import { reasonText, servingsIn, verdictFor, verdicts } from '../src/verdict.js'
@@ -77,6 +79,35 @@ test('an allergy check that did not finish is never green', () => {
     assert.deepEqual(keys(ask(label(changes), ['milk'])), ['cannot_tell', 'allergyUnchecked'])
     assert.equal(ask(label(changes), []).verdict, 'normal_amounts')
   }
+})
+
+// A 150 mL mango drink as the service returns it after a barcode scan (Open Food Facts 8901764175022).
+const mangoDrink = (sugars = '10.7', packetSugars = '16.05', { size = '150', dates = [], ...rest } = {}) => label({
+  packet: [total('sugars', packetSugars), total('sodium', '0.03315'), total('fat', '0')],
+  nutrition: { data: { printed_dates: dates, package_measures: [measure('net_quantity', size, 'mL')], values: [
+    value('sugars', sugars, 'per_100_ml'), value('sodium', '0.0221', 'per_100_ml'), value('fat', '0', 'per_100_ml')] } },
+  ...rest })
+const unread = { allergens: { status: 'unavailable', data: null } }
+
+test('a sugary drink without saved allergies never mentions the allergy check', () => {
+  assert.deepEqual(keys(ask(mangoDrink('13', '19.5', unread), [])), ['occasionally', 'high'])
+  assert.deepEqual(keys(ask(mangoDrink('34', '51', unread), [])), ['too_much_in_one_packet', 'packetOver'])
+})
+
+test('a failed allergy check keeps a sugary drink amber or red and adds a reason', () => {
+  assert.deepEqual(keys(ask(mangoDrink('13', '19.5', unread), ['milk'])), ['occasionally', 'high', 'allergyUnchecked'])
+  assert.deepEqual(keys(ask(mangoDrink('34', '51', unread), ['milk'])), ['too_much_in_one_packet', 'packetOver', 'allergyUnchecked'])
+  // The allergy line and a passed date stay, however many other reasons there are.
+  const crowded = mangoDrink('13', '520', { ...unread, size: '4000', dates: [end('best_before', '2026-12-18')] })
+  assert.deepEqual(keys(ask(crowded, ['milk'])), ['occasionally', 'largePack', 'allergyUnchecked', 'best_before'])
+})
+
+test('a barcode product is judged by its own values per 100 mL and packet size', () => {
+  const { levels, basis } = nutrientLevels(mangoDrink().nutrition.data.values, [])
+  assert.deepEqual([basis, levels[0].level, levels[0].grams], ['per_100_ml', 'medium', 10.7])
+  const [sugar] = dailyLimitShares(mangoDrink().whole_packet.data.nutrients).shares
+  assert.deepEqual([sugar.status, sugar.percent], ['ok', 32])
+  for (const allergies of [[], ['milk']]) assert.deepEqual(keys(ask(mangoDrink(), allergies)), ['normal_amounts', 'notHigh'])
 })
 
 test('a single-serve chips packet over the salt limit is red', () => {

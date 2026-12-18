@@ -277,7 +277,7 @@ const copy = [
   ['reason_half', 'One packet uses half or more of a day’s limit for {{list}}.', '{{list}}: రోజువారీ పరిమితిలో సగం లేదా అంతకంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది.', '{{list}}: एक पैकेट में दैनिक सीमा का आधा या उससे ज़्यादा है।'],
   ['reason_unclear', 'The label does not clearly show {{list}}.', 'లేబుల్‌పై ఇది స్పష్టంగా లేదు: {{list}}.', 'लेबल पर यह साफ़ नहीं है: {{list}}।'],
   ['reason_noShare', 'We could not work out how much the whole packet has.', 'మొత్తం ప్యాకెట్‌లో ఎంత ఉందో లెక్కించలేకపోయాం.', 'पूरे पैकेट में कितनी मात्रा है, यह पता नहीं चल सका।'],
-  ['reason_allergyUnchecked', 'We could not finish checking for your allergies.', 'మీ అలెర్జీల తనిఖీని పూర్తి చేయలేకపోయాం.', 'आपकी एलर्जी की जाँच पूरी नहीं हो सकी।'],
+  ['reason_allergyUnchecked', 'We could not check this for your allergies. Read the ingredients on the pack.', 'మీ అలెర్జీల కోసం దీన్ని తనిఖీ చేయలేకపోయాం. ప్యాకెట్‌పై ఉన్న పదార్థాలను చదవండి.', 'आपकी एलर्जी के लिए इसकी जाँच नहीं हो सकी। पैकेट पर लिखी सामग्री पढ़ें।'],
   ['reason_notHigh', 'Sugar and salt are not high on this label.', 'ఈ లేబుల్ ప్రకారం చక్కెర, ఉప్పు ఎక్కువగా లేవు.', 'इस लेबल के अनुसार चीनी और नमक ज़्यादा नहीं हैं।'],
   ['limitTitle', 'How much is too much?', 'ఎంత తింటే ఎక్కువ?', 'कितना खाना ज़्यादा है?'],
   ['limitLine_one', 'About {{count}} packet reaches an adult’s daily limit for {{name}}.', 'సుమారు {{count}} ప్యాకెట్‌తో పెద్దవారి రోజువారీ పరిమితి చేరుతుంది: {{name}}.', 'लगभग {{count}} पैकेट में वयस्क की दैनिक सीमा पूरी हो जाती है: {{name}}।'],
