@@ -972,7 +972,17 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [ ] Check a real barcode started by voice, and the whole flow with real speech on an Android phone and with a screen reader.
 
 
-All voice strings for review, Phases 1 to 4:
+### Voice navigation, Phase 5 (19 December 2026)
+
+- [x] After two tries in a row that were not understood, voice offers three or four likely actions for that screen as large numbered buttons. They can be pressed or spoken. An open question or list is offered again instead.
+- [x] "Voice settings" is linked at the bottom of every page and opens by voice. It turns voice on or off, reads results without asking, sets the speed and plays an example. With voice off, nothing listens or speaks.
+- [x] Accessibility pass on 84 views in desktop Chrome: seven screens, three languages, normal and simple mode, 1280 px and 390 px. A script checked text contrast, names, control height, page width, and keyboard reach and focus outline (English on every screen; Telugu and Hindi on fewer).
+- [x] Fixed in that pass: source links were only 22 px tall, the open voice panel could cover the control with the focus, and high contrast themes hid the chosen language and the switch state. Escape now closes the panel from anywhere, and so does Tab onto a covered control.
+- [ ] Check the high contrast rules on a real Windows high contrast theme.
+- [ ] Test with a real screen reader, a real microphone and an Android phone.
+
+
+All voice strings for review, Phases 1 to 5:
 
 | Key | English | Telugu | Hindi |
 |---|---|---|---|
@@ -998,6 +1008,7 @@ All voice strings for review, Phases 1 to 4:
 | `failed` | Listening did not work. Press the button to try again. | వినడం కుదరలేదు. మళ్లీ ప్రయత్నించడానికి బటన్ నొక్కండి. | सुनना नहीं हो सका। फिर कोशिश करने के लिए बटन दबाएँ। |
 | `notCaught` | I did not understand. Please say it another way, or ask “what can I say”. | నాకు అర్థం కాలేదు. మరోలా చెప్పండి, లేదా “నేను ఏమి చెప్పగలను” అని అడగండి. | समझ नहीं आया। दूसरे तरीके से कहें, या पूछें “मैं क्या बोल सकता हूँ”। |
 | `choose` | Say {{list}}. | {{list}} అని చెప్పండి. | {{list}} बोलें। |
+| `whichOne` | Which one do you mean? Press a number, or say it. | మీకు ఏది కావాలి? ఒక అంకెను నొక్కండి లేదా చెప్పండి. | आपको क्या चाहिए? कोई नंबर दबाएँ या बोलें। |
 | `choice1` | one for “{{name}}” | “{{name}}” కోసం ఒకటి | “{{name}}” के लिए एक |
 | `choice2` | two for “{{name}}” | “{{name}}” కోసం రెండు | “{{name}}” के लिए दो |
 | `choice3` | three for “{{name}}” | “{{name}}” కోసం మూడు | “{{name}}” के लिए तीन |
@@ -1077,6 +1088,26 @@ All voice strings for review, Phases 1 to 4:
 | `limitNote` | The limit is for an average adult. Ask your doctor what is right for you. | ఈ పరిమితి సగటు పెద్దవారి కోసం. మీకు ఎంత సరైనదో మీ వైద్యుడిని అడగండి. | यह सीमा औसत वयस्क के लिए है। आपके लिए क्या सही है, यह अपने डॉक्टर से पूछें। |
 | `alternativesLimit` | FoodWise cannot suggest other foods yet. After you see a result, you can compare it with another packet. | వేరే ఆహారాలను ఫుడ్‌వైజ్ ప్రస్తుతం సూచించలేకపోతోంది. ఫలితం వచ్చిన తర్వాత దాన్ని మరో ప్యాకెట్‌తో పోల్చవచ్చు. | फ़ूडवाइज़ अभी दूसरे खाने नहीं सुझा सकता। परिणाम आने के बाद आप उसकी तुलना दूसरे पैकेट से कर सकते हैं। |
 | `alternativesCompare` | FoodWise cannot suggest other foods yet. Would you like to compare this with another packet? | వేరే ఆహారాలను ఫుడ్‌వైజ్ ప్రస్తుతం సూచించలేకపోతోంది. దీన్ని మరో ప్యాకెట్‌తో పోల్చాలనుకుంటున్నారా? | फ़ूडवाइज़ अभी दूसरे खाने नहीं सुझा सकता। क्या आप इसकी तुलना दूसरे पैकेट से करना चाहेंगे? |
+| `stuck` | Let me help you choose. Press a number, or say it. | నేను సహాయం చేస్తాను. ఒక అంకెను నొక్కండి లేదా చెప్పండి. | चलिए, चुनने में मदद करते हैं। कोई नंबर दबाएँ या बोलें। |
+| `pressAnswer` | I did not understand. Press yes or no on the screen. | నాకు అర్థం కాలేదు. తెరపై అవును లేదా వద్దు నొక్కండి. | समझ नहीं आया। स्क्रीन पर हाँ या नहीं दबाएँ। |
+| `openedSettings` | These are the voice settings. | ఇవి వాయిస్ సెట్టింగ్‌లు. | ये आवाज़ की सेटिंग हैं। |
+| `settings` | Voice settings | వాయిస్ సెట్టింగ్‌లు | आवाज़ की सेटिंग |
+| `settingsIntro` | Choose how FoodWise speaks and listens. Your choices stay on this device. | ఫుడ్‌వైజ్ ఎలా మాట్లాడాలో, ఎలా వినాలో ఎంచుకోండి. మీ ఎంపికలు ఈ పరికరంలోనే ఉంటాయి. | चुनें कि फ़ूडवाइज़ कैसे बोले और सुने। आपकी पसंद इसी डिवाइस पर रहती है। |
+| `on` | On | ఆన్ | चालू |
+| `off` | Off | ఆఫ్ | बंद |
+| `settingVoice` | Voice help | వాయిస్ సహాయం | आवाज़ से मदद |
+| `settingVoiceHelp` | Shows the voice button. When this is off, FoodWise does not listen or speak. | వాయిస్ బటన్‌ను చూపిస్తుంది. ఇది ఆఫ్‌లో ఉంటే ఫుడ్‌వైజ్ వినదు, మాట్లాడదు. | आवाज़ का बटन दिखाता है। यह बंद होने पर फ़ूडवाइज़ न सुनता है, न बोलता है। |
+| `settingAuto` | Read results aloud | ఫలితాలను చదివి వినిపించు | परिणाम पढ़कर सुनाएँ |
+| `settingAutoHelp` | Starts reading when a result opens, without asking first. | ఫలితం రాగానే, ముందుగా అడగకుండా చదవడం మొదలవుతుంది. | परिणाम खुलते ही, बिना पूछे पढ़ना शुरू होता है। |
+| `settingSpeed` | Speaking speed | మాట్లాడే వేగం | बोलने की गति |
+| `speed1` | Very slow | చాలా నెమ్మది | बहुत धीमी |
+| `speed2` | Slow | నెమ్మది | धीमी |
+| `speed3` | Normal | సాధారణం | सामान्य |
+| `speed4` | Fast | వేగం | तेज़ |
+| `hearExample` | Hear an example | ఉదాహరణ వినండి | उदाहरण सुनें |
+| `example` | This is how FoodWise speaks. | ఫుడ్‌వైజ్ ఇలా మాట్లాడుతుంది. | फ़ूडवाइज़ ऐसे बोलता है। |
+| `settingsSaved` | Saved on this device. | ఈ పరికరంలో సేవ్ అయింది. | इस डिवाइस पर सेव हो गया। |
+| `settingsNotSaved` | Your choice could not be saved on this device. It will be lost when you close this page. | మీ ఎంపికను ఈ పరికరంలో సేవ్ చేయలేకపోయాం. ఈ పేజీని మూసివేస్తే అది పోతుంది. | आपकी पसंद इस डिवाइस पर सेव नहीं हो सकी। पेज बंद करने पर यह मिट जाएगी। |
 | `say_go_home` | go home | హోమ్‌కు వెళ్లు | होम पर जाओ |
 | `say_go_back` | go back | వెనక్కి వెళ్లు | पीछे जाओ |
 | `say_help` | what can I say | నేను ఏమి చెప్పగలను | मैं क्या बोल सकता हूँ |
@@ -1114,4 +1145,5 @@ All voice strings for review, Phases 1 to 4:
 | `say_retake` | take another photo | మరో ఫోటో తీయి | दूसरी फ़ोटो लो |
 | `say_rotate` | rotate the photo | ఫోటోను తిప్పు | फ़ोटो घुमाओ |
 | `say_compare` | compare with another packet | మరో ప్యాకెట్‌తో పోల్చు | दूसरे पैकेट से तुलना करो |
+| `say_voice_settings` | voice settings | వాయిస్ సెట్టింగ్‌లు | आवाज़ की सेटिंग |
 | `say_alternatives` | what can I eat instead | దీనికి బదులుగా ఏమి తినాలి | इसके बदले क्या खाऊँ |

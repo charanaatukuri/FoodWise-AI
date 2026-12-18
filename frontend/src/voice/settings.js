@@ -1,5 +1,6 @@
-// Voice preferences on this device. Voice starts off.
-// explained: the microphone message was accepted. speak: replies are read aloud. rate: one of the speeds below.
+// Voice preferences on this device. Nothing listens or speaks until the user first asks for it.
+// enabled: voice help is offered at all. explained: the microphone message was accepted.
+// speak: replies are read aloud. autoRead: a new result is read without asking. rate: one of the speeds below.
 const storageKey = 'foodwise.voice'
 export const rates = [0.7, 0.85, 1, 1.2]
 
@@ -12,15 +13,20 @@ export function nextRate(rate, speed) {
 export function loadVoiceSettings(storage) {
   try {
     const stored = JSON.parse((storage ?? globalThis.localStorage).getItem(storageKey))
-    return { explained: stored?.explained === true, speak: stored?.speak === true,
+    return { enabled: stored?.enabled !== false, explained: stored?.explained === true, speak: stored?.speak === true,
+      autoRead: stored?.autoRead === true,
       rate: rates.includes(stored?.rate) ? stored.rate : 1 }
   } catch {
-    return { explained: false, speak: false, rate: 1 }
+    return { enabled: true, explained: false, speak: false, autoRead: false, rate: 1 }
   }
 }
 
+// Returns false when the choice could not be stored. It then lasts until the page closes.
 export function saveVoiceSettings(settings, storage) {
   try {
     (storage ?? globalThis.localStorage).setItem(storageKey, JSON.stringify(settings))
-  } catch { /* Storage may be unavailable. The choice then lasts until the page closes. */ }
+    return true
+  } catch {
+    return false
+  }
 }

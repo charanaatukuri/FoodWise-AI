@@ -47,8 +47,9 @@ export default function VoiceProvider({ select, children }) {
   // The language on screen. Work that waited for speech reads i18n.language, because this one can be out of date by then.
   const lang = shown.language
   const [shared] = useState(() => ({ screens: new Set(), announce() {} }))
-  // Only read when something happens, so a change needs no new render.
-  const [settings] = useState(() => ({ current: loadVoiceSettings() }))
+  // preferences is what the settings screen shows. Work that waited for speech reads the ref, which is never out of date.
+  const [preferences, setPreferences] = useState(() => loadVoiceSettings())
+  const settings = useRef(preferences)
   // Status: ready, listening, thinking, speaking or missed. silent means no voice was found for the reply.
   const [state, setState] = useState(quiet)
   const [explaining, setExplaining] = useState(false)
@@ -56,6 +57,8 @@ export default function VoiceProvider({ select, children }) {
   const turn = useRef(0)
   // What the last reply asked: numbered options, or a question whose yes runs a match.
   const pending = useRef({ options: [], question: null })
+  // Tries in a row that were not understood.
+  const misses = useRef(0)
   const last = useRef(null)
   const toldNoVoice = useRef(new Set())
   const keepMode = useRef(null)
@@ -76,7 +79,8 @@ export default function VoiceProvider({ select, children }) {
 
   function change(next) {
     settings.current = { ...settings.current, ...next }
-    saveVoiceSettings(settings.current)
+    setPreferences(settings.current)
+    return saveVoiceSettings(settings.current)
   }
 
   // A reply or a microphone in the old language makes no sense after a change by touch.
@@ -100,13 +104,12 @@ export default function VoiceProvider({ select, children }) {
     }
   }, [location])
 
-  async function respond(reply, heard) {
+  async function respond(reply, heard, aloud = settings.current.speak) {
     const id = turn.current
     const resting = reply?.missed ? 'missed' : 'ready'
     userTurn.current = false
-    const aloud = settings.current.speak
     // A question stays open when the answer was not understood.
-    if (!reply?.keep) pending.current = { options: reply?.options ?? [], question: reply?.question ?? null }
+    if (!reply?.keep) pending.current = { options: reply?.options ?? [], question: reply?.question ?? null, guess: reply?.guess }
     if (reply && !reply.forget) last.current = reply
     if (!reply) return setState(quiet)
     setState({ status: aloud ? 'speaking' : resting, heard, reply, silent: false })
@@ -154,26 +157,48 @@ export default function VoiceProvider({ select, children }) {
     setState({ ...quiet, status: 'listening' })
     const outcome = await listen({ lang })
     if (turn.current !== id) return
-    if (outcome.type !== 'heard') {
+    const match = outcome.type === 'heard' ? matchIntent(outcome.text, lang) : null
+    const missed = match ? match.intent === 'unclear' && !match.options.length : outcome.type === 'silent'
+    misses.current = missed ? misses.current + 1 : 0
+    const stuck = misses.current > 1 && { intent: 'stuck', slots: {} }
+    if (!match) {
+      if (stuck) return act(stuck, '')
       return respond({ say: outcome.type, forget: true, keep: true, missed: outcome.type === 'silent' }, '')
     }
     setState({ ...quiet, status: 'thinking', heard: outcome.text })
     await pause()
-    if (turn.current === id) await act(matchIntent(outcome.text, lang), outcome.text)
+    if (turn.current === id) await act(stuck || match, outcome.text)
   }
 
   useEffect(() => {
     shared.announce = reply => {
-      if (!settings.current.speak || userTurn.current) return
-      turn.current += 1
-      respond(reply, '')
+      const { enabled, speak: aloud, autoRead } = settings.current
+      if (!enabled || !aloud || userTurn.current) return
+      const id = ++turn.current
+      if (!reply.ready || !autoRead) return respond(reply, '')
+      // The result is not on the screen yet, and only the screen can hand it over.
+      pause().then(() => { if (turn.current === id) act(reply.question, '') })
     }
   })
 
   const voice = {
     ...state, supported: isSupported().listen, explaining, t,
-    text: state.reply && replyText(state.reply, app, lang),
+    text: state.reply && replyText(state.reply, app, lang, true),
     choices: state.reply ? choicesOf({ ...state.reply, ...(state.reply.keep && pending.current) }) : [],
+    preferences,
+    // Turning voice off also ends anything it is doing.
+    configure(next) {
+      if (next.enabled === false) {
+        setExplaining(false)
+        reset()
+      }
+      return change(next)
+    },
+    // Pressing the example asks for speech, so it is heard even before the first use of the microphone.
+    example() {
+      turn.current += 1
+      respond({ say: 'example', forget: true }, '', true)
+    },
     press() {
       if (!settings.current.explained) setExplaining(true)
       else if (state.status === 'listening') reset()
@@ -187,10 +212,12 @@ export default function VoiceProvider({ select, children }) {
     },
     choose(match) {
       turn.current += 1
+      misses.current = 0
       stop()
       act(match, '')
     },
     close() {
+      misses.current = 0
       setExplaining(false)
       reset()
     },

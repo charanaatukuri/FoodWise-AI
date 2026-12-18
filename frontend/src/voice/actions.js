@@ -12,6 +12,8 @@ import { allergenAnswer, compareAnswer, dateAnswer, namesLimit, nutrientAnswers,
 //   options, question  matches to choose from by number, or the match that a yes runs
 //   forget             "say that again" skips it
 //   missed, keep       nothing was understood, so an open question stays open
+//   guess              the options are only likely actions, not an answer to a question
+//   ready              a result just opened, so it may be read without asking
 //
 // app holds what the action needs:
 //   path, search, assisted   the current screen, without /assisted, and the mode
@@ -65,9 +67,32 @@ const examples = {
   '/scan/ingredients': ['scan_barcode', 'take_photo', 'continue', 'type_label', 'go_back'],
   '/scan/freshness': ['take_photo', 'continue', 'go_back', 'repeat'],
   '/my-allergies': ['add_allergy', 'scan_label', 'go_home', 'repeat'],
+  '/voice-settings': ['slower', 'faster', 'go_back', 'go_home'],
+}
+
+// What the user most likely wants on this screen, at most four. Each one must work there.
+function likely({ path, screen }) {
+  const next = screen('continue') && 'continue'
+  const list = screen('result') ? ['read_results', 'too_much', 'allergens', 'compare']
+    : screen('loading') ? ['go_back', 'go_home', 'help']
+      : packetOpen({ path, screen }) ? [next, 'go_back', 'go_home', 'help']
+        : path === '/scan/ingredients' ? (screen('rotate') ? [next, 'take_photo', 'rotate', 'type_label'] : ['scan_barcode', 'take_photo', 'type_label', 'go_home'])
+          : path === '/scan/freshness' ? [next, screen('take_photo') && 'take_photo', 'go_back', 'go_home']
+            : path === '/analyze/text' ? [next, 'go_home', 'change_language']
+              : path === '/' ? ['scan_label', 'type_label', 'my_allergies', 'change_language']
+                : ['scan_label', 'go_home', 'change_language']
+  return list.filter(Boolean).map(intent => match(intent))
 }
 
 const actions = {
+  // Two tries in a row were not understood, so the user chooses by number instead.
+  // A question that is still open comes first.
+  stuck(app) {
+    if (app.question) return { say: 'pressAnswer', forget: true, keep: true, missed: true }
+    const asked = app.options.length > 0 && !app.guess
+    return { say: 'stuck', options: asked ? app.options : likely(app), guess: !asked, forget: true, missed: true }
+  },
+  voice_settings: app => open('/voice-settings', 'openedSettings', app),
   go_home({ path, assisted, navigate }) {
     if (path === '/') return { say: 'alreadyHome' }
     navigate(modePath('/', assisted))
@@ -213,7 +238,8 @@ export function choicesOf({ options = [], question }) {
 }
 
 // The same text is shown and spoken. t reads every string, so voice uses the words that the screen shows.
-export function replyText(reply, t, lang) {
+// Only the numbered list is left out when shown, because the buttons below it say the same and must fit on a phone.
+export function replyText(reply, t, lang, shown = false) {
   const join = (names, type) => new Intl.ListFormat(lang === 'en' ? 'en-GB' : lang, { type }).format(names)
   const list = reply.allergens ? join(reply.allergens.map(key => t(`text.${key}`)), 'conjunction')
     : join((reply.list ?? []).map(key => `“${t(`voice.say_${key}`)}”`), 'disjunction')
@@ -221,6 +247,7 @@ export function replyText(reply, t, lang) {
     { list, barcode: t('ui.scanBarcode'), photos: t(reply.button ?? 'ui.browse'), analyze: t('ui.analyze') })
   if (reply.ask) return `${text} ${t(`voice.${reply.ask}`)}`
   if (!reply.options?.length) return text
+  if (shown) return reply.say === 'choose' ? t('voice.whichOne') : text
   const choices = join(choicesOf(reply).map(({ label, number }) => t(`voice.choice${number}`, { name: t(`voice.${label}`) })), 'disjunction')
   return [reply.say !== 'choose' && text, t('voice.choose', { list: choices })].filter(Boolean).join(' ')
 }

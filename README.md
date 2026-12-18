@@ -118,7 +118,9 @@ FoodWise looks in its own checked catalog first, then in these names. A name fou
 
 ## Voice
 
-Press the voice button and speak in the app language. English, Telugu and Hindi each have their own commands. Ask "What can I say?" for examples. Every action also works by touch and keyboard.
+Press the voice button and speak in the app language. English, Telugu and Hindi each have their own commands. Ask "What can I say?" for examples. Every action also works by touch and keyboard. After two tries in a row that FoodWise cannot understand, it offers up to four numbered buttons. Press one or say its number.
+
+Open "Voice settings" from the bottom of any page to turn voice off, to have results read without being asked, or to choose the speaking speed. The choices stay on the device.
 
 Voice can open every screen, go home or back, add an allergy after you confirm it, change the language, turn simple mode on or off, and speak slower or faster. It can also read a result and answer questions about nutrients, allergens and dates. On the scan page it can open the barcode camera, turn or replace the last photo, read the label, analyze it and compare two packets. A label photo still needs one press: voice moves to the photo button and says its name.
 

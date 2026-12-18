@@ -8,6 +8,7 @@ import Icon from './Icon.jsx'
 import LabelScan from './LabelScan.jsx'
 import MyAllergies from './MyAllergies.jsx'
 import TextAnalysis from './TextAnalysis.jsx'
+import VoiceSettings from './VoiceSettings.jsx'
 import { languages, queryLocale, savedLocale } from './locales.js'
 import { AssistedContext, basePath, isAssisted, modePath } from './mode.js'
 import VoiceButton from './voice/VoiceButton.jsx'
@@ -144,6 +145,7 @@ export default function App() {
           <Route path="/scan/ingredients" element={<LabelScan key={scanRun} />} />
           <Route path="/scan/freshness" element={<Freshness />} />
           <Route path="/my-allergies" element={<MyAllergies />} />
+          <Route path="/voice-settings" element={<VoiceSettings />} />
           <Route path="*" element={<Home />} />
         </Routes></div>
       </CompareContext>
@@ -155,6 +157,8 @@ export default function App() {
           <a href="https://world.openfoodfacts.org" rel="noreferrer">Open Food Facts</a>{' · '}
           <a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noreferrer">ODbL</a></p>
       </div>
+      {/* On every screen, so voice can be turned on again from anywhere. */}
+      <Link className="text-button" to={modePath('/voice-settings', assisted)}>{t('voice.settings')}</Link>
       <ServiceStatus />
     </div></footer>
   </VoiceProvider></AssistedContext>

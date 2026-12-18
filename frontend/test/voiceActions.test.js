@@ -92,6 +92,9 @@ test('replies are complete and stay in the chosen language', () => {
     ...['photosFull', 'photoAdded', 'noPhoto', 'rotated', 'backToPhotos', 'labelRead', 'compareStarted', 'compareReady', 'compareFirst', 'alternativesCompare', 'freshnessLimit',
       'ui.needTwo', 'ui.reading', 'ui.barcodeStarting', 'ui.barcodeAim', 'ui.cameraBlocked', 'ui.rotateFailed', 'ui.nothingFound'].map(say => ({ say })),
     tellAll('sendError'),
+    ...['pressAnswer', 'openedSettings', 'example'].map(say => ({ say })),
+    ...['/', '/scan/ingredients', '/my-allergies', '/scan/freshness'].map(path => run('stuck', screen({ path }))),
+    run('stuck', screen({ screen: name => name === 'result' ? () => {} : undefined })),
     ...['my_allergies', 'go_home', 'go_back', 'help', 'repeat', 'continue', 'yes', 'no', 'check_freshness', 'expiry_date', 'alternatives']
       .flatMap(intent => [run(intent, screen()), run(intent, screen({ path: '/' }))]),
     runIntent({ intent: 'unclear', options: ['check_freshness', 'expiry_date'].map(intent => ({ intent, slots: {} })) }, screen()),
@@ -104,6 +107,10 @@ test('replies are complete and stay in the chosen language', () => {
       assert.ok(text && text !== reply.say, `${language} ${reply.say}`)
       assert.doesNotMatch(text, /{{|undefined/)
       if (language !== 'en') assert.doesNotMatch(text, /[a-z]/i)
+      const shown = replyText(reply, translators[index], language, true)
+      assert.ok(shown && !shown.includes('voice.'))
+      if (!reply.options?.length) assert.equal(shown, text)
+      else assert.ok(shown.length < text.length)
     }
   })
 })
@@ -122,7 +129,7 @@ test('every example and button the app shows is understood', () => {
 })
 
 test('every screen opens in the current mode', () => {
-  for (const [intent, path] of Object.entries({ scan_label: '/scan/ingredients', type_label: '/analyze/text', check_freshness: '/scan/freshness', my_allergies: '/my-allergies' })) {
+  for (const [intent, path] of Object.entries({ scan_label: '/scan/ingredients', type_label: '/analyze/text', check_freshness: '/scan/freshness', my_allergies: '/my-allergies', voice_settings: '/voice-settings' })) {
     for (const [assisted, address] of [[false, path], [true, `/assisted${path}`]]) {
       const app = screen({ path: '/', assisted })
       run(intent, app)
@@ -271,15 +278,44 @@ test('a voice always matches the language, and one on the device is preferred', 
 })
 
 test('voice starts off and survives broken or missing storage', () => {
-  const off = { explained: false, speak: false, rate: 1 }
+  const off = { enabled: true, explained: false, speak: false, autoRead: false, rate: 1 }
   const store = new Map()
   const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) }
   assert.deepEqual(loadVoiceSettings(storage), off)
-  saveVoiceSettings({ explained: true, speak: true, rate: 0.85 }, storage)
-  assert.deepEqual(loadVoiceSettings(storage), { explained: true, speak: true, rate: 0.85 })
+  assert.equal(saveVoiceSettings({ enabled: false, explained: true, speak: true, autoRead: true, rate: 0.85 }, storage), true)
+  assert.deepEqual(loadVoiceSettings(storage), { enabled: false, explained: true, speak: true, autoRead: true, rate: 0.85 })
   assert.deepEqual(loadVoiceSettings({ getItem: () => '{broken' }), off)
   assert.equal(loadVoiceSettings({ getItem: () => '{"rate":9}' }).rate, 1)
   const blocked = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('blocked') } }
   assert.deepEqual(loadVoiceSettings(blocked), off)
   assert.doesNotThrow(() => saveVoiceSettings(off, blocked))
+})
+
+test('after two failed tries every screen offers three or four actions that work there', () => {
+  const on = (path, ...names) => screen({ path, screen: name => names.includes(name) ? () => {} : undefined })
+  const screens = {
+    home: on('/'), scan: on('/scan/ingredients', 'scan_barcode', 'take_photo', 'type_label', 'continue'),
+    photos: on('/scan/ingredients', 'scan_barcode', 'take_photo', 'retake', 'rotate', 'type_label', 'continue'),
+    check: on('/scan/ingredients', 'go_back', 'continue'), loading: on('/analyze/text', 'go_back', 'loading'),
+    result: on('/scan/ingredients', 'go_back', 'result', 'compare'), type: on('/analyze/text', 'continue'),
+    fresh: on('/scan/freshness', 'take_photo', 'continue'), allergies: on('/my-allergies', 'save_allergies'), settings: on('/voice-settings'),
+  }
+  for (const [name, app] of Object.entries(screens)) {
+    const reply = run('stuck', app)
+    assert.ok(reply.options.length >= 3 && reply.options.length <= 4, name)
+    assert.ok(reply.missed && reply.guess, name)
+    assert.deepEqual(choicesOf(reply).map(({ number }) => number), reply.options.map((_, index) => index + 1))
+    if (name === 'result') continue
+    for (const option of reply.options) assert.notEqual(runIntent(option, app)?.say, 'notHere', `${name} ${option.intent}`)
+  }
+})
+
+test('two failed tries keep what was asked, but never old guesses', () => {
+  const question = { intent: 'read_results', slots: {} }
+  assert.deepEqual([run('stuck', screen({ question })).say, run('stuck', screen({ question })).keep], ['pressAnswer', true])
+  const { options } = run('change_language', screen())
+  assert.equal(run('stuck', screen({ options })).options, options)
+  const home = run('stuck', screen({ path: '/' }))
+  assert.notDeepEqual(run('stuck', screen({ path: '/my-allergies', options: home.options, guess: true })).options, home.options)
+  assert.equal(runIntent({ intent: 'number', slots: { number: 2 } }, screen({ path: '/', options: home.options })).say, 'openedType')
 })

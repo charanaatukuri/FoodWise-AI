@@ -65,7 +65,7 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
     if (!next) return
     setState(named(next))
     if (next.type === 'error') announce({ say: `text.${next.message}` })
-    else announce({ say: kept ? 'compareReady' : 'resultReady', question: { intent: kept ? 'compare' : 'read_results', slots: {} }, forget: true })
+    else announce({ say: kept ? 'compareReady' : 'resultReady', question: { intent: kept ? 'compare' : 'read_results', slots: {} }, forget: true, ready: true })
   }
 
   // The name identifies the packet in a comparison.
