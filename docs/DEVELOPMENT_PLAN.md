@@ -5,14 +5,14 @@
 
 ## Product and release scope
 
-FoodWise AI is one guest-first application with two guided workflows. Packaged-food analysis is the highest priority. It explains ingredients, allergens, consumption-based nutrition and practical alternatives. The second workflow describes the visible condition of supported produce and presents reviewed storage guidance. Both share English, Telugu and Hindi, assisted mode and accessible reports.
+FoodWise AI is one guest-first application for packaged food. It explains ingredients, allergens, consumption-based nutrition and practical alternatives. Every screen supports English, Telugu and Hindi, assisted mode and accessible reports.
 
 | Release level | Deliverables |
 |---|---|
 | Essential working prototype | A guest can capture or upload a real Indian food label, confirm OCR findings, read reviewed ingredient and allergen cards, and adjust consumption quantities. Establish all three locales and accessible controls from the start. |
-| Hackathon-ready MVP | Add rule-based alternatives, side-by-side comparison, validated apple and banana freshness, reviewed storage with live weather context, spoken guidance, assisted and caregiver modes, PWA, NFC, QR and direct scanner links. |
+| Hackathon-ready MVP | Add rule-based alternatives, side-by-side comparison, spoken guidance, assisted and caregiver modes, PWA, NFC, QR and direct scanner links. |
 | Professional enhancements | Barcode and product search, advanced speech and authentication, accounts and password reset, trusted sessions, favorites, saved comparisons and history, inventory and reminders, home-screen shortcuts, automatic capture and reduced-motion-aware animations. Google sign-in, OTP and other providers are optional. |
-| Future development and research | Validate oranges, tomatoes, potatoes and cucumbers after the initial crops. Consider additional languages, device voice shortcuts, WhatsApp, sensors, native widgets and access buttons. Shelf-life regression requires genuine longitudinal data. |
+| Future development and research | Consider additional languages, device voice shortcuts, WhatsApp, sensors, native widgets and access buttons. |
 
 Confirm hackathon rules on code, data, pretraining and weights before preparing event work. Favor one reliable end-to-end demonstration with real inputs and measured results.
 
@@ -23,15 +23,13 @@ flowchart LR
     A["Web, PWA, NFC, QR, direct links"] --> R["React"]
     R -->|"Public HTTPS REST API"| S["Spring Boot"]
     S --> D[("MySQL")]
-    S --> E["Weather and optional product providers"]
+    S --> E["Optional product providers"]
     S -->|"Private versioned REST API"| F["One FastAPI service"]
     F --> I["OCR, ingredients, nutrition and recommendations"]
-    F --> V["Freshness inference and storage rules"]
     K["Reviewed versioned knowledge data"] --> F
-    T["Offline model training and evaluation"] --> V
 ```
 
-React owns the capture, confirmation, localization, accessible UI, charts, PWA, QR and browser speech. Spring owns public validation, limits, orchestration, provider calls, persistence and eventual account authorization. A single FastAPI service contains separately testable OCR, ingredient, nutrition, recommendation, freshness and storage modules. It consumes reviewed, versioned data bundles and the selected model. Keep model training offline. Use Vite's development proxy and one public HTTPS origin in staging. Carry request IDs across services. Bound upload size, decoded image dimensions, concurrency and timeouts. Guest reports are session-only and temporary uploads are cleaned up.
+React owns the capture, confirmation, localization, accessible UI, charts, PWA, QR and browser speech. Spring owns public validation, limits, orchestration, provider calls, persistence and eventual account authorization. A single FastAPI service contains separately testable OCR, ingredient, nutrition and recommendation modules. It consumes reviewed, versioned data bundles. Use Vite's development proxy and one public HTTPS origin in staging. Carry request IDs across services. Bound upload size, decoded image dimensions, concurrency and timeouts. Guest reports are session-only and temporary uploads are cleaned up.
 
 ## Toolchain and dependency policy
 
@@ -39,10 +37,10 @@ React owns the capture, confirmation, localization, accessible UI, charts, PWA, 
 |---|---|
 | Frontend | React 19, Vite 8, React plugin 6, Tailwind CSS 4 via PostCSS, React Router 7, React i18next, Recharts, Lucide, Fetch, vite-plugin-pwa 1.3 and qrcode.react. Add ZXing and Framer Motion with their features. |
 | Java | Existing JDK 17, Spring Boot 4.2, MVC, Validation, Actuator, Boot-managed MySQL Connector/J, springdoc 3.2.1, and JPA/Flyway when persistence needs them. Add Spring Security for accounts. |
-| Python | Existing Python 3.12 and project .venv. FastAPI, Uvicorn, Pydantic 2 and multipart uploads. OpenCV headless, EasyOCR with CPU PyTorch and torchvision. TensorFlow 2.21 and compatible Keras 3 for freshness. Rules and aliases first. Introduce RapidFuzz, spaCy or scikit-learn when a concrete need and evaluation justify them. |
-| Platform and tests | Reuse MySQL Server 8.0, Node 26 and npm 11. Vitest, Testing Library, JUnit, Spring MVC tests, pytest, Playwright, Swagger and Postman. Use permitted GPU training only if needed. |
+| Python | Existing Python 3.12 and project .venv. FastAPI, Uvicorn, Pydantic 2 and multipart uploads. OpenCV headless, EasyOCR with CPU PyTorch and torchvision. Rules and aliases first. Introduce RapidFuzz, spaCy or scikit-learn when a concrete need and evaluation justify them. |
+| Platform and tests | Reuse MySQL Server 8.0, Node 26 and npm 11. Vitest, Testing Library, JUnit, Spring MVC tests, pytest, Playwright, Swagger and Postman. |
 
-Version lines are planning candidates. Before each approved installation, verify stable upstream releases, npm engine and peer ranges, Java requirements, Python 3.12 Windows wheels, and shared NumPy/native dependencies. After installation, verify a clean build and representative inference before locking versions. Benchmark OCR alone, freshness alone and both together for peak RAM, cold startup, first-request latency and warm inference. Start CPU-first. Compare eager startup with one-time lazy initialization if measurements warrant it. Request approval before downloads, including wrapper distributions, packages, datasets, pretrained weights and runtime artifacts.
+Version lines are planning candidates. Before each approved installation, verify stable upstream releases, npm engine and peer ranges, Java requirements, Python 3.12 Windows wheels, and shared NumPy/native dependencies. After installation, verify a clean build and representative inference before locking versions. Benchmark OCR for peak RAM, cold startup, first-request latency and warm inference. Start CPU-first. Compare eager startup with one-time lazy initialization if measurements warrant it. Request approval before downloads, including wrapper distributions, packages, datasets, pretrained weights and runtime artifacts.
 
 Use the official Maven Wrapper exclusively for Spring Boot builds, tests, packaging and development runs. Use Windows scripts locally and Linux scripts in CI. Track backend/mvnw, backend/mvnw.cmd, backend/.mvn/wrapper/, backend/pom.xml and backend/src/. Pin the Maven distribution and checksum. Maven 3.9.16 is the proposed baseline. A global Maven installation is unnecessary and its absence is no blocker.
 
@@ -54,7 +52,7 @@ Use the official Maven Wrapper exclusively for Spring Boot builds, tests, packag
 .\mvnw.cmd spring-boot:run
 ```
 
-Document these in README.md once scaffolded, along with npm.cmd ci from frontend/ and .\.venv\Scripts\python.exe -m pip install -r ai-service/requirements.txt from the root when the manifests exist. Reuse existing Windows security settings and PowerShell execution policy. [Apache Maven Wrapper](https://maven.apache.org/tools/wrapper/) · [Vite 8](https://vite.dev/blog/announcing-vite8) · [Spring Boot requirements](https://docs.spring.io/spring-boot/system-requirements.html) · [TensorFlow wheels](https://www.tensorflow.org/install/pip) · [EasyOCR](https://github.com/JaidedAI/EasyOCR)
+Document these in README.md once scaffolded, along with npm.cmd ci from frontend/ and .\.venv\Scripts\python.exe -m pip install -r ai-service/requirements.txt from the root when the manifests exist. Reuse existing Windows security settings and PowerShell execution policy. [Apache Maven Wrapper](https://maven.apache.org/tools/wrapper/) · [Vite 8](https://vite.dev/blog/announcing-vite8) · [Spring Boot requirements](https://docs.spring.io/spring-boot/system-requirements.html) · [EasyOCR](https://github.com/JaidedAI/EasyOCR)
 
 ## Packaged-food flow
 
@@ -64,25 +62,16 @@ Document these in README.md once scaffolded, along with npm.cmd ci from frontend
 4. Show professional ingredient health cards with name, purpose, code, allergens, evidence-based considerations, excess consumption context, affected population, sources and uncertainty. Put key findings first, with a detailed expandable view and Read Aloud. Preserve the distinction between presence, exposure and individual risk. Use daily references only when the applicable standard and population are documented. Ingredient presence alone cannot predict individual symptoms or disease.
 5. Filter alternatives for restrictions and rank transparently by category, intended use, preparation, portion, nutrition and preferences. Curate chips versus roasted makhana, instant noodles versus homemade vegetable noodles, and fried versus steamed momos. Offer dairy paneer against non-dairy alternatives when the user specifically prefers dairy and has no relevant restriction. Show amount-based trade-offs, reasons, sources and missing fields in an adjustable side-by-side chart and table. Offer three to five options when evidence supports them. Evaluate scikit-learn similarity only if it improves relevance over rules. [FSSAI labelling regulations](https://fssai.gov.in/docs/food-law/regulations/Comp_Labelling_Display_Version_IX_04_12_2026.pdf)
 
-## Freshness and storage flow
-
-Accept a photo and manual crop selection, with optional age, whole/cut state, storage method, measured temperature and city or consented coarse location. Start with apples and bananas subject to data quality and licence. Compare a custom CNN and MobileNetV2 on identical grouped splits. Deploy one selected .keras artifact with preprocessing, labels, thresholds, model version and checksum. Confirm automatic crop recognition after validation. Start with classes supported by the data and add intermediate deterioration only with reliable labels. Return uncertain or unsupported outcomes explicitly.
-
-Use Open-Meteo for timestamped outdoor context and a manual city fallback. Keep actual storage measurements separate. Reviewed FoodKeeper and other applicable guidance informs storage and preservation tips. Show a conditional freshness window only when source and input support it. A photo describes visible condition and cannot establish food safety or an exact remaining shelf life. Localize the report, uncertainty, storage guidance and Read Aloud. [Open-Meteo](https://open-meteo.com/en/pricing) · [FoodKeeper](https://www.foodsafety.gov/keep-food-safe/foodkeeper-app)
-
 ## Data shortlist and evaluation
 
 | Candidate | Size, licence and use |
 |---|---|
-| Fresh and Rotten Fruits Dataset for Machine-Based Evaluation of Fruit Quality | 3,200 original images and 12,335 published augmentations, CC BY 4.0. Eight fruits including apples, bananas and oranges. First binary-label training candidate. Audit specimen grouping and use originals for independent splitting. [Mendeley Data](https://data.mendeley.com/datasets/bdd69gyhv8/1) |
-| FruitNet | 14,700+ processed images, CC BY 4.0. Six fruits including apples, bananas and oranges. Audit what good, bad and mixed labels mean before mapping. [Mendeley Data](https://data.mendeley.com/datasets/b6fftwbr2v/1) |
-| Fruits fresh and rotten for classification | 3.8 GB archive, listed as CC BY 4.0 on Zenodo. Apples, bananas and oranges. Backup subject to provenance, duplicate and split checks. [Zenodo](https://zenodo.org/records/4788775) |
 | PackSense India | 25,894 Indian packaged-product records derived from Open Food Facts. ODbL database and separately governed contents. Candidate for product sampling, with no images or verified OCR annotations. [Dataset card](https://huggingface.co/datasets/PackSense/packsense-india) |
-| Team-collected photos | Start with a proposed 30–50 distinct Indian products and an independent produce phone test set. Clear collection and redistribution permissions. Annotate allergens, ingredients, numeric values, units and bases. Capture across scripts, lighting and layouts. Group labels by product and produce by specimen or capture session. |
+| Team-collected photos | Start with a proposed 30–50 distinct Indian products. Clear collection and redistribution permissions. Annotate allergens, ingredients, numeric values, units and bases. Capture across scripts, lighting and layouts. Group labels by product. |
 
-Audit licences, provenance and permitted uses before downloading. Keep duplicates and specimens together and use proposed 70/15/15 grouped splits where counts allow. Augment training only. Measure held-out OCR numeric/unit correctness and missed allergen declarations. For freshness report accuracy, per-class precision, recall and F1, confusion matrix, rejection coverage and latency. Inspect spoiled samples classified as fresh-looking, normal ripening errors and incorrect crop selections. Validate on independent phones. Publish measured results and gaps.
+Audit licences, provenance and permitted uses before downloading. Keep duplicates together and use proposed 70/15/15 grouped splits where counts allow. Augment training only. Measure held-out OCR numeric/unit correctness and missed allergen declarations. Validate on independent phones. Publish measured results and gaps.
 
-Start with a small reviewed ingredient and alternative set for demo foods and expand toward 100–200 records. Capture language, ingredient aliases, evidence and review dates. Use FSSAI, WHO/JECFA, ICMR-NIN, FoodKeeper and FoodData Central where applicable. Add Open Food Facts for secondary lookup and USDA FoodData Central live API if necessary. Check quotas, attribution, reuse terms and server-side key handling. A paid generative AI API is unnecessary. [Open Food Facts API](https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/) · [FoodData Central API](https://fdc.nal.usda.gov/api-guide/)
+Start with a small reviewed ingredient and alternative set for demo foods and expand toward 100–200 records. Capture language, ingredient aliases, evidence and review dates. Use FSSAI, WHO/JECFA, ICMR-NIN and FoodData Central where applicable. Add Open Food Facts for secondary lookup and USDA FoodData Central live API if necessary. Check quotas, attribution, reuse terms and server-side key handling. A paid generative AI API is unnecessary. [Open Food Facts API](https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/) · [FoodData Central API](https://fdc.nal.usda.gov/api-guide/)
 
 ## REST API and data design
 
@@ -94,8 +83,7 @@ Spring publishes OpenAPI and a Postman collection. Agree on examples before para
 | POST /api/food/scan | Images and optional OCR language → editable fields, raw text, source and quality flags. |
 | POST /api/food/analyze, /api/food/nutrition | Confirmed label, basis, quantities and optional restrictions → analysis, allergens, computed values, missing fields and sources. |
 | POST /api/food/alternatives, /api/food/compare | Category, restrictions, foods and portions → ranking, reasons and comparable nutrition with evidence. |
-| POST /api/freshness/predict, /api/freshness/storage | Crop and photo or storage context → visible outcome, model version, uncertainty and sourced guidance. |
-| GET /api/weather, /api/languages, /api/access/qr | City/coarse coordinates or allowlisted route and locale → outdoor context, language list or public link. |
+| GET /api/languages, /api/access/qr | Allowlisted route and locale → language list or public link. |
 | POST /api/voice/intent | Transcript and locale → command or clarification. Optional voice recognition endpoint later. |
 | Secondary | Barcode/product lookup, register/login/logout/reset/profile, saved reports, comparisons, preferences, favorites, reminders and inventory. Validate ownership for private resources. |
 
@@ -111,7 +99,6 @@ erDiagram
     INGREDIENTS ||--o{ HEALTH_REFERENCES : documents
     SOURCE_REFERENCES ||--o{ HEALTH_REFERENCES : supports
     SOURCE_REFERENCES ||--o{ FOOD_ALTERNATIVES : supports
-    SOURCE_REFERENCES ||--o{ STORAGE_GUIDELINES : supports
     PRODUCTS ||--o{ PRODUCT_INGREDIENTS : lists
     INGREDIENTS ||--o{ PRODUCT_INGREDIENTS : appears_in
     PRODUCTS ||--o{ NUTRITION_INFORMATION : declares
@@ -119,7 +106,6 @@ erDiagram
     USERS ||--o{ USER_ALLERGIES : declares
     USERS ||--o{ USER_DIETARY_PREFERENCES : declares
     USERS ||--o{ FOOD_SCANS : saves
-    USERS ||--o{ FRESHNESS_SCANS : saves
     USERS ||--o{ FOOD_COMPARISONS : saves
     FOOD_COMPARISONS ||--|{ FOOD_COMPARISON_ITEMS : includes
     USERS ||--o{ FAVORITE_ALTERNATIVES : saves
@@ -132,10 +118,10 @@ Use parameterized access, validation, rate limits, upload decoding and size caps
 
 ## Accessibility and interface
 
-- Five assisted actions: Scan packaged food, Check food freshness, Speak to FoodWise, Change language and Help. Guide one step at a time with large targets, predictable navigation, adjustable text and speech speed, keyboard focus, high contrast, screen-reader labels and text warnings. Use the project palette, accessible chart equivalents and reduced-motion-aware transitions.
+- Four assisted actions: Scan packaged food, Speak to FoodWise, Change language and Help. Guide one step at a time with large targets, predictable navigation, adjustable text and speech speed, keyboard focus, high contrast, screen-reader labels and text warnings. Use the project palette, accessible chart equivalents and reduced-motion-aware transitions.
 - Translate navigation, instructions, reports, recommendations, errors and warnings into English, Telugu and Hindi. Provide spoken language names where available. Prefer an explicit deep-link locale, then a saved preference, then language selection. Preserve original label text, units and additive codes.
 - Use interaction-triggered speech, push-to-talk where supported, ambiguity clarification and visual alternatives. Verify Telugu and Hindi on actual phones early, together with QR and NFC access.
-- Provide /access/nfc, /scan/ingredients, /scan/freshness, /assisted, /assisted?lang=te and /assisted?lang=hi. Use public short HTTPS NDEF URI records on NTAG213 tags, and printable QR cards for home, scans, assisted mode, language and installation help. Add PWA manifest, icons, service worker, offline shell, updates and localized install guidance. Live analysis needs connectivity. Add shortcuts as supported, enabling My Kitchen with inventory.
+- Provide /access/nfc, /scan/ingredients, /assisted, /assisted?lang=te and /assisted?lang=hi. Use public short HTTPS NDEF URI records on NTAG213 tags, and printable QR cards for home, scans, assisted mode, language and installation help. Add PWA manifest, icons, service worker, offline shell, updates and localized install guidance. Live analysis needs connectivity. Add shortcuts as supported, enabling My Kitchen with inventory.
 - Let caregivers configure language, text size, speech, default mode and preferred scan. Keep non-sensitive defaults locally. Maintain immediate guest access. Use spoken and visual camera guidance and manual capture.
 
 ## Team and repository
@@ -146,8 +132,8 @@ Use parameterized access, validation, rate limits, upload decoding and size caps
 | 2. Frontend and accessibility | Wireframe assisted and correction flows using agreed fields; verify keyboard/touch flow and Telugu/Hindi speech or fallback on target phones. |
 | 3. Backend and database | Prepare wrapper, upload validation and database gate after approvals; demonstrate wrapper build/test and a structured invalid-upload error. |
 | 4. OCR, NLP and voice | Agree annotations with Member 6 and use permitted images; quantify held-out numeric/unit/allergen extraction and demonstrate correction. |
-| 5. Deep learning | Audit candidate data and event rules; review split manifest and evaluation protocol before reproducible CNN/MobileNetV2 comparison. |
-| 6. Data and recommendations | Use representative labels and UX examples; deliver reviewed multilingual ingredients, nutrition, alternatives, weather and storage with sources and gaps. |
+| 5. Testing and evaluation | Check event rules and label photo permissions; measure OCR and analysis results on held-out labels. |
+| 6. Data and recommendations | Use representative labels and UX examples; deliver reviewed multilingual ingredients, nutrition and alternatives with sources and gaps. |
 
 Use one monorepo. API contracts precede parallel implementation. Use protected main, short-lived feature branches and small pull requests with a teammate review and passing checks. Review shared contract changes with both owners. Review the initial tracked baseline and confirm the authorized GitHub remote in Phase 1. Commit or push only with approval. Track locks, wrapper, reviewed reference data and permitted small fixtures. Keep environments, secrets, large datasets and weights, dependencies and generated builds outside Git.
 
@@ -177,10 +163,9 @@ FoodWise-AI/
 │   ├── main.py, requirements.txt
 │   ├── routes/, schemas/, preprocessing/, ocr/
 │   ├── ingredient_analysis/, nutrition/, recommendations/
-│   └── freshness/, storage/, voice/, integrations/, models/, tests/
-├── ml-training/notebooks/, training/, evaluation/
+│   └── voice/, integrations/, models/, tests/
 ├── data/
-│   └── ingredients.csv, ingredient_translations.json, alternatives.csv, storage_guidelines.csv
+│   └── ingredients.csv, ingredient_translations.json, alternatives.csv
 ├── database/schema.sql, seed_data.sql
 ├── tests/e2e/, fixtures/
 └── hardware/nfc_setup.md, qr_access.md
@@ -188,17 +173,17 @@ FoodWise-AI/
 
 ## Roadmap and completion gates
 
+Phases 5 and 6 covered freshness and storage of fresh produce. They were removed from scope on 19 December 2026.
+
 | Phase | Exit criteria |
 |---|---|
 | 1. Foundation and environment | Save approved plan, validate event rules, review existing Git baseline and remote, agree contracts, schema and wireframes, verify allowed dependency combinations and reproducible wrapper/Windows setup, confirm approved dedicated MySQL connectivity and early phone tests. |
 | 2. Basic app | React, Spring and FastAPI connect; guest locale selection, health checks and upload work. Show localized recovery for invalid upload, denied permission and unavailable AI. |
 | 3. Ingredient intelligence | One real label completes the guest workflow. OCR correction, reviewed health cards, allergen confirmation and all quantities pass tests including unavailable versus zero. Essential prototype complete. |
 | 4. Recommendations | Rule-based filtering, ranking, charts and comparison work on reviewed examples with source, restriction and quantity tests. |
-| 5. Freshness intelligence | Audit data, compare both models, deploy evaluated apple/banana coverage, verify rejection, independent phone data and CPU inference. |
-| 6. Storage and environment | Weather and manual city fallback work. Tested rules cover whole/cut status, conditions and provider failure. Conditional estimates are sourced. |
-| 7. Accessibility | Deliver assisted and caregiver modes, PWA, NFC/QR, speech and links. Walk both scans in all three languages on physical devices, with permission, offline and keyboard/screen-reader checks. |
+| 7. Accessibility | Deliver assisted and caregiver modes, PWA, NFC/QR, speech and links. Walk the label scan in all three languages on physical devices, with permission, offline and keyboard/screen-reader checks. |
 | 8. Professional enhancements | Deliver approved secondary features incrementally with ownership, consent, retention/deletion and account tests. Defer these from the hackathon release when needed. |
-| 9. Verification and release | Run regression and deployment checks, rehearse and report measured model results and limits. Verify migrations and rollback, release over HTTPS and update documentation. |
+| 9. Verification and release | Run regression and deployment checks, rehearse and report measured results and limits. Verify migrations and rollback, release over HTTPS and update documentation. |
 
 At each gate record the decisions, files, commands, examples, errors and test results. Use labeled fixtures during development and replace them with tested live behavior for completed flows. Maintain README.md and the progress tracker and obtain review before advancing.
 
@@ -208,12 +193,12 @@ At each gate record the decisions, files, commands, examples, errors and test re
 |---|---|
 | 0–3 h | Confirm event rules, allowed assets, interfaces, service startup, phone access and demo inputs. |
 | 3–10 h | Connect guest UI, Java upload and OCR while reviewing reference data and running permitted model work. Integrate as each approved gate is met. |
-| 10–17 h | Integrate recommendations, validated freshness, weather/storage and assisted access. |
+| 10–17 h | Integrate recommendations and assisted access. |
 | 17–21 h | Freeze scope, run mobile and multilingual checks and rehearse deployment and recovery. |
-| 21–24 h | Rehearse and present measured outcomes, with time reserved to fix demo issues. Explain actual freshness coverage if its release gate is missed. |
+| 21–24 h | Rehearse and present measured outcomes, with time reserved to fix demo issues. |
 
 ### Verification and deployment
 
-Unit-test parsing, unit conversion, allergens, ranking, storage rules, localization and intents. Contract-test Spring–FastAPI and provider failures. Use an isolated test schema, end-to-end Playwright flows and real phones for NFC, QR, offline behavior, permission denial and speech. Test reflective/blurred labels, unknown fields, incorrect crops, poor lighting and low confidence. Deploy React and Spring behind public TLS on measured Linux capacity with private FastAPI and MySQL. Pin releases and models, verify readiness and migrations, and maintain a rollback version and rehearsed local fallback.
+Unit-test parsing, unit conversion, allergens, ranking, localization and intents. Contract-test Spring–FastAPI and provider failures. Use an isolated test schema, end-to-end Playwright flows and real phones for NFC, QR, offline behavior, permission denial and speech. Test reflective/blurred labels, unknown fields, poor lighting and low confidence. Deploy React and Spring behind public TLS on measured Linux capacity with private FastAPI and MySQL. Pin releases and models, verify readiness and migrations, and maintain a rollback version and rehearsed local fallback.
 
-Demonstrate physical QR/NFC access, Telugu assisted mode, a real label and correction, portion comparison, then evaluated produce with guidance. Show actual metrics and limits. Identify sample reports as examples if used for connectivity recovery.
+Demonstrate physical QR/NFC access, Telugu assisted mode, a real label and correction, and portion comparison. Show actual metrics and limits. Identify sample reports as examples if used for connectivity recovery.

@@ -140,9 +140,7 @@ summary { min-height: var(--tap); padding-block: .6rem; font-weight: 650; }
 .meaning-code { color: #f6dc9b; font-weight: 700; }
 .meaning-text { font-size: 1.3rem; font-weight: 600; line-height: 1.4; }
 .hero h1 { white-space: pre-line; }
-.feature-grid { display: grid; gap: 1.25rem; }
-.feature { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: 1.6rem; background: linear-gradient(var(--sage), var(--card) 9rem); box-shadow: var(--shadow); }
-.feature-main { background: linear-gradient(var(--turmeric-soft), var(--card) 9rem); }
+.feature { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: 1.6rem; background: linear-gradient(var(--turmeric-soft), var(--card) 9rem); box-shadow: var(--shadow); }
 .feature { position: relative; }
 /* A stronger shadow that fades in by opacity when the card lifts. */
 .feature::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 1.2rem 2.4rem rgb(62 52 20 / .16); opacity: 0; pointer-events: none; }
@@ -180,9 +178,6 @@ summary { min-height: var(--tap); padding-block: .6rem; font-weight: 650; }
 .turns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); gap: .5rem; }
 .gallery img { width: 100%; height: 11rem; object-fit: contain; border: 1px solid var(--line); border-radius: .7rem; background: #f1f3ef; }
 .count { margin-top: .75rem; }
-.sample { display: grid; gap: .75rem; margin-top: 1.25rem; padding: 1.25rem; border: 3px dashed var(--amber); border-radius: 1rem; background: var(--card); }
-.sample-flag { justify-self: start; padding: .25rem .75rem; background: var(--amber-ink); color: #fff; font-weight: 700; }
-.sample-overall { display: flex; gap: .75rem; align-items: center; padding: .9rem 1rem; border-radius: .7rem; background: var(--amber-soft); color: var(--amber-ink); }
 
 /* Label text and results */
 .quantity-grid { display: grid; gap: .75rem; margin-top: .75rem; }
@@ -312,7 +307,7 @@ summary { min-height: var(--tap); padding-block: .6rem; font-weight: 650; }
   .overview > :only-child { grid-column: 1 / -1; }
   .overview .gallery { grid-template-columns: repeat(auto-fit, 9rem); width: min(19rem, 30vw); }
   .analysis-section input { max-width: 20rem; }
-  .feature-grid, .home-split, .allergen-grid, .quantity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-split, .allergen-grid, .quantity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .overview dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .how { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

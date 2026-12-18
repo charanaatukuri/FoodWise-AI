@@ -46,15 +46,13 @@ const phrases = {
     te: ['వద్దు', 'లేదు', 'కాదు', 'ఇప్పుడు వద్దు', 'అక్కర్లేదు', 'నో'],
     hi: ['नहीं', 'जी नहीं', 'अभी नहीं', 'नहीं चाहिए', 'ना', 'रहने दो'],
   },
-  check_freshness: {
-    en: ['Is this food fresh?', 'fresh?', 'is it still good', 'is this spoiled', 'has it gone bad', 'check freshness'],
-    te: ['ఇది తాజాగా ఉందా?', 'తాజాగా ఉందా', 'ఇది పాడైందా', 'ఇది ఫ్రెష్‌గా ఉందా', 'చెడిపోయిందా', 'తాజాదనం'],
-    hi: ['क्या यह खाना ताज़ा है?', 'ताजा है', 'यह खराब है क्या', 'ताज़गी जाँचें', 'सड़ा हुआ', 'क्या यह बासी है'],
-  },
   expiry_date: {
-    en: ['Expiry date', 'expiry?', 'has it expired', 'when does it expire', 'best before', 'use by date'],
-    te: ['గడువు తేదీ', 'గడువు?', 'తేదీ చెప్పు', 'ఎక్స్‌పైరీ డేట్', 'ఎప్పటి వరకు వాడాలి', 'ఎక్స్‌పైరీ'],
-    hi: ['समाप्ति तिथि', 'एक्सपायरी डेट', 'तारीख बताओ', 'कब तक खा सकते हैं', 'एक्सपायरी', 'क्या यह एक्सपायर हो गया'],
+    en: ['Expiry date', 'expiry?', 'has it expired', 'when does it expire', 'best before', 'use by date',
+      'Is this food fresh?', 'fresh?', 'is it still good', 'is this spoiled', 'has it gone bad', 'has this food spoiled'],
+    te: ['గడువు తేదీ', 'గడువు?', 'తేదీ చెప్పు', 'ఎక్స్‌పైరీ డేట్', 'ఎప్పటి వరకు వాడాలి', 'ఎక్స్‌పైరీ',
+      'ఇది తాజాగా ఉందా?', 'తాజాగా ఉందా', 'ఇది పాడైందా', 'ఇది ఫ్రెష్‌గా ఉందా', 'చెడిపోయిందా', 'తాజాదనం'],
+    hi: ['समाप्ति तिथि', 'एक्सपायरी डेट', 'तारीख बताओ', 'कब तक खा सकते हैं', 'एक्सपायरी', 'क्या यह एक्सपायर हो गया',
+      'क्या यह खाना ताज़ा है?', 'ताजा है', 'यह खराब है क्या', 'ताज़गी जाँचें', 'सड़ा हुआ', 'क्या यह बासी है'],
   },
   alternatives: {
     en: ['What can I eat instead?', 'instead?', 'something healthier', 'is there an alternative', 'a better option', 'show other option'],
@@ -178,7 +176,7 @@ test('two equally likely intents are offered as a choice', () => {
   assert.deepEqual(names('back or home', 'en'), ['go_back', 'go_home'])
   assert.deepEqual(names('హోమ్ లేదా వెనక్కి', 'te'), ['go_home', 'go_back'])
   assert.deepEqual(names('रुको या मदद', 'hi'), ['stop', 'help'])
-  assert.equal(matchIntent('is it fresh or spoiled', 'en').intent, 'check_freshness')
+  assert.equal(matchIntent('is it fresh or spoiled', 'en').intent, 'expiry_date')
   assert.deepEqual(matchIntent('yes no', 'en'), { intent: 'unclear', options: [] })
 })
 
@@ -266,7 +264,7 @@ test('an allergen question is not a request to save an allergy', () => {
   assert.deepEqual(matchIntent('does it have nuts', 'en').slots, { allergens: ['peanut', 'tree_nuts'] })
   assert.equal(matchIntent('add milk', 'en').intent, 'my_allergies')
   for (const app of ['en', 'te', 'hi']) assert.equal(matchIntent('milk allergy', app).intent, 'my_allergies', app)
-  assert.equal(matchIntent('is the milk fresh', 'en').intent, 'check_freshness')
+  assert.equal(matchIntent('is the milk fresh', 'en').intent, 'expiry_date')
   assert.deepEqual(matchIntent('what is in this food', 'en').slots, { about: true })
 })
 

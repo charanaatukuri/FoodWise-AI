@@ -12,23 +12,17 @@ flowchart TD
   Choose --> Destination
   Destination --> Home["Standard or assisted Home"]
   Destination --> Label["Packaged food scanner"]
-  Destination --> Produce["Freshness scanner"]
   Home --> Voice["Voice / visual choices"]
   Home --> Label
-  Home --> Produce
   Voice --> Label
-  Voice --> Produce
   Label --> Review["Review OCR or enter manually"]
   Review --> Report["Ingredients & nutrition"]
   Report --> Portion["Consumption calculator"]
   Report --> Alternatives["Alternatives"]
   Alternatives --> Compare["Compare portions"]
-  Produce --> Visible["Visible condition"]
-  Visible --> Store["Optional storage and weather"]
-  Store --> Guidance["Storage guidance"]
 ```
 
-All main screens have Home, Back where meaningful, language and mode controls. Back preserves in-memory scan input. Home or New scan asks before discarding unsaved corrections. Voice choices return to the originating screen when dismissed. Public links support /, /scan/ingredients, /scan/freshness, /assisted and /install. /access/nfc opens the accessible entry page and can use allowlisted public destinations. Language query takes precedence over saved locale. Keep the intended destination through first-visit language choice.
+All main screens have Home, Back where meaningful, language and mode controls. Back preserves in-memory scan input. Home or New scan asks before discarding unsaved corrections. Voice choices return to the originating screen when dismissed. Public links support /, /scan/ingredients, /assisted and /install. /access/nfc opens the accessible entry page and can use allowlisted public destinations. Language query takes precedence over saved locale. Keep the intended destination through first-visit language choice.
 
 ## Layout and visual system
 
@@ -43,8 +37,8 @@ LANGUAGE / FIRST VISIT               STANDARD HOME
 │ Choose your language │             │ [ Assisted mode ]    │
 │ [ English ]  [Hear]  │             │ Scan packaged food    │
 │ [ తెలుగు   ]  [Hear]  │             │ [ Scan label ]        │
-│ [ हिन्दी    ]  [Hear]  │             │ Check food freshness  │
-│ [ Continue ]         │             │ [ Scan produce ]      │
+│ [ हिन्दी    ]  [Hear]  │             │                      │
+│ [ Continue ]         │             │                      │
 │                      │             │ [ Speak ]   [ Help ]  │
 └──────────────────────┘             └──────────────────────┘
 ```
@@ -54,7 +48,7 @@ ASSISTED HOME                        CAREGIVER SETUP
 ┌──────────────────────┐             ┌──────────────────────┐
 │ FoodWise AI          │             │ ‹ Back   Setup       │
 │ [ Scan packaged food]│             │ Language [ Change ]  │
-│ [ Check freshness  ]│             │ Text size [−] [+]    │
+│                      │             │ Text size [−] [+]    │
 │ [ Speak to FoodWise ]│             │ Speech  [ On / Off ]  │
 │ [ Change language  ]│             │ Speed  [ Test voice ] │
 │ [ Help             ]│             │ Default mode / scan   │
@@ -112,25 +106,6 @@ ALTERNATIVES                         COMPARISON
 
 Show restrictions and comparable portions, and explain missing-value markers in text. Let visitors compare two items on mobile, with additional items reachable through a clearly labeled selector. Show ingredient provenance and estimates where relevant. No default winner or universal health rating.
 
-## Freshness workflow
-
-```text
-PRODUCE SCANNER                      RESULT AND STORAGE
-┌──────────────────────┐             ┌──────────────────────┐
-│ ‹ Back  Check produce│             │ ‹ Back  Photo result │
-│ Pick the food        │             │ [Photo]  Apple       │
-│ [ Apple ] [ Banana ] │             │ Visible condition    │
-│ [ camera / preview ] │             │ Uncertain • retake   │
-│ [ Capture ] [Upload] │             │ [ Retake ] [ Hear ]  │
-│ [ Hear instructions ]│             │ [ Add storage info ] │
-│ [ Check photo ]      │             │ ▸ Storage guidance   │
-└──────────────────────┘             │ ▸ Outdoor weather    │
-                                     │ ▸ Sources and limits │
-                                     └──────────────────────┘
-```
-
-Guide focus and lighting before upload. If the crop is outside model coverage, show an unsupported state with a link to change crop and general guidance where available. Ask optional questions separately for whole/cut, age, storage method and actual measured temperature. Offer city or explicit permission for coarse location, plus Skip. Display outdoor weather in its own timestamped block. Show conditional ranges only where supported and keep visible condition separate from food safety. Provide general sourced guidance when feasible after an uncertain result.
-
 ## Voice and access states
 
 ```text
@@ -140,7 +115,7 @@ VOICE ASSISTANCE                     INSTALL / ACCESS HELP
 │ [ Hold to speak ]    │             │ [ Install if ready ] │
 │ Listening…   [ Stop ]│             │ [ How to install ]   │
 │ [ Scan packaged food]│             │ [ Show QR code ]     │
-│ [ Check freshness  ]│             │ [ NFC instructions ] │
+│                      │             │ [ NFC instructions ] │
 │ [ Read result      ]│             │ [ Hear guidance ]    │
 └──────────────────────┘             └──────────────────────┘
 ```
@@ -152,9 +127,8 @@ Ask for microphone permission only on the voice action. Show and announce listen
 | Uploading / analyzing | State the current operation in plain language, show determinate progress only when known, offer Cancel, announce completion and move focus to the heading. |
 | Image too large / unreadable | Localized explanation with a retake or upload button. Label flow also offers manual entry. |
 | No camera or microphone access | Explain the specific permission state and surface upload or visual choices immediately. |
-| Offline / service unavailable | Keep scan edits in memory, show retry when online and route to Home or Help. Weather failure retains available storage guidance. |
+| Offline / service unavailable | Keep scan edits in memory, show retry when online and route to Home or Help. |
 | OCR ambiguity | Mark field and source area with a text warning. Allow confirmation, edit or unknown. |
-| Freshness uncertain / unsupported | State what could not be assessed, offer retake or supported crop selection, and retain separately available storage guidance. |
 
 ## Language samples and review
 
@@ -162,7 +136,6 @@ Ask for microphone permission only on the voice action. Show and announce listen
 |---|---|---|---|
 | Language | Choose your language | మీ భాషను ఎంచుకోండి | अपनी भाषा चुनें |
 | Assisted action | Scan packaged food | ప్యాక్ చేసిన ఆహారాన్ని స్కాన్ చేయండి | पैकेट वाले खाने को स्कैन करें |
-| Assisted action | Check freshness | తాజాదనాన్ని తనిఖీ చేయండి | ताज़गी जाँचें |
 | Assisted action | Speak to FoodWise | ఫుడ్‌వైజ్‌తో మాట్లాడండి | फ़ूडवाइज़ से बात करें |
 | Assisted action | Change language | భాష మార్చండి | भाषा बदलें |
 | Assisted action | Help | సహాయం | सहायता |

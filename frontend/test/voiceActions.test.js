@@ -89,15 +89,15 @@ test('replies are complete and stay in the chosen language', () => {
     ...[true, false].map(saved => run('save_allergies', screen({ screen: () => () => saved }), { allergens: ['milk'] })),
     ...['scan_label', 'type_label'].flatMap(intent => [run(intent, screen()), run(intent, screen({ screen: name => name === 'go_back' ? () => {} : undefined }))]),
     ...['pressPhoto', 'photoRemoved'].flatMap(say => ['ui.camera', 'ui.browse', 'ui.addPhotos'].map(button => ({ say, button }))),
-    ...['photosFull', 'photoAdded', 'noPhoto', 'rotated', 'backToPhotos', 'labelRead', 'compareStarted', 'compareFirst', 'alternativesCompare', 'freshnessLimit',
-      'ui.needTwo', 'ui.reading', 'ui.barcodeStarting', 'ui.barcodeAim', 'ui.cameraBlocked', 'ui.rotateFailed', 'ui.nothingFound'].map(say => ({ say })),
+    ...['photosFull', 'photoAdded', 'noPhoto', 'rotated', 'backToPhotos', 'labelRead', 'compareStarted', 'compareFirst', 'alternativesCompare', 'datesFromLabel',
+      'ui.reading', 'ui.barcodeStarting', 'ui.barcodeAim', 'ui.cameraBlocked', 'ui.rotateFailed', 'ui.nothingFound'].map(say => ({ say })),
     tellAll('sendError'),
     ...['pressAnswer', 'openedSettings', 'example'].map(say => ({ say })),
-    ...['/', '/scan/ingredients', '/my-allergies', '/scan/freshness'].map(path => run('stuck', screen({ path }))),
+    ...['/', '/scan/ingredients', '/my-allergies', '/analyze/text'].map(path => run('stuck', screen({ path }))),
     run('stuck', screen({ screen: name => name === 'result' ? () => {} : undefined })),
-    ...['my_allergies', 'go_home', 'go_back', 'help', 'repeat', 'continue', 'yes', 'no', 'check_freshness', 'expiry_date', 'alternatives']
+    ...['my_allergies', 'go_home', 'go_back', 'help', 'repeat', 'continue', 'yes', 'no', 'expiry_date', 'alternatives']
       .flatMap(intent => [run(intent, screen()), run(intent, screen({ path: '/' }))]),
-    runIntent({ intent: 'unclear', options: ['check_freshness', 'expiry_date'].map(intent => ({ intent, slots: {} })) }, screen()),
+    runIntent({ intent: 'unclear', options: ['scan_label', 'expiry_date'].map(intent => ({ intent, slots: {} })) }, screen()),
     runIntent({ intent: 'unclear', options: [] }, screen()),
     ...['silent', 'blocked', 'offline', 'language', 'failed', 'continuing', 'okay'].map(say => ({ say })),
   ]
@@ -129,7 +129,7 @@ test('every example and button the app shows is understood', () => {
 })
 
 test('every screen opens in the current mode', () => {
-  for (const [intent, path] of Object.entries({ scan_label: '/scan/ingredients', type_label: '/analyze/text', check_freshness: '/scan/freshness', my_allergies: '/my-allergies', voice_settings: '/voice-settings' })) {
+  for (const [intent, path] of Object.entries({ scan_label: '/scan/ingredients', type_label: '/analyze/text', my_allergies: '/my-allergies', voice_settings: '/voice-settings' })) {
     for (const [assisted, address] of [[false, path], [true, `/assisted${path}`]]) {
       const app = screen({ path: '/', assisted })
       run(intent, app)
@@ -156,7 +156,7 @@ test('an open packet is never lost to a new scan', () => {
 })
 
 test('questions about a packet need a result', () => {
-  for (const [intent, slots] of [['read_results'], ['is_harmful'], ['read_details'], ['ask_nutrient', { nutrients: ['salt'] }], ['too_much'], ['allergens'], ['expiry_date']]) {
+  for (const [intent, slots] of [['read_results'], ['is_harmful'], ['read_details'], ['ask_nutrient', { nutrients: ['salt'] }], ['too_much'], ['allergens']]) {
     const none = run(intent, screen({ path: '/' }), slots)
     assert.equal(none.say, 'noResult')
     assert.deepEqual(none.question, { intent: 'scan_label', slots: {} })
@@ -165,6 +165,15 @@ test('questions about a packet need a result', () => {
     assert.equal(run(intent, on(['go_back']), slots).say, 'notReady')
     assert.equal(run(intent, on(['go_back', 'loading']), slots).say, 'text.loading')
   }
+})
+
+test('"is this food fresh" reads the printed dates, or asks for the packet', () => {
+  for (const [language, sentence] of [['en', 'Is this food fresh?'], ['te', 'ఇది తాజాగా ఉందా?'], ['hi', 'क्या यह खाना ताज़ा है?']]) {
+    const asked = runIntent(matchIntent(sentence, language), screen({ path: '/' }))
+    assert.equal(asked.say, 'datesFromLabel')
+    assert.equal(asked.question, undefined)
+  }
+  assert.equal(voiceLocale('en').datesFromLabel, 'FoodWise checks packaged food labels. Scan the packet to read its dates.')
 })
 
 test('the doctor note follows only the first daily limit', () => {
@@ -248,9 +257,9 @@ test('language, mode and speed change at once', () => {
   run('change_language', screen({ setLanguage: language => changed.push(language) }), { language: 'te' })
   assert.deepEqual(changed, ['te'])
   assert.equal(run('change_language', screen()).options.length, 3)
-  const app = screen({ path: '/scan/freshness', search: '?lang=te' })
+  const app = screen({ path: '/scan/ingredients', search: '?lang=te' })
   run('assisted_mode', app, { on: true })
-  assert.deepEqual(app.moves, [{ pathname: '/assisted/scan/freshness', search: '?lang=te' }])
+  assert.deepEqual(app.moves, [{ pathname: '/assisted/scan/ingredients', search: '?lang=te' }])
   const on = screen({ assisted: true })
   run('assisted_mode', on, { on: true })
   assert.deepEqual(on.moves, [])
@@ -304,7 +313,7 @@ test('after two failed tries every screen offers three or four actions that work
     photos: on('/scan/ingredients', 'scan_barcode', 'take_photo', 'retake', 'rotate', 'type_label', 'continue'),
     check: on('/scan/ingredients', 'go_back', 'continue'), loading: on('/analyze/text', 'go_back', 'loading'),
     result: on('/scan/ingredients', 'go_back', 'result', 'compare'), type: on('/analyze/text', 'continue'),
-    fresh: on('/scan/freshness', 'take_photo', 'continue'), allergies: on('/my-allergies', 'save_allergies'), settings: on('/voice-settings'),
+    allergies: on('/my-allergies', 'save_allergies'), settings: on('/voice-settings'),
   }
   for (const [name, app] of Object.entries(screens)) {
     const reply = run('stuck', app)

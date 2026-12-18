@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { CompareContext } from './ComparePackets.jsx'
-import Freshness from './Freshness.jsx'
 import Home from './Home.jsx'
 import Icon from './Icon.jsx'
 import LabelScan from './LabelScan.jsx'
@@ -59,7 +58,6 @@ function Header({ assisted, toggleMode, select }) {
       <nav aria-label={t('ui.mainNav')}>
         <NavLink end to={modePath('/', assisted)}>{t('home')}</NavLink>
         <NavLink to={modePath('/scan/ingredients', assisted)}>{t('ui.navScan')}</NavLink>
-        <NavLink to={modePath('/scan/freshness', assisted)}>{t('ui.navFresh')}</NavLink>
         {/* "My allergies" is linked from the home page and the result instead: in Telugu assisted mode
             at 390 px it would add a third row to the header. */}
       </nav>
@@ -143,10 +141,11 @@ export default function App() {
         <div key={path} className="page"><Routes location={{ ...location, pathname: path }}>
           <Route path="/analyze/text" element={<TextAnalysis />} />
           <Route path="/scan/ingredients" element={<LabelScan key={scanRun} />} />
-          <Route path="/scan/freshness" element={<Freshness />} />
           <Route path="/my-allergies" element={<MyAllergies />} />
           <Route path="/voice-settings" element={<VoiceSettings />} />
-          <Route path="*" element={<Home />} />
+          <Route path="/" element={<Home />} />
+          {/* Old and mistyped links open Home in the same mode. */}
+          <Route path="*" element={<Navigate replace to={{ pathname: modePath('/', assisted), search: location.search }} />} />
         </Routes></div>
       </CompareContext>
     </main>

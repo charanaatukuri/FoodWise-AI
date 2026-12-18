@@ -5,7 +5,7 @@ import { basePath, isAssisted, modePath } from '../src/mode.js'
 import { uiLocale } from '../src/uiLocales.js'
 
 test('every screen has a matching assisted address', () => {
-  for (const path of ['/', '/scan/ingredients', '/scan/freshness', '/analyze/text', '/my-allergies']) {
+  for (const path of ['/', '/scan/ingredients', '/analyze/text', '/my-allergies']) {
     assert.equal(isAssisted(path), false)
     assert.equal(isAssisted(modePath(path, true)), true)
     assert.equal(basePath(modePath(path, true)), path)

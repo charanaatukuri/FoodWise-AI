@@ -33,7 +33,7 @@ class FoundationController {
         boolean ready = client.ready(RequestContext.from(request));
         var data = new ApiContract.Readiness(ready ? "ready" : "degraded", Map.of(
             "ocr", ready ? "ready" : "unavailable",
-            "realOcr", ready ? "ready" : "unavailable", "freshness", "disabled", "weather", "disabled"));
+            "realOcr", ready ? "ready" : "unavailable"));
         return ResponseEntity.status(ready ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE)
             .body(envelope(request, data, List.of()));
     }

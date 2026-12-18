@@ -1052,7 +1052,7 @@ All voice strings for review:
 | `speedNormal` | I will speak at normal speed. | ఇకపై సాధారణ వేగంతో మాట్లాడతాను. | अब सामान्य गति से बोला जाएगा। |
 | `speedSlowest` | This is the slowest speed. | ఇదే అతి నెమ్మది వేగం. | यह सबसे धीमी गति है। |
 | `speedFastest` | This is the fastest speed. | ఇదే అతి ఎక్కువ వేగం. | यह सबसे तेज़ गति है। |
-| `freshnessLimit` | FoodWise cannot tell yet if food is fresh. Look at the food, smell it and check the date before you eat. | ఆహారం తాజాగా ఉందో లేదో ఫుడ్‌వైజ్ ప్రస్తుతం చెప్పలేకపోతోంది. తినే ముందు ఆహారాన్ని చూడండి, వాసన చూడండి, తేదీని సరిచూడండి. | खाना ताज़ा है या नहीं, यह फ़ूडवाइज़ अभी नहीं बता सकता। खाने से पहले उसे देखें, सूँघें और तारीख जाँचें। |
+| `datesFromLabel` | FoodWise checks packaged food labels. Scan the packet to read its dates. | ఫుడ్‌వైజ్ ప్యాకెట్ ఆహార లేబుళ్లను మాత్రమే చూస్తుంది. తేదీలను చదవడానికి ప్యాకెట్‌ను స్కాన్ చేయండి. | फ़ूडवाइज़ पैकेट वाले खाने के लेबल जाँचता है। तारीखें पढ़ने के लिए पैकेट स्कैन करें। |
 | `noResult` | There is no food result open. Would you like to scan a packet? | ఆహార ఫలితం ఏదీ తెరిచి లేదు. ప్యాకెట్‌ను స్కాన్ చేయాలనుకుంటున్నారా? | अभी कोई परिणाम खुला नहीं है। क्या आप पैकेट स्कैन करना चाहेंगे? |
 | `notReady` | The result is not ready yet. Check the words, then press “{{analyze}}”. | ఫలితం ఇంకా సిద్ధం కాలేదు. మాటలను సరిచూసి, “{{analyze}}” నొక్కండి. | परिणाम अभी तैयार नहीं है। शब्द जाँचें, फिर “{{analyze}}” दबाएँ। |
 | `askMore` | Would you like to hear more? | ఇంకా వివరంగా వినాలనుకుంటున్నారా? | क्या आप और सुनना चाहेंगे? |
@@ -1114,7 +1114,6 @@ All voice strings for review:
 | `say_stop` | stop | ఆపు | रुको |
 | `say_repeat` | say that again | మళ్లీ చెప్పు | फिर से बोलो |
 | `say_continue` | continue | కొనసాగించు | आगे बढ़ो |
-| `say_check_freshness` | is this food fresh | ఇది తాజాగా ఉందా | क्या यह खाना ताज़ा है |
 | `say_expiry_date` | expiry date | గడువు తేదీ | समाप्ति तिथि |
 | `say_scan_label` | scan the packet | ప్యాకెట్ స్కాన్ చేయి | पैकेट स्कैन करो |
 | `say_type_label` | type the label | లేబుల్ టైప్ చేయాలి | लेबल टाइप करना है |
@@ -1188,3 +1187,21 @@ All voice strings for review:
 | `reason_noShare` | We could not work out how much the whole packet has. | మొత్తం ప్యాకెట్‌లో ఎంత ఉందో లెక్కించలేకపోయాం. | पूरे पैकेट में कितनी मात्रा है, यह पता नहीं चल सका। |
 | `reason_allergyUnchecked` | We could not finish checking for your allergies. | మీ అలెర్జీల తనిఖీని పూర్తి చేయలేకపోయాం. | आपकी एलर्जी की जाँच पूरी नहीं हो सकी। |
 | `reason_notHigh` | Sugar and salt are not high on this label. | ఈ లేబుల్ ప్రకారం చక్కెర, ఉప్పు ఎక్కువగా లేవు. | इस लेबल के अनुसार चीनी और नमक ज़्यादा नहीं हैं। |
+
+### Freshness removed from scope (19 December 2026)
+
+FoodWise now focuses on packaged-food label analysis. Reading the printed dates on a label stays.
+
+- [x] Removed the freshness screen, its menu link, Home tile, photo limits and strings. Home has one "Scan Packaged Food" tile. Old and mistyped links, such as `/scan/freshness`, open Home in the same mode and language.
+- [x] Voice: "Is this food fresh?" and "expiry date" read the printed dates of the open result. With no result open, voice asks the user to scan the packet.
+- [x] Removed the `freshness` and `weather` capabilities from both readiness endpoints, the API contracts and the tests. Restart both services to see the change.
+- [x] Updated the README, plan, team tasks, wireframes, dependency matrix and API contracts. PROJECT_REQUIREMENTS.md keeps section 9, marked as removed. Earlier entries in this file are unchanged.
+- [x] Passed: 145 frontend tests and the build, 997 AI service tests and 28 backend tests.
+- [x] Checked in desktop Chrome: five screens in standard and assisted mode, results for four labels, and voice replies, each in English, Telugu and Hindi. None mentions freshness.
+- [ ] Member 5 was the deep learning engineer. The plan now suggests testing and evaluation. The team should confirm this.
+- [ ] Have Telugu and Hindi readers check these strings:
+
+| Key | English | Telugu | Hindi |
+|---|---|---|---|
+| `heroText` | Understand the ingredients, allergens, nutrition and dates on food packets in simple language. | ప్యాకెట్ ఆహారంలోని పదార్థాలు, అలెర్జీ కారకాలు, పోషక విలువలు, తేదీలను సులభమైన భాషలో అర్థం చేసుకోండి. | पैकेट वाले खाने की सामग्री, एलर्जी कारक, पोषण और तारीखों को आसान भाषा में समझें। |
+| `datesFromLabel` | FoodWise checks packaged food labels. Scan the packet to read its dates. | ఫుడ్‌వైజ్ ప్యాకెట్ ఆహార లేబుళ్లను మాత్రమే చూస్తుంది. తేదీలను చదవడానికి ప్యాకెట్‌ను స్కాన్ చేయండి. | फ़ूडवाइज़ पैकेट वाले खाने के लेबल जाँचता है। तारीखें पढ़ने के लिए पैकेट स्कैन करें। |

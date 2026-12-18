@@ -22,7 +22,7 @@ def upload(image=PNG, content_type="image/png", metadata=b'{"ocrLanguage":"auto"
 def test_health_and_openapi(monkeypatch):
     monkeypatch.setattr("main.runtime_available", lambda: False)
     assert client.get("/health/live").json()["data"]["status"] == "up"
-    assert client.get("/health/ready").json()["data"]["capabilities"]["realOcr"] == "disabled"
+    assert client.get("/health/ready").json()["data"]["capabilities"] == {"ocr": "disabled", "realOcr": "disabled"}
     paths = client.get("/openapi.json").json()["paths"]
     assert "/internal/v1/ocr" in paths
 

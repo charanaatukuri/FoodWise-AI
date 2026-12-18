@@ -67,9 +67,8 @@ const languageChoices = ['en', 'te', 'hi'].map(language => ({ intent: 'change_la
 const resultExamples = ['is_harmful', 'read_results', 'nutrient_sugars', 'too_much', 'compare']
 const checkExamples = ['continue', 'go_back', 'go_home', 'repeat']
 const examples = {
-  '/': ['scan_label', 'check_freshness', 'my_allergies', 'slower'],
+  '/': ['scan_label', 'type_label', 'my_allergies', 'slower'],
   '/scan/ingredients': ['scan_barcode', 'take_photo', 'continue', 'type_label', 'go_back'],
-  '/scan/freshness': ['take_photo', 'continue', 'go_back', 'repeat'],
   '/my-allergies': ['add_allergy', 'scan_label', 'go_home', 'repeat'],
   '/voice-settings': ['slower', 'faster', 'go_back', 'go_home'],
 }
@@ -81,10 +80,9 @@ function likely({ path, screen }) {
     : screen('loading') ? ['go_back', 'go_home', 'help']
       : packetOpen({ path, screen }) ? [next, 'go_back', 'go_home', 'help']
         : path === '/scan/ingredients' ? (screen('rotate') ? [next, 'take_photo', 'rotate', 'type_label'] : ['scan_barcode', 'take_photo', 'type_label', 'go_home'])
-          : path === '/scan/freshness' ? [next, screen('take_photo') && 'take_photo', 'go_back', 'go_home']
-            : path === '/analyze/text' ? [next, 'go_home', 'change_language']
-              : path === '/' ? ['scan_label', 'type_label', 'my_allergies', 'change_language']
-                : ['scan_label', 'go_home', 'change_language']
+          : path === '/analyze/text' ? [next, 'go_home', 'change_language']
+            : path === '/' ? ['scan_label', 'type_label', 'my_allergies', 'change_language']
+              : ['scan_label', 'go_home', 'change_language']
   return list.filter(Boolean).map(intent => match(intent))
 }
 
@@ -170,15 +168,14 @@ const actions = {
   // This answer names every limit, also when the packet has none of a nutrient.
   too_much: app => withResult(app, ({ result }) => withNote(namesLimit(result, [...limitNutrients, 'sugars']), app, (t, lang) => tooMuch(result, t, lang))),
   allergens: (app, { allergens }) => withResult(app, ({ result }) => ({ tell: (t, lang) => allergenAnswer(result, allergens, t, lang) })),
-  expiry_date: app => withResult(app, ({ result }) => ({ tell: (t, lang) => dateAnswer(result, t, lang) })),
+  // Also answers "is this fresh?", because the printed dates are all that FoodWise can read about it.
+  expiry_date: app => app.screen('result') ? withResult(app, ({ result }) => ({ tell: (t, lang) => dateAnswer(result, t, lang) })) : answer('datesFromLabel'),
   type_label(app) {
     const type = app.screen('type_label')
     if (!type) return packetOpen(app) ? { say: 'packetOpen' } : open('/analyze/text', 'openedType', app)
     type()
     return { say: 'openedType' }
   },
-  // FoodWise has no freshness model yet, so the screen opens with a plain warning.
-  check_freshness: app => open('/scan/freshness', 'freshnessLimit', app),
   my_allergies(app, { allergens }) {
     const reply = open('/my-allergies', 'openedAllergies', app)
     // Nothing is saved before the user says yes.

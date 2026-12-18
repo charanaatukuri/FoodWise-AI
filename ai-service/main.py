@@ -218,7 +218,7 @@ async def live(request: Request):
 async def ready(request: Request):
     available = "ready" if runtime_available() else "disabled"
     return envelope(request, Readiness(status="ready", capabilities={
-        "ocr": available, "realOcr": available, "freshness": "disabled", "weather": "disabled",
+        "ocr": available, "realOcr": available,
     }))
 
 

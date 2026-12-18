@@ -4,7 +4,7 @@ FoodWise AI is a guest-first food label analysis prototype by VISIONARY6. Paste 
 
 | Directory | Role |
 |---|---|
-| frontend/ | React, Vite and Tailwind. Standard and assisted text analysis, image upload and a freshness placeholder. |
+| frontend/ | React, Vite and Tailwind. Standard and assisted text analysis, image upload and voice help. |
 | backend/ | Java 17 and Spring Boot. Guest health, validated image upload and manual text analysis API. |
 | ai-service/ | Private FastAPI service with a manual label analysis engine, small cited ingredient catalog and private raster OCR endpoint. |
 | docs/ | [Plan](docs/DEVELOPMENT_PLAN.md), [progress](docs/DEVELOPMENT_PROGRESS.md), [contracts](docs/API_CONTRACTS.md), [wireframes](docs/UI_WIREFRAMES.md) and [dependencies](docs/DEPENDENCY_MATRIX.md). |
@@ -144,7 +144,7 @@ Public deployment requires additional ingress controls. Enforce upload size, bod
 
 The current embedded Tomcat defaults allow 50 multipart parts, 512 bytes of headers per part, and 2 MiB of rejected-body draining. An oversized fixed-length request that keeps writing after rejection can see a connection reset. Verify a client-readable HTTP 413 at the deployment ingress.
 
-The label gateway decodes supported images in memory and caps uploads before forwarding. Spring sends bounded RGB rasters to the private Windows OCR worker. Freshness prediction, NFC/QR/PWA, accounts and weather remain future work. The prototype and CI use synthetic test data and run without trained weights or a heavyweight ML runtime.
+The label gateway decodes supported images in memory and caps uploads before forwarding. Spring sends bounded RGB rasters to the private Windows OCR worker. NFC/QR/PWA and accounts remain future work. The prototype and CI use synthetic test data and run without trained weights or a heavyweight ML runtime.
 
 ## Standalone Windows label OCR
 
