@@ -8,7 +8,8 @@ import { matchIntent } from './intents.js'
 import { loadVoiceSettings, saveVoiceSettings } from './settings.js'
 import { isSupported, listen, speak, stop } from './speech.js'
 
-const VoiceActionsContext = createContext(null)
+// The default lets a screen be shown on its own, without voice.
+const VoiceActionsContext = createContext({ screens: new Set(), announce() {} })
 const VoiceContext = createContext(null)
 export const useVoice = () => useContext(VoiceContext)
 

@@ -5,6 +5,7 @@ import Icon from './Icon.jsx'
 import { countKey } from './labelFacts.js'
 import { comparePackets, labelPreview, packetFacts } from './comparePackets.js'
 import { Notice } from './parts.jsx'
+import { useVoiceActions } from './voice/VoiceProvider.jsx'
 
 // App holds the first result in memory only. A page refresh clears it.
 export const CompareContext = createContext(null)
@@ -16,6 +17,7 @@ const focusHeading = () => document.querySelector('main h1')?.focus()
 export function KeptPacket() {
   const { t } = useTranslation(undefined, { keyPrefix: 'text' })
   const { kept, setKept } = useCompare()
+  useVoiceActions({ kept: kept || undefined })
   if (!kept) return null
   return <Notice title={t('compareKept')}>
     <p dir="auto">{labelPreview(kept.original_text)}</p>

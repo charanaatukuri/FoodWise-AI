@@ -961,7 +961,18 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Checked in desktop Chrome against the running local backend, with a fake microphone and fake voices.
 - [x] "How many can I eat?" uses `dailyLimitShares` for every nutrient, with packets rounded down to a half.
 
-All voice strings for review, Phases 1 to 3:
+### Voice navigation, Phase 4 (19 December 2026)
+
+- [x] Voice opens the barcode camera. The camera reads the barcode by itself, so no press is needed.
+- [x] A label photo still needs one press, because browsers open the phone camera or file picker only after a real press. Voice moves to the photo button and says the words on it.
+- [x] Voice replaces or turns the last photo, reads the label and analyzes it, with the same handlers as the buttons.
+- [x] Photo and camera messages that the screen already shows are also spoken. There are no "move closer" or "blurry" messages, because the app does not detect those.
+- [x] Voice keeps one packet, starts the scan of the second, and reads the same verdicts as the comparison table. It never names a better packet.
+- [x] Checked in desktop Chrome with a fake microphone, camera and voices: label photo, typed labels, comparison in English and Telugu, and the photo button at 390 px. The run had no page errors.
+- [ ] Check a real barcode started by voice, and the whole flow with real speech on an Android phone and with a screen reader.
+
+
+All voice strings for review, Phases 1 to 4:
 
 | Key | English | Telugu | Hindi |
 |---|---|---|---|
@@ -1002,7 +1013,18 @@ All voice strings for review, Phases 1 to 3:
 | `okay` | Okay. | సరే. | ठीक है। |
 | `yes` | Yes | అవును | हाँ |
 | `no` | No | వద్దు | नहीं |
-| `openedScan` | This is the label scan page. Press “{{barcode}}”, or press “{{photos}}”. | ఇది లేబుల్ స్కాన్ పేజీ. “{{barcode}}” లేదా “{{photos}}” నొక్కండి. | यह लेबल स्कैन करने का पेज है। “{{barcode}}” या “{{photos}}” दबाएँ। |
+| `openedScan` | This is the label scan page. For a label photo, press “{{photos}}”. Shall I open the camera for the barcode? | ఇది లేబుల్ స్కాన్ పేజీ. లేబుల్ ఫోటో కోసం “{{photos}}” నొక్కండి. బార్‌కోడ్ కోసం కెమెరా తెరవాలా? | यह लेबल स्कैन करने का पेज है। लेबल की फ़ोटो के लिए “{{photos}}” दबाएँ। क्या बारकोड के लिए कैमरा खोलें? |
+| `pressPhoto` | A photo needs one press. Press “{{photos}}”. | ఫోటో కోసం ఒకసారి నొక్కాలి. “{{photos}}” నొక్కండి. | फ़ोटो के लिए एक बार दबाना होगा। “{{photos}}” दबाएँ। |
+| `photosFull` | There is no room for more photos. Say “take another photo” to replace the last one, or “continue”. | ఇంకా ఫోటోలు చేర్చలేరు. చివరిది మార్చడానికి “మరో ఫోటో తీయి”, ముందుకు వెళ్లడానికి “కొనసాగించు” అని చెప్పండి. | और फ़ोटो नहीं जोड़ी जा सकतीं। आखिरी फ़ोटो बदलने के लिए “दूसरी फ़ोटो लो”, आगे जाने के लिए “आगे बढ़ो” बोलें। |
+| `photoRemoved` | I removed the last photo. Press “{{photos}}” to add a new one. | చివరి ఫోటోను తీసివేశాను. కొత్తది చేర్చడానికి “{{photos}}” నొక్కండి. | आखिरी फ़ोटो हटा दी गई। नई फ़ोटो के लिए “{{photos}}” दबाएँ। |
+| `photoAdded` | Photo added. Say “continue”, or add another photo. | ఫోటో చేర్చాం. “కొనసాగించు” అని చెప్పండి, లేదా మరో ఫోటో చేర్చండి. | फ़ोटो जुड़ गई। “आगे बढ़ो” बोलें, या एक और फ़ोटो जोड़ें। |
+| `noPhoto` | There is no photo yet. Say “take a photo” to find the button. | ఇంకా ఫోటో లేదు. బటన్ కోసం “ఫోటో తీయి” అని చెప్పండి. | अभी कोई फ़ोटो नहीं है। बटन के लिए “फ़ोटो लो” बोलें। |
+| `rotated` | I turned the last photo. | చివరి ఫోటోను తిప్పాను. | आखिरी फ़ोटो घुमा दी गई। |
+| `backToPhotos` | You are back at the photos. Say “take a photo” to add a clearer one. | మళ్లీ ఫోటోల దగ్గరికి వచ్చారు. స్పష్టమైన ఫోటో కోసం “ఫోటో తీయి” అని చెప్పండి. | आप फ़ोटो वाले चरण पर वापस आ गए। साफ़ फ़ोटो के लिए “फ़ोटो लो” बोलें। |
+| `labelRead` | I read the label. Check the words with your packet, then say “continue”. | లేబుల్ చదివాను. మాటలను ప్యాకెట్‌తో సరిచూసి, “కొనసాగించు” అని చెప్పండి. | लेबल पढ़ लिया गया। शब्द पैकेट से मिलाएँ, फिर “आगे बढ़ो” बोलें। |
+| `compareStarted` | I kept this packet. Now add the second one. Shall I open the camera for its barcode? | ఈ ప్యాకెట్‌ను గుర్తుంచుకున్నాను. ఇప్పుడు రెండోది చేర్చండి. దాని బార్‌కోడ్ కోసం కెమెరా తెరవాలా? | यह पैकेट रख लिया गया है। अब दूसरा जोड़ें। क्या उसके बारकोड के लिए कैमरा खोलें? |
+| `compareReady` | Both packets are ready. Would you like to hear how they compare? | రెండు ప్యాకెట్లు సిద్ధంగా ఉన్నాయి. వాటి పోలిక వినాలనుకుంటున్నారా? | दोनों पैकेट तैयार हैं। क्या आप उनकी तुलना सुनना चाहेंगे? |
+| `compareFirst` | To compare, scan one packet first. When its result opens, say “compare”. Shall I start a scan? | పోల్చడానికి ముందు ఒక ప్యాకెట్‌ను స్కాన్ చేయండి. ఫలితం వచ్చాక “పోల్చు” అని చెప్పండి. స్కాన్ మొదలుపెట్టాలా? | तुलना के लिए पहले एक पैकेट स्कैन करें। परिणाम खुलने पर “तुलना करो” बोलें। क्या स्कैन शुरू करें? |
 | `openedType` | Type the words printed on the packet, then press “{{analyze}}”. | ప్యాకెట్‌పై ఉన్న మాటలను టైప్ చేసి, “{{analyze}}” నొక్కండి. | पैकेट पर छपे शब्द टाइप करें, फिर “{{analyze}}” दबाएँ। |
 | `packetOpen` | A packet is already open. Say “go back” to change it, or “go home” to start again. | ఒక ప్యాకెట్ ఇప్పటికే తెరిచి ఉంది. మార్చడానికి “వెనక్కి వెళ్లు”, మళ్లీ మొదలుపెట్టడానికి “హోమ్‌కు వెళ్లు” అని చెప్పండి. | एक पैकेट पहले से खुला है। बदलने के लिए “पीछे जाओ”, नए सिरे से शुरू करने के लिए “होम पर जाओ” बोलें। |
 | `openedAllergies` | This is your allergy list. Press a food to add or remove it, or say “add milk allergy”. | ఇది మీ అలెర్జీల జాబితా. చేర్చడానికి లేదా తీసివేయడానికి ఆహారాన్ని నొక్కండి, లేదా “పాల అలెర్జీ చేర్చు” అని చెప్పండి. | यह आपकी एलर्जी की सूची है। जोड़ने या हटाने के लिए चीज़ को दबाएँ, या “दूध की एलर्जी जोड़ो” बोलें। |
@@ -1039,10 +1061,22 @@ All voice strings for review, Phases 1 to 3:
 | `declared` | The label says it contains {{list}}. | ఇందులో ఇవి ఉన్నాయని లేబుల్ చెబుతోంది: {{list}}. | लेबल के अनुसार इसमें ये हैं: {{list}}। |
 | `askedNoMatch` | I did not find {{list}} on this label. That does not mean the food is free of it. | ఈ లేబుల్‌పై {{list}} కనిపించలేదు. అంటే ఆహారంలో అది లేదని అర్థం కాదు. | इस लेबल पर {{list}} नहीं मिला। इसका मतलब यह नहीं कि खाने में वह नहीं है। |
 | `askedNotChecked` | The allergen check did not finish for this label. | ఈ లేబుల్‌కు అలెర్జీ తనిఖీ పూర్తి కాలేదు. | इस लेबल की एलर्जी जाँच पूरी नहीं हुई। |
-| `saltUnknown` | The packet does not make its total salt clear, so I cannot compare it with the daily limit. | ప్యాకెట్‌లో మొత్తం ఉప్పు ఎంతో స్పష్టంగా లేదు, అందుకే రోజువారీ పరిమితితో పోల్చలేను. | पैकेट में कुल नमक कितना है, यह साफ़ नहीं है, इसलिए दैनिक सीमा से तुलना नहीं हो सकती। |
-| `onlySalt` | For now, FoodWise compares only salt with a daily limit. | ప్రస్తుతం ఫుడ్‌వైజ్ ఉప్పును మాత్రమే రోజువారీ పరిమితితో పోలుస్తుంది. | अभी फ़ूडवाइज़ केवल नमक की तुलना दैनिक सीमा से करता है। |
+| `limitLine` | An adult reaches the daily limit for {{name}} with about {{packets}}. | సుమారు {{packets}} తింటే పెద్దవారి రోజువారీ పరిమితి చేరుతుంది: {{name}}. | लगभग {{packets}} खाने पर वयस्क की दैनिक सीमा पूरी हो जाती है: {{name}}। |
+| `share` | One packet has {{percent}}% of the daily limit for {{name}}. | {{name}}: ఒక ప్యాకెట్ రోజువారీ పరిమితిలో {{percent}}%. | {{name}}: एक पैकेट दैनिक सीमा का {{percent}}% है। |
+| `packets_one` | {{count}} packet | {{count}} ప్యాకెట్ | {{count}} पैकेट |
+| `packets_other` | {{count}} packets | {{count}} ప్యాకెట్లు | {{count}} पैकेट |
+| `half1` | 1 and a half packets | ఒకటిన్నర ప్యాకెట్లు | डेढ़ पैकेट |
+| `half2` | 2 and a half packets | రెండున్నర ప్యాకెట్లు | ढाई पैकेट |
+| `half3` | 3 and a half packets | మూడున్నర ప్యాకెట్లు | साढ़े तीन पैकेट |
+| `half4` | 4 and a half packets | నాలుగున్నర ప్యాకెట్లు | साढ़े चार पैकेट |
+| `half5` | 5 and a half packets | ఐదున్నర ప్యాకెట్లు | साढ़े पाँच पैकेट |
+| `half6` | 6 and a half packets | ఆరున్నర ప్యాకెట్లు | साढ़े छह पैकेट |
+| `half7` | 7 and a half packets | ఏడున్నర ప్యాకెట్లు | साढ़े सात पैकेट |
+| `half8` | 8 and a half packets | ఎనిమిదిన్నర ప్యాకెట్లు | साढ़े आठ पैकेट |
+| `half9` | 9 and a half packets | తొమ్మిదిన్నర ప్యాకెట్లు | साढ़े नौ पैकेट |
 | `limitNote` | The limit is for an average adult. Ask your doctor what is right for you. | ఈ పరిమితి సగటు పెద్దవారి కోసం. మీకు ఎంత సరైనదో మీ వైద్యుడిని అడగండి. | यह सीमा औसत वयस्क के लिए है। आपके लिए क्या सही है, यह अपने डॉक्टर से पूछें। |
 | `alternativesLimit` | FoodWise cannot suggest other foods yet. After you see a result, you can compare it with another packet. | వేరే ఆహారాలను ఫుడ్‌వైజ్ ప్రస్తుతం సూచించలేకపోతోంది. ఫలితం వచ్చిన తర్వాత దాన్ని మరో ప్యాకెట్‌తో పోల్చవచ్చు. | फ़ूडवाइज़ अभी दूसरे खाने नहीं सुझा सकता। परिणाम आने के बाद आप उसकी तुलना दूसरे पैकेट से कर सकते हैं। |
+| `alternativesCompare` | FoodWise cannot suggest other foods yet. Would you like to compare this with another packet? | వేరే ఆహారాలను ఫుడ్‌వైజ్ ప్రస్తుతం సూచించలేకపోతోంది. దీన్ని మరో ప్యాకెట్‌తో పోల్చాలనుకుంటున్నారా? | फ़ूडवाइज़ अभी दूसरे खाने नहीं सुझा सकता। क्या आप इसकी तुलना दूसरे पैकेट से करना चाहेंगे? |
 | `say_go_home` | go home | హోమ్‌కు వెళ్లు | होम पर जाओ |
 | `say_go_back` | go back | వెనక్కి వెళ్లు | पीछे जाओ |
 | `say_help` | what can I say | నేను ఏమి చెప్పగలను | मैं क्या बोल सकता हूँ |
@@ -1075,4 +1109,9 @@ All voice strings for review, Phases 1 to 3:
 | `say_nutrient_saturated_fat` | how much saturated fat | సంతృప్త కొవ్వు ఎంత | संतृप्त वसा कितनी है |
 | `say_nutrient_trans_fat` | how much trans fat | ట్రాన్స్ కొవ్వు ఎంత | ट्रांस वसा कितनी है |
 | `say_nutrient_energy` | how many calories | ఎన్ని క్యాలరీలు | कितनी कैलोरी है |
+| `say_scan_barcode` | scan the barcode | బార్‌కోడ్ స్కాన్ చేయి | बारकोड स्कैन करो |
+| `say_take_photo` | take a photo | ఫోటో తీయి | फ़ोटो लो |
+| `say_retake` | take another photo | మరో ఫోటో తీయి | दूसरी फ़ोटो लो |
+| `say_rotate` | rotate the photo | ఫోటోను తిప్పు | फ़ोटो घुमाओ |
+| `say_compare` | compare with another packet | మరో ప్యాకెట్‌తో పోల్చు | दूसरे पैकेट से तुलना करो |
 | `say_alternatives` | what can I eat instead | దీనికి బదులుగా ఏమి తినాలి | इसके बदले क्या खाऊँ |

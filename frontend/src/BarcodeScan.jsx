@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from './Icon.jsx'
 import { cleanBarcode, lookupProduct, readBarcodePhoto, startCamera } from './barcode.js'
 import { addFiles } from './upload.js'
+import { useAnnounce, useVoiceActions } from './voice/VoiceProvider.jsx'
 
 // The first option on the scan page. onProduct gets a found product and onMissing opens the photo flow.
 export default function BarcodeScan({ onProduct, onMissing, onOpen, initiallyOpen = false }) {
@@ -20,6 +21,7 @@ export default function BarcodeScan({ onProduct, onMissing, onOpen, initiallyOpe
   const field = useRef(null)
   // The lookup or photo in progress. Replacing it makes a late answer harmless.
   const active = useRef(null)
+  const announce = useAnnounce()
 
   useEffect(() => () => { active.current?.abort(); active.current = null }, [])
 
@@ -37,7 +39,12 @@ export default function BarcodeScan({ onProduct, onMissing, onOpen, initiallyOpe
       if (ended) return end()
       stop = end
       setCamera('on')
-    }, () => { if (!ended) setCamera('blocked') })
+      announce({ say: 'ui.barcodeAim' })
+    }, () => {
+      if (ended) return
+      setCamera('blocked')
+      announce({ say: 'ui.cameraBlocked' })
+    })
     return () => { ended = true; stop?.() }
   }, [run])
 
@@ -107,10 +114,20 @@ export default function BarcodeScan({ onProduct, onMissing, onOpen, initiallyOpe
     setOpen(false)
   }
 
+  function openCamera() {
+    if (!open) onOpen?.()
+    setOpen(true)
+    setError(null)
+    setRun(previous => previous + 1)
+  }
+
+  useVoiceActions({ scan_barcode: work ? undefined : openCamera })
+  useEffect(() => { if (error) announce({ tell: t => t(`ui.${error}`, { max: 1 }) }) }, [error])
+
   if (!open) return <div className="panel barcode">
     <p>{t('ui.barcodeHelp')}</p>
     <div className="actions">
-      <button type="button" className="primary" onClick={() => { onOpen?.(); setOpen(true); setRun(1) }}>
+      <button type="button" className="primary" onClick={openCamera}>
         <Icon name="barcode" />{t('ui.scanBarcode')}</button>
     </div>
   </div>

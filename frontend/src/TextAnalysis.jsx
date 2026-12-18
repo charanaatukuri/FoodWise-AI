@@ -64,7 +64,8 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
     const next = await session.submit(prepared.body, i18n.language)
     if (!next) return
     setState(named(next))
-    if (next.type === 'result') announce({ say: 'resultReady', question: { intent: 'read_results', slots: {} }, forget: true })
+    if (next.type === 'error') announce({ say: `text.${next.message}` })
+    else announce({ say: kept ? 'compareReady' : 'resultReady', question: { intent: kept ? 'compare' : 'read_results', slots: {} }, forget: true })
   }
 
   // The name identifies the packet in a comparison.
@@ -93,6 +94,18 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
   useVoiceActions({
     result: state.type === 'result' ? () => ({ result: state.data, allergies }) : undefined,
     loading: busy || undefined,
+    continue: busy || state.type === 'result' ? undefined : () => {
+      const { error: problem } = prepareTextRequest(text, amount, unit)
+      submit()
+      return problem ? `text.${problem}` : 'text.loading'
+    },
+    retake: onBack && photos.length && !busy ? () => {
+      onBack(text)
+      return { say: 'backToPhotos' }
+    } : undefined,
+    // Two packets are compared aloud. With one, the first is kept and a new scan starts.
+    compare: state.type !== 'result' ? undefined : kept && kept !== state.data
+      ? () => ({ first: kept, second: state.data }) : () => { startScan(state.data) },
     go_back: busy ? cancel : state.type === 'result' && !product ? () => setState({ type: 'editing' })
       : onBack && (() => onBack(product ? null : text)),
   })

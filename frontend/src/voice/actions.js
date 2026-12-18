@@ -1,11 +1,12 @@
 import { modePath } from '../mode.js'
 import { nextRate } from './settings.js'
-import { allergenAnswer, dateAnswer, namesLimit, nutrientAnswers, resultDetails, resultSummary, tooMuch } from './summaries.js'
+import { allergenAnswer, compareAnswer, dateAnswer, namesLimit, nutrientAnswers, resultDetails, resultSummary, tooMuch } from './summaries.js'
 
 // Maps each intent to an app action and returns the reply. say is a key in voiceLocales.js.
 // An answer about a result has tell(t, lang) instead, so it can be shown again in another language.
 // A reply may also have:
 //   list, allergens    what to name in the text: example keys without say_, or allergen keys
+//   button             the key of a button's words, when the text names one
 //   ask                a question added after the text
 //   options, question  matches to choose from by number, or the match that a yes runs
 //   forget             "say that again" skips it
@@ -21,6 +22,13 @@ import { allergenAnswer, dateAnswer, namesLimit, nutrientAnswers, resultDetails,
 //   firstLimit()             true once, for the first daily limit that is spoken
 
 const answer = say => ({ say, forget: true })
+const match = (intent, slots = {}) => ({ intent, slots })
+
+// Several strings in a row, for guidance that a screen already shows.
+// Titles have no full stop, so one is added: without it the voice runs two sentences together.
+export const tellAll = (...keys) => ({
+  tell: (t, lang) => keys.map(key => t(key).replace(/[^.!?…।]$/u, `$&${lang === 'hi' ? '।' : '.'}`)).join(' '),
+})
 const offer = options => ({ say: 'choose', options, forget: true })
 
 function open(path, say, { path: current, assisted, navigate }) {
@@ -37,7 +45,7 @@ function withResult(app, tell) {
   if (current) return tell(current())
   if (app.screen('loading')) return answer('text.loading')
   // Leaving the typing screen would lose what was typed, so it is never offered there.
-  return packetOpen(app) || app.path === '/analyze/text' ? answer('notReady') : { say: 'noResult', forget: true, question: { intent: 'scan_label', slots: {} } }
+  return packetOpen(app) || app.path === '/analyze/text' ? answer('notReady') : { say: 'noResult', forget: true, question: match('scan_label') }
 }
 
 // The doctor note follows the first limit only.
@@ -49,10 +57,12 @@ function withNote(limit, app, tell) {
 const languageChoices = ['en', 'te', 'hi'].map(language => ({ intent: 'change_language', slots: { language } }))
 
 // Each one must work on its screen.
-const resultExamples = ['read_results', 'nutrient_sugars', 'too_much', 'allergens', 'go_back']
+const resultExamples = ['read_results', 'nutrient_sugars', 'too_much', 'allergens', 'compare']
+const checkExamples = ['continue', 'go_back', 'go_home', 'repeat']
 const examples = {
   '/': ['scan_label', 'check_freshness', 'my_allergies', 'slower'],
-  '/scan/ingredients': ['go_back', 'type_label', 'go_home', 'repeat'],
+  '/scan/ingredients': ['scan_barcode', 'take_photo', 'continue', 'type_label', 'go_back'],
+  '/scan/freshness': ['take_photo', 'continue', 'go_back', 'repeat'],
   '/my-allergies': ['add_allergy', 'scan_label', 'go_home', 'repeat'],
 }
 
@@ -74,11 +84,49 @@ const actions = {
   // "What is in this food?" is answered by an open result.
   scan_label(app, { about }) {
     if (about && app.screen('result')) return actions.read_results(app)
-    return packetOpen(app) ? { say: 'packetOpen' } : open('/scan/ingredients', 'openedScan', app)
+    if (packetOpen(app)) return { say: 'packetOpen' }
+    return { ...open('/scan/ingredients', 'openedScan', app), question: match('scan_barcode') }
+  },
+  // The camera reads a barcode by itself. A label photo needs a tap, because browsers open the phone camera only for one.
+  scan_barcode(app) {
+    const start = app.screen('scan_barcode')
+    if (!start) return actions.scan_label(app, {})
+    start()
+    return { say: 'ui.barcodeStarting' }
+  },
+  // The screen moves to its photo button and returns the words on it, or null when it has no room.
+  take_photo(app) {
+    const point = app.screen('take_photo')
+    if (!point) return actions.scan_label(app, {})
+    const button = point()
+    return button ? { say: 'pressPhoto', button } : { say: 'photosFull' }
+  },
+  retake(app) {
+    const again = app.screen('retake')
+    if (!again) return app.screen('take_photo') ? actions.take_photo(app) : answer('notHere')
+    const { say, button } = again()
+    return { say, button }
+  },
+  rotate({ screen }, { side }) {
+    const turn = screen('rotate')
+    if (!turn) return answer(screen('take_photo') ? 'noPhoto' : 'notHere')
+    turn(side === 'left' ? -90 : 90)
+    return { say: 'rotated' }
+  },
+  compare(app) {
+    const compare = app.screen('compare')
+    if (compare) {
+      const packets = compare()
+      return packets ? { tell: t => compareAnswer(packets.first, packets.second, t) } : { say: 'compareStarted', question: match('scan_barcode') }
+    }
+    if (app.screen('loading')) return answer('text.loading')
+    if (app.screen('kept')) return tellAll('text.compareKept', 'text.compareAddSecond')
+    if (packetOpen(app) || app.path === '/analyze/text') return answer('notReady')
+    return { say: 'compareFirst', question: match('scan_barcode') }
   },
   read_results: app => withResult(app, ({ result, allergies }) => ({
     ...withNote(namesLimit(result), app, (t, lang) => resultSummary(result, allergies, t, lang)),
-    ask: 'askDetails', question: { intent: 'read_details', slots: {} },
+    ask: 'askDetails', question: match('read_details'),
   })),
   read_details: app => withResult(app, ({ result }) => ({ tell: (t, lang) => resultDetails(result, t, lang) })),
   ask_nutrient: (app, { nutrients }) => withResult(app, ({ result }) =>
@@ -97,7 +145,7 @@ const actions = {
   my_allergies(app, { allergens }) {
     const reply = open('/my-allergies', 'openedAllergies', app)
     // Nothing is saved before the user says yes.
-    return allergens ? { say: 'confirmAllergies', allergens, question: { intent: 'save_allergies', slots: { allergens } } } : reply
+    return allergens ? { say: 'confirmAllergies', allergens, question: match('save_allergies', { allergens }) } : reply
   },
   save_allergies({ screen }, { allergens }) {
     const save = screen('save_allergies')
@@ -119,14 +167,14 @@ const actions = {
     setRate(next)
     return { say: { slower: 'speedSlower', faster: 'speedFaster', normal: 'speedNormal' }[speed] }
   },
-  help: ({ path, lang, screen }) => ({ say: 'help', list: screen('result') ? resultExamples : examples[path] ?? ['go_back', 'go_home', 'scan_label', lang === 'te' ? 'language_hi' : 'language_te'] }),
+  help: ({ path, lang, screen }) => ({ say: 'help', list: screen('result') ? resultExamples : packetOpen({ path, screen }) ? checkExamples : examples[path] ?? ['go_back', 'go_home', 'scan_label', lang === 'te' ? 'language_hi' : 'language_te'] }),
   stop: () => null,
   repeat: ({ last }) => last ?? answer('nothingToRepeat'),
   continue({ screen }) {
     const step = screen('continue')
     if (!step) return answer('notHere')
-    step()
-    return { say: 'continuing' }
+    // A screen that cannot go on returns the string that says why.
+    return { say: step() ?? 'continuing' }
   },
   yes(app) {
     if (app.question) return runIntent(app.question, app)
@@ -134,7 +182,8 @@ const actions = {
   },
   no: ({ options, question }) => answer(options.length || question ? 'okay' : 'noQuestion'),
   // Says plainly what FoodWise cannot do yet.
-  alternatives: () => ({ say: 'alternativesLimit' }),
+  alternatives: ({ screen }) => screen('result')
+    ? { say: 'alternativesCompare', question: match('compare') } : { say: 'alternativesLimit' },
 }
 
 // Returns null when there is nothing to say.
@@ -167,7 +216,7 @@ export function replyText(reply, t, lang) {
   const list = reply.allergens ? join(reply.allergens.map(key => t(`text.${key}`)), 'conjunction')
     : join((reply.list ?? []).map(key => `“${t(`voice.say_${key}`)}”`), 'disjunction')
   const text = reply.tell ? reply.tell(t, lang) : t(reply.say.includes('.') ? reply.say : `voice.${reply.say}`,
-    { list, barcode: t('ui.scanBarcode'), photos: t('ui.browse'), analyze: t('ui.analyze') })
+    { list, barcode: t('ui.scanBarcode'), photos: t(reply.button ?? 'ui.browse'), analyze: t('ui.analyze') })
   if (reply.ask) return `${text} ${t(`voice.${reply.ask}`)}`
   if (!reply.options?.length) return text
   const choices = join(choicesOf(reply).map(({ label, number }) => t(`voice.choice${number}`, { name: t(`voice.${label}`) })), 'disjunction')

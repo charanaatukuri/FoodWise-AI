@@ -1,5 +1,6 @@
 import { everydayAmounts, names, nutrientLevels, summaryLine } from '../chooseWisely.js'
 import { dailyLimitShares } from '../dailyLimits.js'
+import { comparePackets, packetFacts } from '../comparePackets.js'
 import { countIngredients, countKey, declaredAllergens, familiarAmount, isEndDate, longDate } from '../labelFacts.js'
 import { allergyChoices, matchAllergies } from '../personalCheck.js'
 
@@ -199,6 +200,17 @@ export function allergenAnswer(result, asked, t, lang) {
     ...matchLines(matches, t, lang),
     rest.length > 0 && t(none ?? 'voice.askedNoMatch', { list: join(rest.map(key => t(`text.${key}`).toLocaleLowerCase(lang)), lang, 'disjunction') }),
     t('text.allergenNotice'),
+  ])
+}
+
+// The same verdicts as the comparison table. It never names a better packet.
+export function compareAnswer(first, second, t) {
+  const verdicts = comparePackets(packetFacts(first), packetFacts(second))
+  return sentences([
+    ...verdicts.map(({ nutrient, lower }) => t(`text.${lower === 'unknown' ? 'compareUnknown' : lower === 'same' ? 'compareSame' : 'compareLower'}`,
+      { nutrient: nutrientName(nutrient, t), number: lower })),
+    verdicts.some(({ lower }) => lower === 'unknown') && t('text.compareWhy'),
+    t('text.compareNote'),
   ])
 }
 

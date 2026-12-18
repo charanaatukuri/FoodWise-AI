@@ -62,9 +62,9 @@ const phrases = {
     hi: ['इसके बदले क्या खाऊँ?', 'विकल्प', 'इसकी जगह क्या खाएँ', 'और क्या खा सकते हैं', 'इसके बजाय', 'दूसरा क्या खाऊं'],
   },
   scan_label: {
-    en: ['What is in this food?', 'scan the packet', 'scan', "what's in this packet", 'tell me about this food', 'scan the barcode'],
-    te: ['ఈ ఆహారం గురించి చెప్పు.', 'ప్యాకెట్ స్కాన్ చేయి', 'స్కాన్', 'ఇందులో ఏముంది', 'ఇందులో ఏం ఉంది', 'బార్‌కోడ్ స్కాన్ చేయి'],
-    hi: ['इस खाने में क्या है?', 'पैकेट स्कैन करो', 'स्कैन', 'इसमें क्या है', 'इस खाने के बारे में बताओ', 'बारकोड स्कैन करें'],
+    en: ['What is in this food?', 'scan the packet', 'scan', "what's in this packet", 'tell me about this food', 'scan this label'],
+    te: ['ఈ ఆహారం గురించి చెప్పు.', 'ప్యాకెట్ స్కాన్ చేయి', 'స్కాన్', 'ఇందులో ఏముంది', 'ఇందులో ఏం ఉంది', 'లేబుల్ స్కాన్ చేయండి'],
+    hi: ['इस खाने में क्या है?', 'पैकेट स्कैन करो', 'स्कैन', 'इसमें क्या है', 'इस खाने के बारे में बताओ', 'लेबल स्कैन करें'],
   },
   read_results: {
     en: ['Read the results.', 'read it', 'results', 'tell me the result', 'read aloud', 'summary please'],
@@ -90,6 +90,31 @@ const phrases = {
     en: ['Does it have nuts?', 'nuts?', 'any allergens', 'is there milk in this', 'does this contain wheat', 'allergy warning'],
     te: ['ఇందులో అలెర్జీ కారకాలు ఉన్నాయా', 'ఇందులో పాలు ఉన్నాయా', 'వేరుశెనగ ఉందా', 'నట్స్?', 'అలెర్జీ హెచ్చరిక', 'గోధుమ ఉందా'],
     hi: ['एलर्जी कारक बताओ', 'क्या इसमें दूध है', 'इसमें मूंगफली है क्या', 'नट्स?', 'एलर्जी की चेतावनी', 'गेहूं है क्या'],
+  },
+  scan_barcode: {
+    en: ['Scan the barcode', 'barcode', 'read the barcode', 'use the barcode', 'open the barcode camera', 'bar code'],
+    te: ['బార్‌కోడ్ స్కాన్ చేయి', 'బార్‌కోడ్', 'బార్ కోడ్', 'బార్‌కోడ్‌ను స్కాన్ చేయండి', 'బార్‌కోడ్ చదువు', 'బార్ కోడ్ స్కాన్'],
+    hi: ['बारकोड स्कैन करो', 'बारकोड', 'बार कोड', 'बारकोड पढ़ो', 'बार कोड स्कैन करें', 'बारकोड स्कैन'],
+  },
+  take_photo: {
+    en: ['Take the photo', 'photo', 'take a picture', 'open the camera', 'camera', 'add a photo'],
+    te: ['ఫోటో తీయి', 'ఫోటో', 'ఫోటో తీయండి', 'కెమెరా', 'కెమెరా తెరువు', 'ఫొటో తీస్తాను'],
+    hi: ['फ़ोटो लो', 'फोटो', 'फ़ोटो खींचो', 'कैमरा खोलो', 'कैमरा', 'तस्वीर लो'],
+  },
+  retake: {
+    en: ['Try again', 'retake', 'take another photo', 'take the photo again', 'a new photo', 'retake the photo'],
+    te: ['మరో ఫోటో తీయి', 'మళ్లీ ఫోటో తీయండి', 'మళ్ళీ ప్రయత్నించు', 'ఇంకో ఫోటో', 'మళ్లీ తీయి', 'కొత్త ఫోటో'],
+    hi: ['दूसरी फ़ोटो लो', 'फिर से फ़ोटो लो', 'फिर से कोशिश करो', 'नई फोटो', 'दोबारा फ़ोटो लो', 'दोबारा कोशिश करें'],
+  },
+  rotate: {
+    en: ['Rotate', 'rotate the photo', 'turn the photo', 'turn it left', 'rotate right', 'it is sideways'],
+    te: ['తిప్పు', 'ఫోటోను తిప్పు', 'ఫోటో తిప్పండి', 'ఎడమకు తిప్పు', 'కుడికి తిప్పు', 'రొటేట్ చేయి'],
+    hi: ['घुमाओ', 'फ़ोटो घुमाओ', 'फ़ोटो घुमाएँ', 'बाएँ घुमाओ', 'दाएँ घुमाओ', 'रोटेट करो'],
+  },
+  compare: {
+    en: ['Compare these foods.', 'compare', 'compare with another packet', 'compare the packets', 'which is better', 'comparison'],
+    te: ['మరో ప్యాకెట్‌తో పోల్చు', 'పోల్చు', 'పోల్చండి', 'ఈ రెండు ప్యాకెట్లను పోల్చు', 'పోలిక', 'కంపేర్ చేయి'],
+    hi: ['दूसरे पैकेट से तुलना करो', 'तुलना', 'तुलना करें', 'दोनों पैकेट की तुलना', 'मुकाबला', 'कंपेयर करो'],
   },
   type_label: {
     en: ['Type the label', 'type', 'I want to type', 'enter the text', 'type the ingredients', 'use the keyboard'],
@@ -233,4 +258,13 @@ test('an allergen question is not a request to save an allergy', () => {
   for (const app of ['en', 'te', 'hi']) assert.equal(matchIntent('milk allergy', app).intent, 'my_allergies', app)
   assert.equal(matchIntent('is the milk fresh', 'en').intent, 'check_freshness')
   assert.deepEqual(matchIntent('what is in this food', 'en').slots, { about: true })
+})
+
+test('reading the label is the next step, and reading the results is not', () => {
+  for (const [sentence, language] of [['read the label', 'en'], ['లేబుల్‌ను చదువు', 'te'], ['लेबल पढ़ो', 'hi']]) {
+    assert.equal(matchIntent(sentence, language).intent, 'continue', sentence)
+  }
+  assert.deepEqual(matchIntent('turn it left', 'en').slots, { side: 'left' })
+  assert.deepEqual(matchIntent('ఎడమకు తిప్పు', 'te').slots, { side: 'left' })
+  assert.deepEqual(matchIntent('rotate', 'en').slots, {})
 })

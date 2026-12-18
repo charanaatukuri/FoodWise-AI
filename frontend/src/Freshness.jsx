@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from './Icon.jsx'
 import { Gallery, ImageUploader, Notice, Steps } from './parts.jsx'
 import { maxFreshnessPhotos, minFreshnessPhotos } from './upload.js'
-import { useVoiceActions } from './voice/VoiceProvider.jsx'
+import { useAnnounce, useVoiceActions } from './voice/VoiceProvider.jsx'
 
 // Invented example data. It never comes from a model and never describes the chosen photos.
 const samplePhotos = ['sampleGood', 'sampleSpot', 'sampleUnclear']
@@ -32,6 +32,7 @@ export default function Freshness() {
   const [missing, setMissing] = useState(false)
   const heading = useRef(null)
   const moved = useRef(false)
+  const announce = useAnnounce()
   useEffect(() => { if (moved.current) heading.current?.focus() }, [stage])
 
   function go(next) {
@@ -39,10 +40,15 @@ export default function Freshness() {
     setStage(next)
   }
 
-  useVoiceActions({ go_back: stage === 'result' ? () => go('photos') : undefined })
+  useVoiceActions(stage === 'result' ? { go_back: () => go('photos') } : {
+    continue: () => {
+      submit()
+      return files.length < minFreshnessPhotos ? 'ui.needTwo' : 'freshnessLimit'
+    },
+  })
 
   function submit(event) {
-    event.preventDefault()
+    event?.preventDefault()
     if (files.length < minFreshnessPhotos) setMissing(true)
     else go('result')
   }
@@ -77,7 +83,11 @@ export default function Freshness() {
     <p className="intro">{t('ui.freshHelp')}</p>
     <form onSubmit={submit}>
       <ImageUploader files={files} max={maxFreshnessPhotos} title={t('ui.dropFruit')} help={t('ui.fileTypes')}
-        onFiles={next => { setFiles(next); setMissing(false) }} />
+        onFiles={next => {
+          if (next.length > files.length) announce({ say: next.length < minFreshnessPhotos ? 'ui.needTwo' : 'photoAdded' })
+          setFiles(next)
+          setMissing(false)
+        }} />
       <p role="alert" className={missing ? 'error' : undefined}>{missing && t('ui.needTwo')}</p>
       <div className="actions">
         <button className="primary" type="submit">{t('ui.continue')}<Icon name="next" /></button>

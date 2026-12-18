@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from './Icon.jsx'
 import { addFiles, rotatePhoto } from './upload.js'
+import { useAnnounce, useVoiceActions } from './voice/VoiceProvider.jsx'
 
 export function Steps({ labels, current }) {
   const { t } = useTranslation()
@@ -69,6 +70,8 @@ export function ImageUploader({ files, onFiles, max, title, help, disabled = fal
   const id = useId()
   const browse = useRef(null)
   const camera = useRef(null)
+  const cameraButton = useRef(null)
+  const announce = useAnnounce()
   const latest = useRef(files)
   useEffect(() => { latest.current = files }, [files])
   const [dragging, setDragging] = useState(false)
@@ -80,6 +83,8 @@ export function ImageUploader({ files, onFiles, max, title, help, disabled = fal
     const result = addFiles(files, Array.from(list), max)
     setError(result.error)
     onFiles(result.files)
+    // After onFiles, so a problem is heard instead of "photo added".
+    if (result.error) announce({ tell: t => t(`ui.${result.error}`, { max }) })
   }
 
   function pick(event) {
@@ -104,10 +109,29 @@ export function ImageUploader({ files, onFiles, max, title, help, disabled = fal
       onFiles(latest.current.map(file => file === files[index] ? turned : file))
     } catch {
       setError('rotateFailed')
+      announce({ say: 'ui.rotateFailed' })
     } finally {
       setRotating(false)
     }
   }
+
+  // Voice cannot press the photo button, so it moves there and says the words on it.
+  function pointToButton() {
+    // Waits for the screen, because a full list keeps the buttons disabled until a photo is gone.
+    const button = () => cameraButton.current?.offsetParent ? cameraButton.current : browse.current
+    requestAnimationFrame(() => { button()?.focus(); button()?.scrollIntoView({ block: 'start' }) })
+    return button() === cameraButton.current ? 'ui.camera' : files.length ? 'ui.addPhotos' : 'ui.browse'
+  }
+
+  useVoiceActions(disabled ? {} : {
+    take_photo: () => full ? null : pointToButton(),
+    retake: files.length ? () => {
+      const button = pointToButton()
+      remove(files.length - 1)
+      return { say: 'photoRemoved', button: files.length === 1 && button === 'ui.addPhotos' ? 'ui.browse' : button }
+    } : undefined,
+    rotate: rotatable && files.length ? degrees => { rotate(files.length - 1, degrees) } : undefined,
+  })
 
   return <div className="uploader">
     <div className={dragging ? 'dropzone dragging' : 'dropzone'}
@@ -125,7 +149,7 @@ export function ImageUploader({ files, onFiles, max, title, help, disabled = fal
           onClick={event => event.currentTarget.parentElement.querySelector('[data-browse]').click()}>
           <Icon name={files.length ? 'plus' : 'label'} />{t(files.length ? 'ui.addPhotos' : 'ui.browse')}
         </button>
-        <button type="button" className="secondary touch-only" disabled={disabled || full}
+        <button ref={cameraButton} type="button" className="secondary touch-only" disabled={disabled || full}
           onClick={() => camera.current.click()}>
           <Icon name="camera" />{t('ui.camera')}
         </button>

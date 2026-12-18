@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import i18n from 'i18next'
 import { textAnalysisLocale } from '../src/textAnalysisLocales.js'
 import { uiLocale } from '../src/uiLocales.js'
-import { choicesOf, replyText, runIntent } from '../src/voice/actions.js'
+import { choicesOf, replyText, runIntent, tellAll } from '../src/voice/actions.js'
 import { matchIntent } from '../src/voice/intents.js'
 import { loadVoiceSettings, nextRate, saveVoiceSettings } from '../src/voice/settings.js'
 import { pickVoice } from '../src/voice/speech.js'
@@ -12,7 +12,7 @@ import { voiceLocale } from '../src/voiceLocales.js'
 const languages = ['en', 'te', 'hi']
 const translators = await Promise.all(languages.map(async lng => {
   const instance = i18n.createInstance()
-  await instance.init({ lng, resources: { [lng]: { translation: { voice: voiceLocale(lng), ui: uiLocale(lng), text: textAnalysisLocale(lng) } } }, interpolation: { escapeValue: false } })
+  await instance.init({ lng, resources: { [lng]: { translation: { sendError: { en: 'The photos could not be sent.', te: 'ఫోటోలు పంపలేకపోయాము.', hi: 'फ़ोटो भेजी नहीं जा सकीं।' }[lng], voice: voiceLocale(lng), ui: uiLocale(lng), text: textAnalysisLocale(lng) } } }, interpolation: { escapeValue: false } })
   return instance.t
 }))
 
@@ -88,6 +88,10 @@ test('replies are complete and stay in the chosen language', () => {
     run('my_allergies', screen(), { allergens: ['milk', 'peanut'] }),
     ...[true, false].map(saved => run('save_allergies', screen({ screen: () => () => saved }), { allergens: ['milk'] })),
     ...['scan_label', 'type_label'].flatMap(intent => [run(intent, screen()), run(intent, screen({ screen: name => name === 'go_back' ? () => {} : undefined }))]),
+    ...['pressPhoto', 'photoRemoved'].flatMap(say => ['ui.camera', 'ui.browse', 'ui.addPhotos'].map(button => ({ say, button }))),
+    ...['photosFull', 'photoAdded', 'noPhoto', 'rotated', 'backToPhotos', 'labelRead', 'compareStarted', 'compareReady', 'compareFirst', 'alternativesCompare', 'freshnessLimit',
+      'ui.needTwo', 'ui.reading', 'ui.barcodeStarting', 'ui.barcodeAim', 'ui.cameraBlocked', 'ui.rotateFailed', 'ui.nothingFound'].map(say => ({ say })),
+    tellAll('sendError'),
     ...['my_allergies', 'go_home', 'go_back', 'help', 'repeat', 'continue', 'yes', 'no', 'check_freshness', 'expiry_date', 'alternatives']
       .flatMap(intent => [run(intent, screen()), run(intent, screen({ path: '/' }))]),
     runIntent({ intent: 'unclear', options: ['check_freshness', 'expiry_date'].map(intent => ({ intent, slots: {} })) }, screen()),
@@ -169,6 +173,47 @@ test('the doctor note follows only the first daily limit', () => {
   assert.equal(spoken(read), spoken(read))
   assert.match(spoken(run('scan_label', app, { about: true })), /daily limit for salt with about 2 and a half packets/)
   assert.equal(run('scan_label', { ...app, screen: name => app.screen(name) ?? (name === 'go_back' ? () => {} : undefined) }).say, 'packetOpen')
+})
+
+test('photo steps use the handlers of the screen', () => {
+  const on = handlers => screen({ path: '/scan/ingredients', screen: name => handlers[name] })
+  assert.deepEqual(run('take_photo', on({ take_photo: () => 'ui.camera' })), { say: 'pressPhoto', button: 'ui.camera' })
+  assert.equal(run('take_photo', on({ take_photo: () => null })).say, 'photosFull')
+  const turns = []
+  const photo = on({ take_photo: () => 'ui.camera', rotate: degrees => { turns.push(degrees) } })
+  run('rotate', photo); run('rotate', photo, { side: 'left' })
+  assert.deepEqual(turns, [90, -90])
+  assert.equal(run('rotate', on({ take_photo: () => 'ui.camera' })).say, 'noPhoto')
+  assert.equal(run('rotate', screen({ path: '/' })).say, 'notHere')
+  assert.equal(run('retake', on({ take_photo: () => 'ui.camera' })).say, 'pressPhoto')
+  assert.equal(run('continue', on({ continue: () => 'noPhoto' })).say, 'noPhoto')
+})
+
+test('the barcode camera starts on the scan page and is offered elsewhere', () => {
+  let started = 0
+  run('scan_barcode', screen({ screen: name => name === 'scan_barcode' ? () => { started += 1 } : undefined }))
+  assert.equal(started, 1)
+  const home = screen({ path: '/', assisted: true })
+  const offered = run('scan_barcode', home)
+  assert.deepEqual(home.moves, ['/assisted/scan/ingredients'])
+  assert.deepEqual(offered.question, { intent: 'scan_barcode', slots: {} })
+})
+
+test('comparing keeps the first packet, then reads the verdicts', () => {
+  const on = handlers => screen({ path: '/scan/ingredients', screen: name => handlers[name] })
+  assert.equal(run('compare', on({ go_back: () => {}, compare: () => undefined })).say, 'compareStarted')
+  const packet = value => ({ original_text: 'x', nutrition: { data: { values: [{ nutrient: 'fat', basis: 'per_100_g', kind: 'nutrient',
+    amount: { status: 'number', normalized_value: value, normalized_unit: 'g', qualifier: null } }] } } })
+  const reply = run('compare', on({ go_back: () => {}, compare: () => ({ first: packet('4'), second: packet('9') }) }))
+  const text = replyText(reply, translators[0], 'en')
+  assert.match(text, /Fat: lower in packet 1\./)
+  assert.match(text, /Sugar: cannot be compared\./)
+  assert.match(text, /does not mean better overall/)
+  assert.match(replyText(run('compare', on({ kept: {} })), translators[0], 'en'), /ready to compare\. Now add the second packet/)
+  assert.equal(run('compare', screen({ path: '/' })).say, 'compareFirst')
+  assert.equal(run('compare', screen({ path: '/analyze/text' })).say, 'notReady')
+  assert.equal(run('alternatives', on({ result: () => {} })).question.intent, 'compare')
+  assert.equal(replyText(tellAll('ui.unreadableTitle', 'voice.labelRead'), translators[0], 'en').startsWith('Could not read'), true)
 })
 
 test('an allergy is saved only after yes', () => {
