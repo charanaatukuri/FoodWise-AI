@@ -35,14 +35,18 @@ export function usePreviews(files) {
   return previews
 }
 
-export function Gallery({ files, onRemove }) {
+// scanning shows that the photos are being read. The status text beside it says the same.
+export function Gallery({ files, onRemove, scanning = false }) {
   const { t } = useTranslation()
   const previews = usePreviews(files)
   if (!files.length) return null
   return <ul className="gallery">{files.map((file, index) => {
     const name = t('ui.photoNumber', { number: index + 1 })
     return <li key={`${file.name}-${file.lastModified}-${file.size}`}>
-      {previews[index] && <img src={previews[index]} alt={name} />}
+      {previews[index] && <div className="photo">
+        <img src={previews[index]} alt={name} />
+        {scanning && <span className="scan" aria-hidden="true" />}
+      </div>}
       <span>{name}</span>
       {onRemove && <button type="button" className="secondary" onClick={() => onRemove(index)}
         aria-label={t('ui.removeNumber', { number: index + 1 })}>
@@ -52,7 +56,7 @@ export function Gallery({ files, onRemove }) {
   })}</ul>
 }
 
-export function ImageUploader({ files, onFiles, max, title, help, disabled = false }) {
+export function ImageUploader({ files, onFiles, max, title, help, disabled = false, scanning = false }) {
   const { t } = useTranslation()
   const id = useId()
   const browse = useRef(null)
@@ -108,7 +112,7 @@ export function ImageUploader({ files, onFiles, max, title, help, disabled = fal
     <p id={`${id}-error`} role="alert" className={error ? 'error' : undefined}>
       {error && t(`ui.${error}`, { max })}
     </p>
-    <Gallery files={files} onRemove={disabled ? undefined : remove} />
+    <Gallery files={files} onRemove={disabled ? undefined : remove} scanning={scanning} />
     <p role="status" className="count">{files.length > 0 && t('ui.photosChosen', { count: files.length, max })}</p>
   </div>
 }

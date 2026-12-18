@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { CompareContext } from './ComparePackets.jsx'
@@ -84,7 +84,8 @@ export default function App() {
   const previousScreen = useRef({ path, choose, scanRun })
 
   useEffect(() => { document.documentElement.lang = i18n.language }, [i18n.language])
-  useEffect(() => { document.documentElement.classList.toggle('assisted', assisted) }, [assisted])
+  // Before the first paint, so assisted mode never shows a moment of motion.
+  useLayoutEffect(() => { document.documentElement.classList.toggle('assisted', assisted) }, [assisted])
   useEffect(() => {
     const previous = previousScreen.current
     previousScreen.current = { path, choose, scanRun }
@@ -133,13 +134,13 @@ export default function App() {
     <Header assisted={assisted} toggleMode={toggleMode} select={select} />
     <main ref={main} id="main" tabIndex={-1} className="wrap">
       <CompareContext value={{ kept, setKept, startScan }}>
-        <Routes location={{ ...location, pathname: path }}>
+        <div key={path} className="page"><Routes location={{ ...location, pathname: path }}>
           <Route path="/analyze/text" element={<TextAnalysis />} />
           <Route path="/scan/ingredients" element={<LabelScan key={scanRun} />} />
           <Route path="/scan/freshness" element={<Freshness />} />
           <Route path="/my-allergies" element={<MyAllergies />} />
           <Route path="*" element={<Home />} />
-        </Routes>
+        </Routes></div>
       </CompareContext>
     </main>
     <footer className="footer"><div className="wrap">

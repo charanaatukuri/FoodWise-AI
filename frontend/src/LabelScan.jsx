@@ -89,7 +89,7 @@ export default function LabelScan() {
     <KeptPacket />
     <form onSubmit={submit} aria-busy={loading}>
       <ImageUploader files={files} max={maxLabelPhotos} title={t('ui.dropLabel')} help={t('ui.fileTypes')}
-        disabled={loading} onFiles={next => { setFiles(next); setState({ type: 'idle' }) }} />
+        disabled={loading} scanning={loading} onFiles={next => { setFiles(next); setState({ type: 'idle' }) }} />
       <div className="actions">
         <button className="primary" type="submit" disabled={loading}>
           {t(loading ? 'ui.reading' : 'ui.readLabel')}{!loading && <Icon name="next" />}
