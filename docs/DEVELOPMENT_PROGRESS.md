@@ -846,3 +846,12 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
   | English | Telugu | Hindi |
   | --- | --- | --- |
   | This check is uncertain, because the label has a “free from” claim. Check the label. | లేబుల్‌పై “ఇది లేదు” అనే ప్రకటన ఉంది, అందుకే ఈ తనిఖీ కచ్చితం కాదు. లేబుల్‌ను చూడండి. | लेबल पर “यह नहीं है” जैसा दावा है, इसलिए यह जाँच पक्की नहीं है। लेबल जाँचें। |
+
+### Visual refresh (18 December 2026)
+
+- [x] Added a warm green, orange and turmeric theme, softer cards and five hand-drawn inline SVG illustrations. Text, routes, API calls, thresholds and dependencies are unchanged.
+- [x] Added a hero scan line, drifting illustrations, card lift, a scan line over photos being read, staged result sections, level meters, a count-up, one allergy-panel pulse, button press and page fade.
+- [x] All CSS motion uses only transform and opacity and sits behind one check in `index.css`. Assisted mode and reduced motion show the final state at once. The allergy panel never waits for an animation.
+- [x] Meters show Low, Medium or High as one, two or three parts, not grams. Missing and unclear levels have no meter.
+- [x] Passed 52 frontend tests and the production build. Checked 200 screen states in desktop Chrome at 390 px and 1366 px in three languages, in normal, assisted and reduced-motion modes. None overflowed. The lowest measured text contrast was 5.33:1.
+- [ ] Those checks used saved output from the Python analyzer and a stand-in for photo reading. Check the screens with all three services running, on a real phone and in other browsers.

@@ -4,6 +4,8 @@ import NutritionTable from './NutritionTable.jsx'
 import PrintedDates from './PrintedDates.jsx'
 import { Gallery } from './parts.jsx'
 import { countIngredients, familiarAmount, isEndDate, longDate } from './labelFacts.js'
+import { useAssisted } from './mode.js'
+import { useCountUp } from './motion.js'
 import { safeEvidenceUrl } from './textAnalysis.js'
 
 const items = value => Array.isArray(value) ? value : []
@@ -129,6 +131,15 @@ function IngredientList({ nodes, t }) {
   })}</ol>
 }
 
+// Screen readers get the final count at once. Only the visible number runs up.
+function ExplainedCount({ explained, total, t }) {
+  const shown = useCountUp(explained, useAssisted())
+  return <>
+    <span className="sr-only">{t('overviewCount', { explained, total })}</span>
+    <span aria-hidden="true">{t('overviewCount', { explained: shown, total })}</span>
+  </>
+}
+
 function Overview({ result, photos, t }) {
   const { allergens, ingredients, nutrition } = result
   const { explained, total } = countIngredients(ingredients?.data?.ingredients)
@@ -139,7 +150,7 @@ function Overview({ result, photos, t }) {
     {photos?.length > 0 && <Gallery files={photos} />}
     <dl>
       <div><dt>{t('overviewIngredients')}</dt>
-        <dd>{total ? t('overviewCount', { explained, total }) : t('notFound')}</dd></div>
+        <dd>{total ? <ExplainedCount explained={explained} total={total} t={t} /> : t('notFound')}</dd></div>
       <div><dt>{t('overviewAllergens')}</dt>
         <dd>{declared.length ? declared.map(key => translated(t, key)).join(', ') : t('notFound')}</dd></div>
       <div><dt>{end ? t(`date_${end.kind}`) : t('overviewDate')}</dt>

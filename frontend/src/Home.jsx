@@ -1,11 +1,12 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import Art from './Art.jsx'
 import Icon from './Icon.jsx'
 import { modePath, useAssisted } from './mode.js'
 
-function FeatureCard({ to, icon, title, text, action, quiet }) {
+function FeatureCard({ to, art, title, text, action, quiet }) {
   return <article className={quiet ? 'feature' : 'feature feature-main'}>
-    <Icon name={icon} />
+    <div className="feature-art">{art.map(name => <Art key={name} name={name} />)}</div>
     <h2>{title}</h2>
     <p>{text}</p>
     <Link className={quiet ? 'secondary' : 'primary'} to={to}>{action}<Icon name="next" /></Link>
@@ -16,9 +17,9 @@ function Features({ assisted }) {
   const { t } = useTranslation()
   return <>
     <div className="feature-grid">
-      <FeatureCard to={modePath('/scan/ingredients', assisted)} icon="label" title={t('ui.foodTitle')}
+      <FeatureCard to={modePath('/scan/ingredients', assisted)} art={['packet', 'magnifier']} title={t('ui.foodTitle')}
         text={t('ui.foodText')} action={t('ui.foodAction')} />
-      <FeatureCard quiet to={modePath('/scan/freshness', assisted)} icon="leaf" title={t('ui.freshTitle')}
+      <FeatureCard quiet to={modePath('/scan/freshness', assisted)} art={['apple', 'leaf']} title={t('ui.freshTitle')}
         text={t('ui.freshText')} action={t('ui.freshAction')} />
     </div>
     <p className="aside-link">{t('ui.noPhoto')}{' '}
@@ -36,6 +37,7 @@ function LabelExample() {
     <div className="packet" lang="en">
       <p className="packet-heading">INGREDIENTS</p>
       <p>Refined wheat flour, sugar, acidity regulator <mark>(INS 330)</mark>, salt</p>
+      <span className="scan" aria-hidden="true" />
     </div>
     <div className="meaning">
       <p className="meaning-code">INS 330</p>
@@ -59,6 +61,9 @@ export default function Home() {
 
   return <>
     <section className="hero">
+      <div className="hero-art" aria-hidden="true">
+        {['leaf', 'apple', 'wheat', 'packet', 'magnifier'].map(name => <Art key={name} name={name} />)}
+      </div>
       <div>
         <h1 tabIndex={-1}>{t('ui.heroTitle')}</h1>
         <p className="intro">{t('ui.heroText')}</p>
