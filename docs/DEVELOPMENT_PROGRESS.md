@@ -641,3 +641,22 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - Hindi and Telugu recognition quality, broader real-label evaluation and public deployment remain pending. See the [verification commands](WINDOWS_LABEL_OCR.md#guest-backend-verification).
 - Final Step 3 verification passed 503 Python, 25 Java and 11 frontend tests and the frontend production build. Chrome uploaded the genuine English label through the React scanner, displayed the recognized text and analysis, and passed focus, validation, cancellation and retry checks. The PowerShell smoke script independently verified the five expected fragments. The controlled FastAPI outage returned HTTP 503.
 - The scanner reuses the existing analysis view per page. When text or the complete analysis response exceeds the analysis bound, FastAPI returns the available transcription with an analysis_unavailable warning. Tests cover missing runtime/models, engine failure and missing nutrition values.
+
+### Ingredient explanations, derived allergens and printed dates (17 December 2026)
+
+- [x] Connected the health knowledge and ingredient allergen modules to the text-analysis response and result screen.
+- [x] Added a printed date parser with user confirmation and a days-left count. Durations such as "6 months from manufacture" are calculated only when one matching start date is printed.
+- [x] Passed 504 Python tests in an environment without FastAPI. `test_foundation.py` and `test_text_analysis_api.py` were not run there.
+- [ ] Run the full Python, backend and frontend suites on Windows, then check the flow with all three services running.
+- [ ] Obtain the scientific and native-language review in [HEALTH_EVIDENCE_REVIEW.md](HEALTH_EVIDENCE_REVIEW.md). Until then the result screen states that the explanations have not had independent expert review.
+- [ ] Have Telugu and Hindi readers check the new interface strings.
+
+### Accessible hackathon frontend (17 December 2026)
+
+- [x] Rebuilt the home, label photo, text check, results and freshness screens in English, Telugu and Hindi. Assisted mode now covers every screen and keeps the current photos and text.
+- [x] The label photo screen accepts the existing scan contract. It refuses to show the fixture when `mock` is `true`, and opens the text check with `pages[].rawText` when `mock` is `false`. The user corrects that text before the analysis runs.
+- [x] Freshness accepts two to six photos in the browser only. It sends nothing, states that no model is connected, and labels its sample as invented.
+- [x] Label photos are turned upright and resized in the browser before upload, because the backend ignores phone rotation data. Originals up to 30 MB are accepted.
+- [x] Passed 21 frontend tests and a browser walk-through in an environment that used stand-ins for Vite, React Router and i18next.
+- [ ] Run `npm test` and `npm run build` on Windows, then check all screens with the three services running.
+- [ ] Have Telugu and Hindi readers check the new interface strings.

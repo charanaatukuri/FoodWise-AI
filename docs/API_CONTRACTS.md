@@ -67,6 +67,9 @@ The implemented POST routes validate their documented request schemas. Both text
 - Allergen statements can include `alternative_groups`. Each group has candidate `allergens` and `unresolved_terms`. The parent statement retains its declaration kind, original text and span. Candidate alternatives do not appear in the parent `allergens` list and produce an `ambiguous_allergen_alternatives` warning.
 - Explicit net weight and volume declarations carry `expected_dimension`. A contradictory printed unit remains in `amount` as evidence and produces a `contradictory_package_unit` warning. Calculations that depend on the disputed net quantity are withheld. Independent results can remain available.
 - Ingredient candidates include the matched identity, selected functional classes and references. The catalog version identifies the data snapshot independently of the response schema. Telugu and Hindi aliases are FoodWise-authored lookup terms. Citations support the underlying identities, codes or functional classes within their stated scope.
+- `ingredients.data.ingredients[].health` holds localized findings, limitations and sources for a confirmed identity, and `null` otherwise. Nested ingredients follow the same rule.
+- `allergens.data.ingredient_evidence` lists allergens matched from ingredient names. It stays separate from printed `statements`.
+- `nutrition.data.printed_dates` lists labelled dates with `kind`, `status` (`read`, `calculated` or `unreadable`), an ISO `date` or `null`, `precision` and `order_assumed`. `date_warnings` lists conflicts. Clients must ask the user to confirm a date before showing a countdown.
 - Responses include `X-Request-Id`, `Content-Language`, `Vary: Accept-Language` and `Cache-Control: no-store`. The services process text in memory. Keep label text in the JSON body and keep body logging disabled at gateways and proxies.
 
 Illustrative manual request:

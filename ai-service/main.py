@@ -14,7 +14,7 @@ from starlette.formparsers import MultiPartParser
 from starlette.requests import ClientDisconnect
 
 from ocr.windows import MAX_FRAME, recognize, runtime_available
-from analysis import analyze_label
+from analysis import analysis_payload, analyze_label
 from ingredients.parser import MAX_TEXT_LENGTH
 from nutrition import ConsumptionQuantity
 from nutrition.consumption import MAX_MASS_OR_VOLUME, MAX_PACKET_OR_SERVING_COUNT
@@ -173,7 +173,7 @@ async def text_analysis(request: Request):
             quantity = ConsumptionQuantity(amount, unit)
         try:
             result = await run_in_threadpool(analyze_label, payload.text, source="manual", consumption=quantity)
-            response = JSONResponse(envelope(request, result.to_dict()))
+            response = JSONResponse(envelope(request, analysis_payload(result, request.state.locale)))
         except Exception:
             # Do not send or log errors that might contain caller text.
             raise ApiError(503, "ANALYSIS_UNAVAILABLE", "errors.analysisUnavailable", retryable=True) from None

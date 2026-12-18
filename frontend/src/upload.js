@@ -1,9 +1,41 @@
 const supported = new Set(['image/jpeg', 'image/png', 'image/webp'])
-export const maxImageBytes = 5 * 1024 * 1024
+// Phone originals are often over 5 MB. They are made smaller in the browser before sending.
+export const maxImageBytes = 30 * 1024 * 1024
+const maxSide = 2048
+const maxPixels = 1_048_576
+export const maxLabelPhotos = 3
+export const minFreshnessPhotos = 2
+export const maxFreshnessPhotos = 6
+
+const validFile = file => supported.has(file.type) && file.size > 0 && file.size <= maxImageBytes
 
 export function validFiles(files) {
-  return files.length >= 1 && files.length <= 3 &&
-    files.every(file => supported.has(file.type) && file.size > 0 && file.size <= maxImageBytes)
+  return files.length >= 1 && files.length <= maxLabelPhotos && files.every(validFile)
+}
+
+const sameFile = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
+
+// Good photos are kept even when another one in the same selection is refused.
+export function addFiles(current, added, max) {
+  const files = [...current]
+  let error = null
+  for (const file of added) {
+    if (!supported.has(file.type)) error = 'badType'
+    else if (file.size === 0 || file.size > maxImageBytes) error = 'badSize'
+    else if (files.some(existing => sameFile(existing, file))) continue
+    else if (files.length >= max) error = 'tooMany'
+    else files.push(file)
+  }
+  return { files, error }
+}
+
+// The scan route still returns a fixed fixture until OCR is connected. Never show it as label text.
+export function scanOutcome(data) {
+  if (data?.mock === true) return { type: 'notConnected' }
+  if (!Array.isArray(data?.pages)) return { type: 'error', message: 'sendError' }
+  const text = data.pages.map(page => typeof page?.rawText === 'string' ? page.rawText.trim() : '')
+    .filter(Boolean).join('\n')
+  return text ? { type: 'text', text } : { type: 'unreadable' }
 }
 
 export function errorMessage(status) {
@@ -13,4 +45,31 @@ export function errorMessage(status) {
   if (status === 503 || status === 502) return 'unavailable'
   if (status === 504) return 'timeout'
   return 'sendError'
+}
+
+// The service drops whole rows and columns from anything larger than this, which can hurt small print.
+export function fitSize(width, height) {
+  const scale = Math.min(1, maxSide / Math.max(width, height), Math.sqrt(maxPixels / (width * height)))
+  return { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)) }
+}
+
+// Smooth resizing keeps small print readable, and drawing the bitmap applies the phone's rotation.
+export async function preparePhoto(file) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  try {
+    const { width, height } = fitSize(bitmap.width, bitmap.height)
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext('2d')
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, width, height)
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(bitmap, 0, 0, width, height)
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95))
+    if (!blob) throw new Error('Image could not be prepared')
+    return blob
+  } finally {
+    bitmap.close()
+  }
 }

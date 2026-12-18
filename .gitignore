@@ -17,3 +17,4 @@ target/
 # Local diagnostic and smoke-test output
 *.log
 /.smoke-output/
+test-label.jpg
