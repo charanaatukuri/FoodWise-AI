@@ -144,7 +144,12 @@ export default function App() {
       </CompareContext>
     </main>
     <footer className="footer"><div className="wrap">
-      <p>{t('ui.footer')}</p>
+      <div>
+        <p>{t('ui.footer')}</p>
+        <p className="credit">{t('text.offCredit')}{' '}
+          <a href="https://world.openfoodfacts.org" rel="noreferrer">Open Food Facts</a>{' · '}
+          <a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noreferrer">ODbL</a></p>
+      </div>
       <ServiceStatus />
     </div></footer>
   </AssistedContext>

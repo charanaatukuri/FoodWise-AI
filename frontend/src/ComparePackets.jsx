@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { icons, names } from './ChooseWisely.jsx'
 import Icon from './Icon.jsx'
+import { countKey } from './labelFacts.js'
 import { comparePackets, labelPreview, packetFacts } from './comparePackets.js'
 import { Notice } from './parts.jsx'
 
@@ -70,7 +71,7 @@ export default function ComparePackets({ first, second, t }) {
         <tr role="row">
           <th role="rowheader" scope="row">{t('overviewIngredients')}</th>
           {packets.map(({ ingredients }, index) => <td key={index} role="cell">
-            {ingredients.total ? t('overviewCount', ingredients) : t('notFound')}</td>)}
+            {ingredients.total ? t(countKey(ingredients), ingredients) : t('notFound')}</td>)}
         </tr>
       </tbody>
     </table>

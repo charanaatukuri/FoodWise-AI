@@ -69,6 +69,14 @@ _ALIASES = {
         "sulphite": ("sulphite", "sulphites", "sulfite", "sulfites", "sulphur dioxide", "sulfur dioxide",
                      "సల్ఫైట్", "సల్ఫైట్లు", "సల్ఫైట్‌లు", "सल्फाइट", "सल्फाइट्स"),
         "cashew": ("cashew", "cashews", "జీడిపప్పు", "काजू"),
+        "crustacean": ("crustacean", "crustaceans", "shrimp", "shrimps", "prawn", "prawns", "crab", "lobster",
+                       "రొయ్యలు", "పీతలు", "పీత", "झींगा", "केकड़ा"),
+        "mollusc": ("mollusc", "molluscs", "mollusk", "mollusks", "squid", "mussel", "mussels", "oyster", "oysters",
+                    "clam", "clams", "ఆల్చిప్పలు", "స్క్విడ్", "सीप", "स्क्विड"),
+        # This word covers both groups, so it is reported for either choice.
+        "shellfish": ("shellfish", "shell fish", "షెల్‌ఫిష్", "शेलफ़िश", "शेलफिश"),
+        "celery": ("celery", "సెలెరీ", "अजमोद", "सेलरी"),
+        "lupin": ("lupin", "lupine", "లూపిన్", "ल्यूपिन"),
     }.items()
     for alias in variants
 }

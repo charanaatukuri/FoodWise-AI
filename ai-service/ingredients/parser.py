@@ -42,9 +42,28 @@ _FREE_FROM = re.compile(
     re.IGNORECASE,
 )
 _CODE = re.compile(
-    r"(?<!\w)(?P<system>INS|E)[ \t-]*(?P<number>[0-9]{3,4})"
+    r"(?<!\w)(?P<system>INS|E)[ \t.-]*(?:No\.?[ \t]*)?(?P<number>[0-9]{3,4})"
     r"(?P<suffix>[a-z]|[ \t]*\([ivxlcdm]{1,6}\))?(?![\w(])",
     re.IGNORECASE,
+)
+# Processing words that do not change which ingredient is named.
+DESCRIPTORS = (
+    r"refined|edible|iodi[sz]ed|dried|powdered|natural|added"
+    r"|रिफाइंड|परिष्कृत|खाद्य|आयोडीन युक्त|आयोडीनयुक्त|सूखा|सूखी|सूखे|प्राकृतिक"
+    r"|రిఫైన్డ్|శుద్ధి చేసిన|వంట|అయోడైజ్డ్|ఎండిన|ఎండబెట్టిన|సహజ"
+)
+_DESCRIPTOR_ONLY = re.compile(rf"(?:{DESCRIPTORS})(?:(?:\s*,\s*|\s+(?:and\s+)?)(?:{DESCRIPTORS}))*", re.I)
+# A number without INS or E is a code only alone in the list or after an additive class.
+_BARE = r"1?[1-9][0-9]{2}(?:[a-z]|[ \t]*\([ivx]{1,5}\))?"
+_BARE_CODE = re.compile(_BARE, re.I)
+_CLASS_CODES = re.compile(
+    r"(?<!\w)(?:emulsifier|stabili[sz]er|thickener|preservative|antioxidant|sweetener|humectant|sequestrant"
+    r"|(?:acidity|ph) regulator|acidulant|flavou?r enhancer|anti[- ]?caking agent|raising agent|leavening agent"
+    r"|(?:(?:natural|synthetic|permitted) )*(?:food )?colou?r|firming agent|glazing agent|flour treatment agent"
+    r"|पायसीकारक|पायसीकारी|परिरक्षक|अम्लता नियामक|स्टेबलाइज़र|रंग"
+    r"|ఎమల్సిఫైయర్|ప్రిజర్వేటివ్|ఆమ్లత నియంత్రకం|స్టెబిలైజర్|రంగు)s?\s*[:\-–]?\s*"
+    rf"(?P<codes>{_BARE}(?:\s*(?:&|/|and|మరియు|और)\s*{_BARE})*)"
+    r"(?![\w(]|\.\d|\s*(?:%|(?:mg|mcg|g|kg|ml|l|ppm|iu|kcal|kj)\b))", re.I,
 )
 _PERCENT = re.compile(r"(?<![\w.+,\-−])(?P<value>[+\-−]?\d+(?:[.,]\d+)?)\s*%")
 _PERCENT_ONLY = re.compile(r"[+\-−]?\d+(?:[.,]\d+)?\s*%")
@@ -203,9 +222,10 @@ class _SectionParser:
     def grouped_codes(self, start: int, end: int) -> list[Ingredient]:
         """A shared prefix is meaningful only inside a printed list of additive codes."""
         content = self.text[start:end]
-        if "," not in content or not re.match(r"\s*(?:INS|E)\s*[-0-9]", content, re.I):
+        if "," not in content or not re.match(r"\s*(?:(?:INS|E)\s*)?[-0-9]", content, re.I):
             return []
-        scheme = ""
+        # Bare numbers, as in "raising agents [500(ii), 503(ii)]", are read as INS.
+        scheme = "INS" if all(_BARE_CODE.fullmatch(part.strip()) for part in content.split(",")) else ""
         nodes = []
         for part in content.split(","):
             first, last = _trim(self.text, start, start + len(part))
@@ -241,6 +261,10 @@ class _SectionParser:
                 content = self.text[index + 1:close].strip()
                 if _PERCENT_ONLY.fullmatch(content) or _CODE.fullmatch(content):
                     own[index - start] = own[close - start] = " "
+                elif _BARE_CODE.fullmatch(content) and _CLASS_CODES.search(f"{self.text[start:index]} {content}"):
+                    own[index - start] = own[close - start] = " "
+                elif _DESCRIPTOR_ONLY.fullmatch(content):
+                    own[index - start:close + 1 - start] = " " * (close + 1 - index)
                 else:
                     parsed = self.grouped_codes(index + 1, close) or self.parse_list(index + 1, close)
                     if len(parsed) == 1:
@@ -270,6 +294,17 @@ class _SectionParser:
                 match["number"], suffix.strip().lower() if suffix else None,
                 self.original[first:last], (first, last),
             ))
+        if not codes:
+            trimmed = local.strip()
+            bare = ([(local.index(trimmed), trimmed)] if _BARE_CODE.fullmatch(trimmed) else [
+                (match.start("codes") + code.start(), code.group())
+                for match in _CLASS_CODES.finditer(local) for code in _BARE_CODE.finditer(match["codes"])
+            ])
+            for offset, token in bare:
+                number = re.match(r"[0-9]+", token).group()
+                first, last = start + offset, start + offset + len(token)
+                codes.append(AdditiveCode("INS", number, token[len(number):].strip().lower() or None,
+                                          self.original[first:last], (first, last)))
         name = _normalize(_PERCENT.sub(" ", local))
         if not name:
             self.warnings.append(ParseWarning("missing_ingredient_name", (start, end)))

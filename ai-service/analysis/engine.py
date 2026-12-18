@@ -9,7 +9,7 @@ from typing import Generic, Literal, Never, TypeVar
 from ingredients import (
     AllergenResult, CatalogValidationError, EnrichedIngredient, EnrichmentResult, IngredientCatalog,
     ParseResult, ParseWarning,
-    enrich_ingredients, load_catalog, parse_allergen_declarations, parse_ingredients,
+    enrich_ingredients, load_catalog, parse_allergen_declarations, parse_ingredients, recognised_tier,
 )
 from ingredients.parser import MAX_TEXT_LENGTH, _normalize
 from nutrition import (
@@ -82,7 +82,7 @@ def _ingredient_status(result: EnrichmentResult) -> AnalysisStatus:
     states = {node.status for node in _ingredient_nodes(result.ingredients)}
     if states & {"ambiguous", "conflict"}:
         return "ambiguous"
-    return "partial" if "unknown" in states or result.warnings else "complete"
+    return "partial" if states & {"unknown", "spelling"} or result.warnings else "complete"
 
 
 def _allergen_status(result: AllergenResult) -> AnalysisStatus:
@@ -153,7 +153,7 @@ def analyze_label(
         warnings.append(ParseWarning("ingredient_catalog_unavailable", parsed.section_span or (0, 0)))
         ingredient_status: AnalysisStatus = "partial" if parsed.ingredients else "unavailable"
     else:
-        ingredients = enrich_ingredients(parsed, catalog)
+        ingredients = enrich_ingredients(parsed, catalog, recognised_tier())
         ingredient_status = _ingredient_status(ingredients)
     allergens = parse_allergen_declarations(text)
     nutrition = parse_nutrition(text)

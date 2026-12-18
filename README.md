@@ -106,6 +106,16 @@ After separate approval for provisioning, migrations and test writes, follow [th
 .\mvnw.cmd -B -ntp '-Dtest=MySqlPersistenceIT' '-Dfoodwise.mysql.it=true' test
 ```
 
+## Ingredient names and credit
+
+Ingredient names from Open Food Facts, ODbL. The file `ai-service/ingredients/off_taxonomy_v1.json` is a derived database under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See its [licence note](ai-service/ingredients/OFF_TAXONOMY_LICENCE.md).
+
+FoodWise looks in its own checked catalog first, then in these names. A name found only in Open Food Facts shows a category and no health information. The app reads the bundled file and never downloads it. To refresh it, run this command and review the changes before committing:
+
+```powershell
+.\.venv\Scripts\python.exe ai-service\scripts\build_off_taxonomy.py
+```
+
 ## Current limits
 
 Manual analysis uses the text you provide and a small identity catalog. The result can be incomplete or ambiguous. Printed allergen claims and ingredient identities do not establish food safety. "My allergies" keeps the chosen allergens in this browser only and compares them with each result. If nothing matches but the label has a "free from" claim, it says the check is uncertain. Physical-phone and screen-reader testing, representative real-label evaluation and teammate reproduction remain open. Public deployment is blocked pending the controls below. See the [development progress](docs/DEVELOPMENT_PROGRESS.md) for verification results.

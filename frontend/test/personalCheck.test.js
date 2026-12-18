@@ -104,6 +104,23 @@ test('several matches are listed, contains first, then label, then ingredient na
   assert.deepEqual(summary(check), ['contains:soy:soy', 'contains:milk:milk', 'labelMay:peanut:peanut', 'ingredients:egg:egg'])
 })
 
+test('a close spelling makes the check unclear instead of "no match"', () => {
+  const unclear = [{ status: 'spelling', suggestion: 'refined wheat flour', children: [] }]
+  const withNames = (base, ingredients) => ({ ...base, ingredients: { data: { ingredients } } })
+  assert.equal(matchAllergies(withNames(label(), unclear), ['wheat']).status, 'unclearNames')
+  assert.equal(matchAllergies(withNames(label(), [{ status: 'confirmed', children: unclear }]), ['wheat']).status, 'unclearNames')
+  assert.equal(matchAllergies(withNames(label(), [{ status: 'recognised' }]), ['wheat']).status, 'noMatch')
+  const match = matchAllergies(withNames(label([statement('explicit', ['milk'])]), unclear), ['milk'])
+  assert.equal(match.status, 'match')
+  assert.equal(match.unclear, true)
+})
+
+test('a printed "shellfish" counts for both shellfish choices', () => {
+  for (const choice of ['crustacean', 'mollusc']) {
+    assert.deepEqual(summary(matchAllergies(label([statement('explicit', ['shellfish'])]), [choice])), [`contains:shellfish:${choice}`])
+  }
+})
+
 test('choices are stored safely and survive storage failures for this page', () => {
   const store = new Map()
   const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) }

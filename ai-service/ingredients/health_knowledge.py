@@ -13,7 +13,7 @@ Topic = Literal["purpose", "health_effect", "exposure", "consumption_context"]
 
 SCHEMA_VERSION = 1
 KNOWLEDGE_VERSION = "1.3.0"
-INGREDIENT_CATALOG_VERSION = "1.3.0"
+INGREDIENT_CATALOG_VERSION = "1.3.1"
 REVIEWED_ON = date(2026, 12, 18)
 
 

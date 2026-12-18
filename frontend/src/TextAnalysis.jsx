@@ -87,7 +87,7 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
     const comparing = kept && kept !== state.data
     return <div className="analysis-screen">
       {progress}
-      <TextAnalysisResult result={state.data} heading={resultHeading} t={t} photos={photos}
+      <TextAnalysisResult result={state.data} heading={resultHeading} t={t} photos={photos} language={i18n.language}
         forYou={<ForYou result={state.data} chosen={allergies} t={app} language={i18n.language} />}
         comparison={comparing && <ComparePackets first={kept} second={state.data} t={t} />} />
       <div className="actions">

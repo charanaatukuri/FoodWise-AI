@@ -232,6 +232,7 @@ summary { min-height: var(--tap); padding-block: .6rem; font-weight: 650; }
 .ingredient-purpose { grid-column: 1 / -1; }
 .ingredient[open] > summary .ingredient-purpose { display: none; }
 .tag { justify-self: start; padding: .1rem .65rem; border: 1px solid var(--green); border-radius: .4rem; background: var(--sage); color: var(--forest); font-weight: 600; }
+.tag-recognised { border-color: var(--control); background: var(--turmeric-soft); color: var(--ink); }
 .tag-unsure { border-color: var(--control); background: var(--card); color: var(--quiet); }
 .ingredient-body { display: grid; gap: .75rem; padding: 0 1rem 1rem; }
 .analysis-health { display: grid; gap: .9rem; }
@@ -291,6 +292,8 @@ summary { min-height: var(--tap); padding-block: .6rem; font-weight: 650; }
 
 .footer { border-top: 1px solid var(--line); background: var(--card); }
 .footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 2rem; padding-block: 1rem; }
+.credit { color: var(--quiet); }
+.credit a, .analysis-note a { text-decoration: underline; text-underline-offset: .22em; }
 .service { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
 .choose { display: grid; gap: 1.25rem; align-content: center; min-height: 80vh; }
 .choose h1 span { display: block; }

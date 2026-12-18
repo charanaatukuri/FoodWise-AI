@@ -855,3 +855,17 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Meters show Low, Medium or High as one, two or three parts, not grams. Missing and unclear levels have no meter.
 - [x] Passed 52 frontend tests and the production build. Checked 200 screen states in desktop Chrome at 390 px and 1366 px in three languages, in normal, assisted and reduced-motion modes. None overflowed. The lowest measured text contrast was 5.33:1.
 - [ ] Those checks used saved output from the Python analyzer and a stand-in for photo reading. Check the screens with all three services running, on a real phone and in other browsers.
+
+### Recognised ingredient names (18 December 2026)
+
+- [x] Added 5,823 ingredient and additive names from the Open Food Facts taxonomies as a 0.59 MB offline file under ODbL, with a build script. Credit appears in the footer, the README and beside recognised ingredients.
+- [x] Matching order is the checked catalog, Open Food Facts, one close spelling, then unknown. Descriptors such as "refined" and "iodised" are ignored. INS and E numbers match in several formats. A bare number counts only alone in the list or after an additive class.
+- [x] Recognised names show a category or additive class and "No checked health information yet." Health text is attached only to the checked catalog.
+- [x] Open Food Facts allergen tags feed the ingredient-name evidence. Close spellings never do. They make the allergy panel say that some names are unclear.
+- [x] Added celery, lupin and molluscs to "My allergies". Printed statements naming these or crustaceans are now read. Crustacean statements were missed before.
+- [x] Counts show explained, recognised, to check and unknown. On the three reference labels, explained and recognised names rose from 5 of 6, 1 of 5 and 6 of 8 to 6 of 6, 3 of 5 (2 more to check) and 8 of 8.
+- [x] Added reviewed rules for malt and oats, which Open Food Facts does not tag. Malt, malt extract, malt syrup and malt flour report gluten (FDA). Barley malt reports barley, and oat products report oats. The gluten choice covers both. "Malt (ragi)" is not flagged.
+- [x] Asafoetida (hing) reports possible wheat and always asks for a check, because FSSAI allows compounded asafoetida to contain cereal flour.
+- [x] Added Indian label names as aliases of existing records, with no new records or health text. Catalog 1.3.1: jeera, haldi, kali mirch, kaju, badam, mungphali. Open Food Facts file: dhaniya, mirchi, saunf, methi, kasuri methi, til, dehydrated vegetables.
+- [ ] Only 372 source ingredients have Hindi names and 202 have Telugu. Some common Indian names, such as moth bean flour, are still unknown.
+- [ ] Have Telugu and Hindi readers check the new strings, and test real packets with all services running.

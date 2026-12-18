@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_version": "1.3.0",
+  "catalog_version": "1.3.1",
   "reviewed_on": "2026-12-18",
   "sources": [
     {
@@ -422,7 +422,7 @@
       "id": "turmeric",
       "canonical_name": "Turmeric",
       "aliases": {
-        "en": ["Turmeric powder"],
+        "en": ["Turmeric powder", "Haldi"],
         "te": ["పసుపు"],
         "hi": ["हल्दी"]
       },
@@ -436,7 +436,8 @@
       "aliases": {
         "en": [
           "Cumin seed",
-          "Cumin seeds"
+          "Cumin seeds",
+          "Jeera"
         ],
         "te": ["జీలకర్ర"],
         "hi": ["जीरा"]
@@ -461,7 +462,7 @@
       "id": "black_pepper",
       "canonical_name": "Black pepper",
       "aliases": {
-        "en": ["Black peppercorns"],
+        "en": ["Black peppercorns", "Kali mirch"],
         "te": ["నల్ల మిరియాలు"],
         "hi": ["काली मिर्च"]
       },
@@ -1465,7 +1466,8 @@
           "Peanut",
           "Groundnut",
           "Groundnuts",
-          "Roasted peanuts"
+          "Roasted peanuts",
+          "Mungphali"
         ],
         "te": [
           "వేరుశెనగ",
@@ -1487,7 +1489,8 @@
         "en": [
           "Cashews",
           "Cashew nut",
-          "Cashew nuts"
+          "Cashew nuts",
+          "Kaju"
         ],
         "te": ["జీడిపప్పు"],
         "hi": ["काजू"]
@@ -1500,7 +1503,7 @@
       "id": "almond",
       "canonical_name": "Almonds",
       "aliases": {
-        "en": ["Almond"],
+        "en": ["Almond", "Badam"],
         "te": [
           "బాదం",
           "బాదం పప్పు"

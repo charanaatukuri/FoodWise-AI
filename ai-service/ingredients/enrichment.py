@@ -1,5 +1,6 @@
 """Attach exact catalog identity evidence to parsed ingredient trees."""
 
+import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date
@@ -7,8 +8,11 @@ from typing import Literal
 
 from .catalog import CatalogMatch, IngredientCatalog, IngredientRecord
 from .parser import AdditiveCode, Ingredient, ParseResult, ParseWarning, _CODE, _normalize
+from .recognised import RecognisedEntry, RecognisedTier, strip_descriptors, suggest
 
-IdentityStatus = Literal["confirmed", "ambiguous", "unknown", "conflict"]
+IdentityStatus = Literal["confirmed", "recognised", "spelling", "ambiguous", "unknown", "conflict"]
+# Enough for any real label. It bounds the work for a label full of unreadable words.
+_MAX_SUGGESTIONS = 60
 
 
 @dataclass(frozen=True)
@@ -28,6 +32,10 @@ class EnrichedIngredient:
     children: tuple["EnrichedIngredient", ...]
 
     spelling_hints: tuple[str, ...] = ()
+    # Tier 2 identity, set only for "recognised". It never carries health information.
+    recognised: RecognisedEntry | None = None
+    # A close spelling for the user to check, set only for "spelling".
+    suggestion: str | None = None
 
     @property
     def record(self) -> IngredientRecord | None:
@@ -50,6 +58,12 @@ def _name_query(ingredient: Ingredient) -> str:
     tokens = Counter(_normalize(code.original_text) for code in ingredient.additive_codes)
     if not tokens:
         return ingredient.name
+    bare = [token for token in tokens if token[0].isdigit()]
+    if bare:
+        name = ingredient.name
+        for token in bare:
+            name = re.sub(rf"(?<!\w){re.escape(token)}(?!\w)", " ", name)
+        return _normalize(re.sub(r"(?:\s(?:&|/|and|మరియు|और))+\s*$", "", _normalize(name))).strip(" :;/‐‑–—-").strip()
     fragments = []
     start = 0
     for match in _CODE.finditer(ingredient.name):
@@ -67,15 +81,22 @@ def _name_query(ingredient: Ingredient) -> str:
 
 def _enrich_node(
     ingredient: Ingredient, catalog: IngredientCatalog, warnings: list[ParseWarning],
+    tier: RecognisedTier | None, budget: list[int],
 ) -> EnrichedIngredient:
     query = _name_query(ingredient)
     name_match = catalog.lookup_name(query) if query else None
+    if name_match and name_match.status == "unknown" and (plain := strip_descriptors(query)):
+        name_match = catalog.lookup_name(plain)
     codes = tuple(CodeEvidence(code, catalog.lookup_code(code)) for code in ingredient.additive_codes)
     names = {record.id: record for record in name_match.matches} if name_match else {}
     coded = {record.id: record for item in codes for record in item.match.matches}
     candidates = tuple((names | coded).values())
     unresolved_codes = [item for item in codes if item.match.status != "matched"]
+    # Tier 2 is asked only where the checked catalog has no answer.
+    tier_codes = {item.code: tier.lookup_code(item.code) for item in unresolved_codes} if tier else {}
     for item in unresolved_codes:
+        if tier_codes.get(item.code):
+            continue
         warnings.append(ParseWarning("unresolved_additive_code", item.code.span))
 
     name_code_conflict = bool(names and coded.keys() - names.keys())
@@ -94,15 +115,39 @@ def _enrich_node(
         status = "confirmed"
     else:
         status = "unknown"
-    children = tuple(_enrich_node(child, catalog, warnings) for child in ingredient.children)
+    entry = suggestion = None
     hints = catalog.spelling_hints(query) if status == "unknown" and not codes else ()
-    return EnrichedIngredient(ingredient, status, query, name_match, codes, candidates, children, hints)
+    if status == "unknown" and tier:
+        named = tier.lookup_name(query) if query else None
+        coded_entries = {item.id: item for item in tier_codes.values() if item}
+        # A printed additive name must agree with the printed code.
+        if len(coded_entries) > 1 or (coded_entries and named and named.code
+                                      and not {_digits(named.code)} & {_digits(i.code) for i in coded_entries.values()}):
+            status = "conflict"
+            warnings.append(ParseWarning("name_code_conflict" if len(coded_entries) == 1 else "conflicting_additive_codes",
+                                         ingredient.span))
+        elif entry := next(iter(coded_entries.values()), None) or (named if not codes else None):
+            status = "recognised"
+        elif query and not codes and budget[0] > 0:
+            budget[0] -= 1
+            suggestion = suggest(query, catalog, tier) or (hints[0] if len(hints) == 1 else None)
+            if suggestion:
+                status = "spelling"
+    children = tuple(_enrich_node(child, catalog, warnings, tier, budget) for child in ingredient.children)
+    return EnrichedIngredient(ingredient, status, query, name_match, codes, candidates, children, hints, entry, suggestion)
 
 
-def enrich_ingredients(parsed: ParseResult, catalog: IngredientCatalog) -> EnrichmentResult:
+def _digits(code: str) -> str:
+    return re.match(r"[0-9]*", code).group()
+
+
+def enrich_ingredients(
+    parsed: ParseResult, catalog: IngredientCatalog, tier: RecognisedTier | None = None,
+) -> EnrichmentResult:
     """Enrich an existing parse without changing its text, tree or warnings."""
     warnings = list(parsed.warnings)
-    ingredients = tuple(_enrich_node(node, catalog, warnings) for node in parsed.ingredients)
+    budget = [_MAX_SUGGESTIONS]
+    ingredients = tuple(_enrich_node(node, catalog, warnings, tier, budget) for node in parsed.ingredients)
     return EnrichmentResult(
         parsed, catalog.catalog_version, catalog.schema_version, catalog.reviewed_on,
         ingredients, tuple(warnings),
