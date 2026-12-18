@@ -1161,6 +1161,7 @@ All voice strings for review:
 - [x] Voice says the answer first when a result opens, and for "is this harmful", "can I eat this" and "read the results". It then offers more.
 - [x] Checked in desktop Chrome against the local backend, with typed labels: high sugar, normal, expired and missing data in English, Telugu and Hindi. Checked at 390 px in Telugu and Hindi.
 - [x] A pack of 500 g or 500 mL or more that prints no servings per packet is amber when the packet is over a daily limit: "This is a large pack. Use a little at a time." The cut-off is FoodWise's own, not an FSSAI figure.
+- [x] A drink of 750 mL or less that is over the sugar limit and prints no servings per packet counts as one serving, so it is red. Oil and other liquids stay under the large-pack rule. The 750 mL cut-off is FoodWise's own.
 - [ ] Have Telugu and Hindi readers check these strings:
 
 | Key | English | Telugu | Hindi |

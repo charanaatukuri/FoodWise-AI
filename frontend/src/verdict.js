@@ -34,13 +34,24 @@ export function servingsIn(result) {
 // which print no servings, from being read as one serving.
 const largePackSize = 500
 
+// 750 mL is FoodWise's own cut-off too, not an FSSAI figure. One person may finish a sugary drink of this size.
+const oneDrinkSize = 750
+
+const printsServings = result => items(result.nutrition?.data?.package_measures).some(item => item.name === 'servings_per_packet')
+
+// Only sugar over its limit counts, so a small bottle of oil stays under the other rules.
+function isOneSugaryDrink(result, packetOver) {
+  const net = measure(result, 'net_quantity')
+  return net?.unit === 'mL' && net.value <= oneDrinkSize && !printsServings(result)
+    && packetOver.some(({ nutrient }) => nutrient === 'added_sugars')
+}
+
 // A serving size that fills the packet still means one serving.
 function isLargePack(result) {
   const size = measure(result, 'serving_size')
   const net = measure(result, 'net_quantity')
   const oneServing = size && net && size.unit === net.unit && net.value <= size.value
-  return !oneServing && ['g', 'mL'].includes(net?.unit) && net.value >= largePackSize
-    && !items(result.nutrition?.data?.package_measures).some(item => item.name === 'servings_per_packet')
+  return !oneServing && ['g', 'mL'].includes(net?.unit) && net.value >= largePackSize && !printsServings(result)
 }
 
 // What one serving holds, in the shape of the packet totals. Printed values come before a share of the packet.
@@ -102,7 +113,7 @@ export function verdictFor(result, savedAllergies = [], today = localToday()) {
   const servings = servingsIn(label)
   const large = isLargePack(label)
   const packetOver = over(shares)
-  if (packetOver.length && servings <= 1 && !large) {
+  if (packetOver.length && ((servings <= 1 && !large) || isOneSugaryDrink(label, packetOver))) {
     return answer('too_much_in_one_packet', [{ key: 'packetOver', panel: limitPanel, names: shareNames(packetOver) }])
   }
   const servingOver = over(dailyLimitShares(servingRows(label, packet, servings)).shares)

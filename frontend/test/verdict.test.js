@@ -110,8 +110,21 @@ test('a large pack without servings printed is amber, and a small one over a lim
   assert.equal(ask(label({ ...salty, measures: [net('600', 'g'), servings('1')] })).verdict, 'too_much_in_one_packet')
   assert.equal(ask(label({ ...salty, measures: [net('600', 'mL'), measure('serving_size', '600', 'mL')] })).verdict, 'too_much_in_one_packet')
   assert.deepEqual(keys(ask(label({ ...salty, per: [value('sodium', '2.1', 'per_serving')], measures: [net('600', 'g')] }))), ['too_much_in_one_packet', 'servingOver'])
+  const smallOil = label({ ...oil, packet: [total('fat', '455')], measures: [net('500', 'mL')] })
+  assert.deepEqual(keys(ask(smallOil)).slice(0, 2), ['occasionally', 'largePack'])
   // Size alone never makes a pack amber.
   assert.equal(ask(label({ measures: [net('1000', 'g')] })).verdict, 'normal_amounts')
+})
+
+test('a sugary drink of up to 750 mL without servings printed is one serving', () => {
+  const drink = (number, unit = 'mL', ...more) => label({ sugars: '10.6', packet: [total('sugars', '64')], measures: [measure('net_quantity', number, unit), ...more] })
+  assert.deepEqual(ask(drink('600')), { verdict: 'too_much_in_one_packet', reasons: [{ key: 'packetOver', panel: 'limit', names: ['wiseSugar'] }] })
+  assert.equal(ask(drink('750')).verdict, 'too_much_in_one_packet')
+  assert.deepEqual(keys(ask(drink('751'))).slice(0, 2), ['occasionally', 'largePack'])
+  assert.deepEqual(keys(ask(drink('600', 'g'))).slice(0, 2), ['occasionally', 'largePack'])
+  assert.deepEqual(keys(ask(drink('600', 'mL', servings('3')))).slice(0, 2), ['occasionally', 'manyServings'])
+  // A serving size alone does not print how many servings there are.
+  assert.equal(ask(drink('600', 'mL', measure('serving_size', '200', 'mL'))).verdict, 'too_much_in_one_packet')
 })
 
 test('one serving over a limit is red in a pack of any size', () => {
