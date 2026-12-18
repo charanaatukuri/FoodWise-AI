@@ -897,3 +897,21 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Sodium above 200 mg per 100 mL is kept as read and marked "Check this number on the pack". Lost decimals are never guessed.
 - [x] "Choose wisely" marks every rating built on a flagged number. The rating itself does not change.
 - [ ] The sodium check needs a printed "per 100 ml" heading in the photo text.
+
+### Labels without headings (18 December 2026)
+
+- [x] Nutrition rows are found without a heading and are never listed as ingredients. Without a printed basis, the app shows the values and asks the user to check whether they are per 100 g or 100 ml.
+- [x] Contact, address, licence, date, price and quantity lines are left out of the ingredient list, with or without an ingredients heading.
+- [x] Without a heading, text on a packet counts as an ingredient list only if it has several items and at least one known ingredient. Otherwise the app asks for a close photo of the INGREDIENTS line.
+- [ ] `tests/fixtures/carton_without_headings.json` is a stand-in. Replace it with the text read from the real carton photo.
+- [ ] Have Telugu and Hindi readers check the three new strings.
+
+### Barcode lookup (18 December 2026)
+
+- [x] "Scan barcode" is the first option on the scan page. It reads EAN-13, EAN-8 and UPC-A from the camera or a photo in the browser, and the number can be typed.
+- [x] The service asks Open Food Facts for the product, with a five second limit, and writes the record as label text for the existing analyzer. Up to 200 products stay in memory.
+- [x] Values that cannot be right are left out and named on the result. Traces become "May contain". A missing allergen list is never shown as "none".
+- [x] Five real records are saved in `ai-service/products/offline_products.json` and are used before the internet. Run `python scripts/save_offline_products.py <barcodes>` from `ai-service` to replace them.
+- [x] Added `@zxing/browser` 0.2.1 and `@zxing/library` 0.23.0. `httpx` 0.28.1 is now a runtime requirement.
+- [ ] Browsers open the camera only on `localhost` or HTTPS. Test a phone with `adb reverse` or an HTTPS address, and test real packets.
+- [ ] Have Telugu and Hindi readers check the new barcode strings.

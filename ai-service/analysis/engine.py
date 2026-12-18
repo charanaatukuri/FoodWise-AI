@@ -159,12 +159,13 @@ def analyze_label(
     nutrition = parse_nutrition(text)
     if parsed.ingredients and parsed.section_span is not None:
         start, end = parsed.section_span
-        other_spans = (
-            [statement.span for statement in allergens.statements]
-            + [row.name_span for row in nutrition.values]
-            + [measure.name_span for measure in nutrition.package_measures]
-        )
-        if any(start < other_end and other_start < end for other_start, other_end in other_spans):
+        statement_spans = [statement.span for statement in allergens.statements]
+        # Nutrition rows between ingredient lines are already left out of the list, so compare them item by item.
+        nutrition_spans = [item.name_span for item in (*nutrition.values, *nutrition.package_measures)]
+        if any(start < other_end and other_start < end for other_start, other_end in statement_spans) or any(
+            node.span[0] < other_end and other_start < node.span[1]
+            for node in parsed.ingredients for other_start, other_end in nutrition_spans
+        ):
             ingredient_status = "ambiguous"
             warnings.append(ParseWarning("overlapping_section_evidence", parsed.section_span))
 

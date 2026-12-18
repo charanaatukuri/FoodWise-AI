@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KeptPacket } from './ComparePackets.jsx'
+import BarcodeScan from './BarcodeScan.jsx'
 import Icon from './Icon.jsx'
 import TextAnalysis from './TextAnalysis.jsx'
 import { ImageUploader, Notice, Steps } from './parts.jsx'
@@ -14,6 +15,7 @@ export default function LabelScan() {
   const [review, setReview] = useState(null)
   // Typed or corrected text survives a return to the photo step.
   const [draft, setDraft] = useState('')
+  const [product, setProduct] = useState(null)
   const active = useRef(null)
   const notice = useRef(null)
   const heading = useRef(null)
@@ -22,12 +24,13 @@ export default function LabelScan() {
 
   useEffect(() => () => active.current?.abort(), [])
   useEffect(() => {
-    if (['notConnected', 'unreadable', 'error'].includes(state.type)) notice.current?.focus()
+    if (['noProduct', 'notConnected', 'unreadable', 'error'].includes(state.type)) notice.current?.focus()
   }, [state])
   useEffect(() => {
-    if (review === null && returned.current) heading.current?.focus()
-    returned.current = review !== null
-  }, [review])
+    const away = review !== null || product !== null
+    if (!away && returned.current) heading.current?.focus()
+    returned.current = away
+  }, [review, product])
 
   async function submit(event) {
     event.preventDefault()
@@ -73,6 +76,8 @@ export default function LabelScan() {
     setState({ type: 'idle' })
   }
 
+  if (product) return <TextAnalysis initialText={product.labelText} product={product} onBack={() => setProduct(null)} />
+
   if (review) {
     return <TextAnalysis initialText={review.text} photos={files} read={review.read} needsRetake={review.needsRetake}
       onBack={text => { setDraft(text); setReview(null) }} />
@@ -85,8 +90,12 @@ export default function LabelScan() {
   return <>
     <Steps current={0} labels={[t('ui.stepPhoto'), t('ui.stepCheck'), t('ui.stepResult')]} />
     <h1 ref={heading} tabIndex={-1}>{t('ui.foodTitle')}</h1>
-    <p className="intro">{t('ui.photoHelp')}</p>
     <KeptPacket />
+    <BarcodeScan onProduct={found => { cancel(); setProduct(found) }} onMissing={() => { cancel(); setState({ type: 'noProduct' }) }}
+      onOpen={() => { if (!loading) setState({ type: 'idle' }) }} />
+    {state.type === 'noProduct' && <Notice tone="warn" title={t('ui.productNotFound')} headingRef={notice} />}
+    <h2 className="or-photo">{t('ui.orPhoto')}</h2>
+    <p className="intro">{t('ui.photoHelp')}</p>
     <form onSubmit={submit} aria-busy={loading}>
       <ImageUploader files={files} max={maxLabelPhotos} title={t('ui.dropLabel')} help={t('ui.fileTypes')}
         disabled={loading} scanning={loading} rotatable onFiles={next => { setFiles(next); setState({ type: 'idle' }) }} />

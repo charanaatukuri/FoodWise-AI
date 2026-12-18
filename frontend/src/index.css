@@ -363,3 +363,10 @@ summary { min-height: var(--tap); padding-block: .6rem; font-weight: 650; }
 @keyframes scan { from { transform: translateY(-101%); } to { transform: translateY(0); } }
 @keyframes scan-slow { 0% { transform: translateY(-101%); opacity: 1; } 40% { transform: translateY(0); opacity: 1; } 48%, 100% { transform: translateY(0); opacity: 0; } }
 @keyframes pulse { 0% { opacity: 0; transform: scale(1); } 35% { opacity: .7; } 100% { opacity: 0; transform: scale(1.015); } }
+
+/* Barcode scanning */
+.barcode video { width: 100%; max-width: 34rem; max-height: 60vh; border-radius: 1rem; background: #000; object-fit: cover; }
+.barcode video[hidden], .barcode p:empty { display: none; }
+.barcode .actions { margin-top: 0; }
+.barcode form { display: grid; gap: .5rem; max-width: 34rem; }
+.or-photo { margin-top: 2rem; }

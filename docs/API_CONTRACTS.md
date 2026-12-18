@@ -70,6 +70,8 @@ The implemented POST routes validate their documented request schemas. Both text
 - `ingredients.data.ingredients[].health` holds localized findings, limitations and sources for a confirmed identity, and `null` otherwise. Nested ingredients follow the same rule.
 - `allergens.data.ingredient_evidence` lists allergens matched from ingredient names. It stays separate from printed `statements`. `sulphite` is also matched from INS or E codes 220–228. INS 322 alone never names an allergen.
 - A printed salt row is returned as the nutrient `salt`, separate from `sodium`. The service does not convert one into the other.
+- Nutrition values without a printed basis have `basis: "unknown"` and an `unknown_basis` warning. When the text has no ingredients heading and no ingredient list, `ingredients.data.warnings` contains `no_ingredient_list`.
+- `GET /api/food/barcode/{code}` accepts 8, 12 or 13 digits. `data` has `barcode`, `productName`, `brands`, `quantity`, `labelText`, `missing`, `omitted`, `source` (`open_food_facts`) and `savedOn` (a date for a saved copy, else `null`). Send `labelText` to the text-analysis route. Errors are `INVALID_BARCODE` (422), `PRODUCT_NOT_FOUND` (404), `TOO_MANY_REQUESTS` (429) and `PRODUCT_LOOKUP_UNAVAILABLE` (503).
 - `nutrition.data.printed_dates` lists labelled dates with `kind`, `status` (`read`, `calculated` or `unreadable`), an ISO `date` or `null`, `precision` and `order_assumed`. `date_warnings` lists conflicts. Clients must ask the user to confirm a date before showing a countdown.
 - Responses include `X-Request-Id`, `Content-Language`, `Vary: Accept-Language` and `Cache-Control: no-store`. The services process text in memory. Keep label text in the JSON body and keep body logging disabled at gateways and proxies.
 

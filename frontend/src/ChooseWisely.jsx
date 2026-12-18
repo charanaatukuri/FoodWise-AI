@@ -16,6 +16,8 @@ function Meter({ level }) {
 export default function ChooseWisely({ printed, packet, per100, warnings, t }) {
   const { i18n } = useTranslation()
   const { basis, calculated, levels } = nutrientLevels(printed, packet, per100, warnings)
+  // Without a printed basis nothing can be rated, so "Per 100 g" would be a false claim.
+  const unstated = !calculated && printed.length > 0 && printed.every(row => row.basis === 'unknown')
   const { sugar, salt } = everydayAmounts(packet)
   const line = summaryLine(levels)
   const list = new Intl.ListFormat(i18n.language === 'en' ? 'en-GB' : i18n.language)
@@ -25,7 +27,7 @@ export default function ChooseWisely({ printed, packet, per100, warnings, t }) {
     <h2 id="wise-heading">{t('wiseTitle')}</h2>
     <p className="wise-line">{t(line.key, { list })}
       {levels.some(({ check }) => check) && ` ${t('wiseCheckNumbers')}`}</p>
-    <p className="wise-basis">{t(basis)}
+    <p className="wise-basis">{t(unstated ? 'checkBasis' : basis)}
       {calculated && <span className="tag">{t('wiseCalculated')}</span>}
       {basis === 'per_100_ml' && <span className="tag">{t('wiseDrink')}</span>}</p>
     <dl className="wise-levels">{levels.map(({ nutrient, level, check }) => <div key={nutrient} className={`wise-${level}`}>

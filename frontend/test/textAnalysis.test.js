@@ -101,6 +101,32 @@ test('renders explanations, possible allergens and date checks in all three lang
   }
 })
 
+test('explains a missing ingredient list and an unstated nutrition amount in all three languages', async () => {
+  const vite = await createServer({ server: { middlewareMode: true, ws: false, watch: null } })
+  try {
+    const { default: TextAnalysisResult } = await vite.ssrLoadModule('/src/TextAnalysisResult.jsx')
+    for (const locale of ['en', 'te', 'hi']) {
+      const messages = textAnalysisLocale(locale)
+      const t = (key, options) => messages[key] ?? options?.defaultValue ?? key
+      const html = renderToStaticMarkup(createElement(TextAnalysisResult, { t, result: {
+        ...result,
+        ingredients: { status: 'unavailable', data: { ingredients: [], warnings: [{ code: 'no_ingredient_list' }] } },
+        nutrition: { status: 'partial', data: { values: [{
+          nutrient: 'energy', kind: 'nutrient', basis: 'unknown',
+          amount: { status: 'number', original_value: '59', original_unit: 'kcal' },
+        }] } },
+      } }))
+      for (const key of ['no_ingredient_list', 'checkBasis', 'unknownBasisColumn']) {
+        assert.ok(messages[key] && html.includes(messages[key]), `${locale} ${key}`)
+      }
+      assert.ok(html.includes('59 kcal'))
+      for (const key of ['noIngredients', 'noNutrition', 'per_100_g']) assert.ok(!html.includes(`>${messages[key]}<`), `${locale} ${key}`)
+    }
+  } finally {
+    await vite.close()
+  }
+})
+
 test('prepares only manual text and optional decimal-string consumption', () => {
   assert.deepEqual(JSON.parse(prepareTextRequest('సిట్రిక్ ఆమ్లం', '', 'servings').body), { text: 'సిట్రిక్ ఆమ్లం' })
   for (const amount of ['०.५०००००', '౦.౫౦౦౦౦౦', '0.500000']) {

@@ -84,7 +84,7 @@ export function numberWarnings(rows, warnings) {
 }
 
 const coreNutrients = ['energy', 'protein', 'carbohydrates', 'sugars', 'fat', 'saturated_fat', 'fibre', 'sodium']
-const printedBases = ['per_100_g', 'per_100_ml', 'per_serving', 'per_packet']
+const printedBases = ['per_100_g', 'per_100_ml', 'per_serving', 'per_packet', 'unknown']
 
 // Columns exist only for bases that the label or the calculation supports. A missing value stays missing.
 export function nutritionTable(printed, packet) {

@@ -18,9 +18,10 @@ from analysis import analysis_payload, analyze_label
 from ingredients.parser import MAX_TEXT_LENGTH
 from nutrition import ConsumptionQuantity
 from nutrition.consumption import MAX_MASS_OR_VOLUME, MAX_PACKET_OR_SERVING_COUNT
+from products import LookupUnavailable, ProductLookup, ProductNotFound, normalize_barcode
 from schemas import (
     Envelope, ErrorDetail, ErrorEnvelope, ExtractedField, FieldError,
-    Health, Page, Readiness, ScanMetadata, ScanResult, Warning,
+    Health, Page, ProductResult, Readiness, ScanMetadata, ScanResult, Warning,
 )
 
 MAX_IMAGE = 5 * 1024 * 1024
@@ -31,6 +32,8 @@ MAX_TEXT_RESPONSE = 4 * 1024 * 1024
 TEXT_MEDIA = re.compile(r'application/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?', re.I)
 AMOUNT_PATTERN = r"^(0|[1-9][0-9]{0,6})(\.[0-9]{1,6})?$"
 text_admission = asyncio.Semaphore(2)
+product_admission = asyncio.Semaphore(4)
+product_lookup = ProductLookup()
 # Keep this bounded fixture endpoint entirely in memory.
 MultiPartParser.spool_max_size = MAX_REQUEST
 MEDIA_SIGNATURES = {"image/webp": b"RIFF", "image/jpeg": b"\xff\xd8\xff", "image/png": b"\x89PNG\r\n\x1a\n"}
@@ -180,6 +183,30 @@ async def text_analysis(request: Request):
         if len(response.body) > MAX_TEXT_RESPONSE:
             raise ApiError(422, "ANALYSIS_RESULT_TOO_LARGE", "errors.invalidInput")
         return response
+
+
+@app.get(
+    "/internal/v1/barcode/{code}", response_model=Envelope[ProductResult],
+    responses={status: {"model": ErrorEnvelope} for status in (404, 422, 429, 503)},
+)
+async def barcode(request: Request, code: str):
+    barcode_number = normalize_barcode(code)
+    if barcode_number is None:
+        raise ApiError(422, "INVALID_BARCODE", "errors.invalidInput")
+    if product_admission.locked():
+        raise ApiError(429, "TOO_MANY_REQUESTS", "errors.tryAgain", retryable=True)
+    async with product_admission:
+        try:
+            found = await product_lookup.find(barcode_number)
+        except ProductNotFound:
+            raise ApiError(404, "PRODUCT_NOT_FOUND", "errors.productNotFound") from None
+        except LookupUnavailable:
+            raise ApiError(503, "PRODUCT_LOOKUP_UNAVAILABLE", "errors.productNotFound", retryable=True) from None
+    product = found.product
+    return envelope(request, ProductResult(
+        barcode=product.barcode, productName=product.name, brands=product.brands, quantity=product.quantity,
+        labelText=product.label_text, missing=list(product.missing), omitted=list(product.omitted), savedOn=found.saved_on,
+    ))
 
 
 @app.get("/health/live", response_model=Envelope[Health])

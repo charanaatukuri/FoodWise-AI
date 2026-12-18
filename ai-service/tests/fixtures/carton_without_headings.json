@@ -1,0 +1,34 @@
+{
+  "note": "STAND-IN, not real OCR output. The sugar, fat, protein and sodium lines come from carton_nutrition_ocr.json. Every other line is invented in the style of a drink carton. Replace lines with the text read from the real carton photo.",
+  "lines": [
+    "MANGO DRINK",
+    "ENJOY CHILLED",
+    "150 ml",
+    "ENERGY | 59 kcal",
+    "CARBOHYDRATE 14.8g",
+    "-TOTALSUGARS | 14.89",
+    "-ADDED SUGARS | 13.59 t",
+    "TOTALEAT 0g",
+    "PROTEIN 0g q",
+    "SODIUM 226mg",
+    "*%RDA BASED ON 2000 kcal DIET",
+    "MFG. BY: EXAMPLE BEVERAGES PVT LTD,",
+    "PLOT NO 12, INDUSTRIAL AREA,",
+    "SAMPLE NAGAR, HYDERABAD - 500001",
+    "FSSAI LIC. NO. 10000000000000",
+    "CONSUMER CARE: 1800 000 0000",
+    "care@example.com",
+    "FOR DATE OF MANUFACTURE, EXPIRY, BATCH NO.",
+    "& MRP SEE TOP OF PACK",
+    "NET QUANTITY: 150 ml"
+  ],
+  "nutrients": [
+    "energy",
+    "carbohydrates",
+    "sugars",
+    "added_sugars",
+    "fat",
+    "protein",
+    "sodium"
+  ]
+}

@@ -177,6 +177,17 @@ _UNIT_PATTERN = "|".join(re.escape(alias) for alias in sorted(_UNITS, key=len, r
 _ROW_AMOUNT = re.compile(
     rf"(?:<=|>=|[<>≤≥~≈])?\s*\+?\d+(?:[.,]\d+)?(?:\s*(?P<unit>{_UNIT_PATTERN}))?(?=\s|$)", re.I,
 )
+# These nutrient names are also printed in ingredient lists, so nothing but amounts may follow them.
+_ALSO_FOODS = {"sugars", "added_sugars", "salt", "fat", "fibre", "protein"}
+_ROW_START = r"\s*(?:\([^()\r\n]*\))?[\s|:：.=\-–—<>≤≥~≈+]*(?=\d)"
+# At least one amount is not a percentage, so "Salt 2%" in a list stays an ingredient.
+_ROW_REST = re.compile(
+    rf"{_ROW_START}(?=[^\r\n]*?\d(?![\d.,]|\s*%))"
+    rf"(?:\d+(?:[.,]\d+)?|{_UNIT_PATTERN}|(?<![^\W\d_])[a-z](?![^\W\d_])|[\s|:/().*\-–—<>≤≥~≈+])++", re.I,
+)
+_LOOSE_REST = re.compile(rf"{_ROW_START}(?:(?<=\d),(?=\d)|[^,;\r\n])+")
+_BARE_QUANTITY = re.compile(rf"\W*\d+(?:[.,]\d+)?\s*(?:{_MASS}|{_VOLUME}|kg|l)\W*e?\W*", re.I)
+_DAILY_NOTE = re.compile(r"based\s*on\s*(?:an?\s*)?2[,.]?000", re.I)
 _HEADER_PART = re.compile(
     rf"(?:amount\s+)?(?:{'|'.join(pattern for _, pattern in _BASES)})(?!\w)|(?:{_DAILY.pattern})(?!\w)\**", re.I,
 )
@@ -223,6 +234,53 @@ def _close_name(text: str) -> tuple[int, str] | None:
             elif distance == best[0] and name != best[2]:
                 tied = True
     return None if best is None or tied else best[1:]
+
+
+def _row_name(text: str, start: int, end: int) -> tuple[int, int, str] | None:
+    """Where the nutrient name of a row starts and ends, and its key."""
+    prefix = _ROW_PREFIX.match(text, start, end)
+    start = prefix.end() if prefix else start
+    exact = _LABEL.match(text[start:end])
+    close = (exact.end("name"), _LABELS[exact["name"].casefold()]) if exact else _close_name(text[start:end])
+    return (start, start + close[0], close[1]) if close and close[1] in _NUTRIENTS else None
+
+
+def nutrition_row_spans(text: str) -> tuple[Span, ...]:
+    """Trimmed lines that are a nutrient name followed only by its amounts, with or without a heading.
+
+    After an ingredient or allergen heading, "Sugar 5 g" may be a recipe line. Rows there count only when
+    at least one of them names something that is not also a food, such as energy.
+    """
+    plain: list[Span] = []
+    after_heading: list[tuple[Span, str]] = []
+    active = True
+    for line in re.finditer(r"[^\r\n]+", text):
+        start, end = _trim(text, *line.span())
+        row = text[start:end]
+        if _OTHER_SECTION.match(_normalize(row)):
+            active = False
+        elif _HEADING.match(row):
+            active = True
+        elif (found := _row_name(text, start, end)) and (
+                (_ROW_REST if found[2] in _ALSO_FOODS else _LOOSE_REST).fullmatch(text, found[1], end)):
+            if active:
+                plain.append((start, end))
+            else:
+                after_heading.append(((start, end), found[2]))
+    if any(name not in _ALSO_FOODS for _, name in after_heading):
+        plain.extend(span for span, _ in after_heading)
+    return tuple(sorted(plain))
+
+
+def is_nutrition_header(row: str) -> bool:
+    """A nutrition title or column line, such as "Nutrition facts per 100 ml" or "%RDA"."""
+    heading = _HEADING.match(row)
+    rest = row[heading.end():] if heading else row
+    cells = [part for part in re.split(r"[|\t:]", rest) if part.strip(" ()*")]
+    if not cells:
+        return bool(heading)
+    return all(_column(cell, (0, 0)) or _TABLE_LABEL.fullmatch(cell.strip())
+               or _header_parts(cell, *_trim(cell, 0, len(cell))) for cell in cells)
 
 
 def _drop_stray_letter(text: str, span: Span) -> Span:
@@ -376,7 +434,13 @@ def parse_nutrition(text: str) -> NutritionResult:
     measures: list[PackageMeasure] = []
     warnings: list[ParseWarning] = []
     active = True
+    headed = False
+    rows = set(nutrition_row_spans(text))
     for line in re.finditer(r"[^\r\n]+", text):
+        if not active and _trim(text, *line.span()) in rows:
+            # The rows of an unheaded table printed after the ingredients.
+            active = True
+            columns = (_Column("unknown", "nutrient"),)
         start, end = line.span()
         if "\t" not in line[0]:
             start, end = _trim(text, start, end)
@@ -388,7 +452,7 @@ def parse_nutrition(text: str) -> NutritionResult:
             continue
         heading = _HEADING.match(row)
         if heading:
-            active = True
+            active = headed = True
             start, end = _trim(text, start + heading.end(), end)
             if start < end and text[start] in ":：":
                 start, end = _trim(text, start + 1, end)
@@ -401,18 +465,16 @@ def parse_nutrition(text: str) -> NutritionResult:
         # Rows such as "-TOTALSUGARS | 14.89" and "TOTALEAT 0g".
         name_length, name = (label.end("name"), _LABELS[label["name"].casefold()]) if label else (0, "")
         if not label and active and not heading:
-            prefix = _ROW_PREFIX.match(text, start, end)
-            row_start = prefix.end() if prefix else start
-            exact = _LABEL.match(text[row_start:end])
-            close = ((exact.end("name"), _LABELS[exact["name"].casefold()]) if exact
-                     else _close_name(text[row_start:end]))
-            if close and close[1] in _NUTRIENTS:
-                name_length, name = close
-                start = row_start
+            if found_name := _row_name(text, start, end):
+                start, name_end, name = found_name
+                name_length = name_end - start
                 cells = _cells(text, start, end)
         if not name:
-            if not active:
+            if not active or _DAILY_NOTE.search(row):
                 continue
+            if (not headed and all(col.basis == "unknown" for col in columns) and _BARE_QUANTITY.fullmatch(row)
+                    and not re.match(r"\W*100\D", row)):
+                continue  # A pack size such as "150 ml" printed alone is not a column.
             header_cells = cells[1:] if _TABLE_LABEL.fullmatch(first) or (not first and len(cells) > 1) else cells
             if len(header_cells) == 1 and len(parts := _header_parts(text, *header_cells[0])) > 1:
                 header_cells = parts

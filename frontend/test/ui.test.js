@@ -35,5 +35,8 @@ test('nutrition columns appear only when the label supports them', () => {
   assert.deepEqual(table.columns, ['per_100_g', 'packet'])
   assert.equal(table.rows.find(row => row.nutrient === 'fibre').cells.every(cell => !cell.total && !cell.printed?.length), true)
   assert.deepEqual(nutritionTable(printed, [{ ...packet[0], conflicted: true }]).columns, ['per_100_g'])
+  const unstated = nutritionTable([{ ...printed[0], basis: 'unknown' }], [])
+  assert.deepEqual(unstated.columns, ['unknown'])
+  assert.equal(unstated.rows[0].cells[0].printed[0].original_value, '480')
   assert.equal(flattenIngredients([{ children: [{ children: [] }] }]).length, 2)
 })
