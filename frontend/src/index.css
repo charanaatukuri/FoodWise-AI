@@ -172,13 +172,22 @@ summary { min-height: var(--tap); padding-block: .6rem; font-weight: 650; }
 .wise-levels > div { padding: .75rem 1rem; border: 2px solid var(--control); border-radius: .8rem; }
 .wise-levels dd { display: flex; align-items: center; gap: .4rem; margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
 .wise-levels .wise-high { border-color: var(--red); background: #fdf1ef; }
-.wise-high dd { color: var(--red); }
+.wise-high :is(dd, .compare-level) { color: var(--red); }
 .wise-levels .wise-medium { border-color: var(--amber); background: var(--amber-soft); }
-.wise-medium dd { color: var(--amber-ink); }
+.wise-medium :is(dd, .compare-level) { color: var(--amber-ink); }
 .wise-levels .wise-low { border-color: var(--green); background: var(--sage); }
-.wise-low dd { color: var(--forest); }
+.wise-low :is(dd, .compare-level) { color: var(--forest); }
 .wise-levels :is(.wise-missing, .wise-unclear) { border-style: dashed; }
 :is(.wise-missing, .wise-unclear) dd { color: var(--quiet); font-size: 1rem; }
+.compare { border: 2px solid var(--green); }
+.compare .actions { margin-top: 0; }
+.compare-verdicts { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; font-size: 1.15rem; font-weight: 650; }
+.compare-basis { display: block; color: var(--quiet); font-weight: 600; }
+.compare-grams { display: block; }
+.compare-level { display: flex; align-items: center; gap: .35rem; min-width: 0; }
+.compare-level .icon { width: 1.2em; height: 1.2em; }
+:is(.wise-missing, .wise-unclear) .compare-level { color: var(--quiet); font-weight: 400; }
+.nutrition .compare-text { font-weight: 400; }
 .overview dl { display: grid; gap: 1rem; }
 .overview dt { color: var(--quiet); }
 .overview dd { margin: 0; color: var(--forest); font-size: 1.3rem; font-weight: 700; line-height: 1.35; }

@@ -191,6 +191,18 @@ const copy = [
   ['wiseUnderTeaspoon', 'This packet has less than half a teaspoon of sugar.', 'ఈ ప్యాకెట్‌లో అర టీస్పూన్ కంటే తక్కువ చక్కెర ఉంది.', 'इस पैकेट में आधे छोटे चम्मच से कम चीनी है।'],
   ['wiseSaltTotal', 'This packet has about {{grams}} g salt, {{percent}}% of the {{limit}} g adult daily limit.', 'ఈ ప్యాకెట్‌లో సుమారు {{grams}} గ్రా ఉప్పు ఉంది. ఇది పెద్దల రోజువారీ పరిమితి {{limit}} గ్రాములలో {{percent}}%.', 'इस पैकेट में लगभग {{grams}} ग्राम नमक है। यह वयस्कों की {{limit}} ग्राम की दैनिक सीमा का {{percent}}% है।'],
   ['wiseSource', 'Based on UK FSA and WHO guidance', 'UK FSA, WHO మార్గదర్శకాల ఆధారంగా', 'UK FSA और WHO के दिशानिर्देशों पर आधारित'],
+  ['compareStart', 'Compare with another packet', 'మరో ప్యాకెట్‌తో పోల్చండి', 'दूसरे पैकेट से तुलना करें'],
+  ['compareKept', 'Packet 1 is ready to compare', 'పోల్చడానికి ప్యాకెట్ 1 సిద్ధంగా ఉంది', 'तुलना के लिए पैकेट 1 तैयार है'],
+  ['compareAddSecond', 'Now add the second packet.', 'ఇప్పుడు రెండో ప్యాకెట్‌ను చేర్చండి.', 'अब दूसरा पैकेट जोड़ें।'],
+  ['compareTitle', 'Two packets side by side', 'రెండు ప్యాకెట్లు పక్కపక్కనే', 'दो पैकेट साथ-साथ'],
+  ['comparePacket', 'Packet {{number}}', 'ప్యాకెట్ {{number}}', 'पैकेट {{number}}'],
+  ['compareLower', '{{nutrient}}: lower in packet {{number}}.', '{{nutrient}}: ప్యాకెట్ {{number}}లో తక్కువ.', '{{nutrient}}: पैकेट {{number}} में कम।'],
+  ['compareSame', '{{nutrient}}: the same in both.', '{{nutrient}}: రెండింటిలో సమానం.', '{{nutrient}}: दोनों में बराबर।'],
+  ['compareUnknown', '{{nutrient}}: cannot be compared.', '{{nutrient}}: పోల్చలేం.', '{{nutrient}}: तुलना नहीं हो सकती।'],
+  ['compareWhy', 'To compare, both labels need an exact value, both per 100 g or both per 100 mL.', 'పోల్చడానికి రెండు లేబుళ్లపై ఖచ్చితమైన విలువ ఉండాలి. రెండూ 100 gకు లేదా రెండూ 100 mLకు ఉండాలి.', 'तुलना के लिए दोनों लेबल पर सटीक मान चाहिए, दोनों प्रति 100 g या दोनों प्रति 100 mL।'],
+  ['compareNote', 'Lower in one nutrient does not mean better overall. Check the ingredients and allergens of both packets.', 'ఒక పోషకం తక్కువగా ఉంటే మొత్తంగా మంచిదని అర్థం కాదు. రెండు ప్యాకెట్ల పదార్థాలు, అలెర్జీ కారకాలను చూడండి.', 'एक पोषक तत्व कम होने का मतलब कुल मिलाकर बेहतर नहीं है। दोनों पैकेट की सामग्री और एलर्जी कारक देखें।'],
+  ['compareRemove', 'Remove packet {{number}}', 'ప్యాకెట్ {{number}}ను తీసివేయండి', 'पैकेट {{number}} हटाएँ'],
+  ['compareRestart', 'Start over', 'మళ్లీ మొదలుపెట్టండి', 'फिर से शुरू करें'],
 ]
 
 export function textAnalysisLocale(language) {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import ComparePackets, { KeptPacket, useCompare } from './ComparePackets.jsx'
 import Icon from './Icon.jsx'
 import TextAnalysisResult from './TextAnalysisResult.jsx'
 import { modePath, useAssisted } from './mode.js'
@@ -15,6 +16,7 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
   const { t, i18n } = useTranslation(undefined, { keyPrefix: 'text' })
   const { t: app } = useTranslation()
   const assisted = useAssisted()
+  const { kept, setKept, startScan } = useCompare()
   const [text, setText] = useState(initialText)
   const [amount, setAmount] = useState('')
   const [unit, setUnit] = useState('servings')
@@ -78,13 +80,18 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
   const progress = <Steps labels={steps} current={steps.length - (result ? 1 : 2)} />
 
   if (result) {
+    // A result that was just kept is never compared with itself.
+    const comparing = kept && kept !== state.data
     return <div className="analysis-screen">
       {progress}
-      <TextAnalysisResult result={state.data} heading={resultHeading} t={t} photos={photos} />
+      <TextAnalysisResult result={state.data} heading={resultHeading} t={t} photos={photos}
+        comparison={comparing && <ComparePackets first={kept} second={state.data} t={t} />} />
       <div className="actions">
         <button type="button" className="secondary" onClick={() => setState({ type: 'editing' })}>
           <Icon name="pencil" />{app('ui.editText')}</button>
-        <Link className="primary" to={modePath('/', assisted)}>{app('ui.finish')}</Link>
+        {!comparing && <button type="button" className="secondary" onClick={() => startScan(state.data)}>
+          <Icon name="plus" />{t('compareStart')}</button>}
+        <Link className="primary" to={modePath('/', assisted)} onClick={() => setKept(null)}>{app('ui.finish')}</Link>
       </div>
     </div>
   }
@@ -93,6 +100,7 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
     {progress}
     <h1 ref={heading} tabIndex={-1}>{app(read ? 'ui.checkTitle' : 'ui.typeLabel')}</h1>
     <p className="intro">{read ? app('ui.checkHelp') : t('entryHelp')}</p>
+    <KeptPacket />
     <div className={photos.length ? 'review-grid' : undefined}>
       <Gallery files={photos} />
       <form onSubmit={submit} autoComplete="off" aria-busy={busy}>

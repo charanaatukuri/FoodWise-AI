@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { KeptPacket } from './ComparePackets.jsx'
 import Icon from './Icon.jsx'
 import TextAnalysis from './TextAnalysis.jsx'
 import { ImageUploader, Notice, Steps } from './parts.jsx'
@@ -85,6 +86,7 @@ export default function LabelScan() {
     <Steps current={0} labels={[t('ui.stepPhoto'), t('ui.stepCheck'), t('ui.stepResult')]} />
     <h1 ref={heading} tabIndex={-1}>{t('ui.foodTitle')}</h1>
     <p className="intro">{t('ui.photoHelp')}</p>
+    <KeptPacket />
     <form onSubmit={submit} aria-busy={loading}>
       <ImageUploader files={files} max={maxLabelPhotos} title={t('ui.dropLabel')} help={t('ui.fileTypes')}
         disabled={loading} onFiles={next => { setFiles(next); setState({ type: 'idle' }) }} />
