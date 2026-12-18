@@ -49,8 +49,7 @@ function gramsOf(nutrient, value, unit) {
   return nutrient === 'salt' ? sodiumToSalt(grams) : grams
 }
 
-function amountLevel(nutrient, amount, basis) {
-  const grams = amount.status === 'number' ? gramsOf(nutrient, amount.normalized_value, amount.normalized_unit) : null
+function amountLevel(nutrient, amount, grams, basis) {
   // More than 100 g in 100 g is a misread number.
   if (grams === null || (basis === 'per_100_g' && grams > 100)) return 'unclear'
   const { low, high } = thresholds[basis][nutrient]
@@ -67,19 +66,24 @@ function amountLevel(nutrient, amount, basis) {
 function nutrientLevel(nutrient, printed, packet, basis) {
   const name = printedName(nutrient)
   const rows = printed.filter(row => row.nutrient === name && row.amount && row.amount.status !== 'missing')
-  if (!rows.length) return 'missing'
+  const without = level => ({ nutrient, level, grams: null, qualifier: null })
+  if (!rows.length) return without('missing')
   const amounts = rows.filter(row => row.basis === basis).map(row => row.amount)
   const distinct = new Set(amounts.map(amount => `${amount.qualifier ?? ''}${Number(amount.normalized_value)}`))
-  if (distinct.size !== 1 || packet.some(row => row.nutrient === name && row.conflicted)) return 'unclear'
-  return amountLevel(nutrient, amounts[0], basis)
+  if (distinct.size !== 1 || packet.some(row => row.nutrient === name && row.conflicted)) return without('unclear')
+  const [amount] = amounts
+  const grams = amount.status === 'number' ? gramsOf(nutrient, amount.normalized_value, amount.normalized_unit) : null
+  const level = amountLevel(nutrient, amount, grams, basis)
+  return level === 'unclear' ? without(level) : { nutrient, level, grams, qualifier: amount.qualifier || null }
 }
 
 // Levels are high, medium, low, missing (nothing found) or unclear (found, but it cannot be judged).
+// Grams are null when there is no level.
 export function nutrientLevels(printed, packet) {
   const has = basis => printed.some(row => row.basis === basis && row.amount?.status === 'number'
     && nutrients.some(nutrient => printedName(nutrient) === row.nutrient))
   const basis = !has('per_100_g') && has('per_100_ml') ? 'per_100_ml' : 'per_100_g'
-  return { basis, levels: nutrients.map(nutrient => ({ nutrient, level: nutrientLevel(nutrient, printed, packet, basis) })) }
+  return { basis, levels: nutrients.map(nutrient => nutrientLevel(nutrient, printed, packet, basis)) }
 }
 
 // One message and the nutrients it names. Missing values never count as low.

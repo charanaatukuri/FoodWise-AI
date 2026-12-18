@@ -65,6 +65,8 @@ Open [FoodWise AI](http://127.0.0.1:5173) or [assisted mode](http://127.0.0.1:51
 
 Open [manual label analysis](http://127.0.0.1:5173/analyze/text) or [assisted manual analysis](http://127.0.0.1:5173/assisted/analyze/text). Paste label text and optionally enter a consumed quantity. The browser calls `POST /api/food/text-analysis` through the proxy. Spring forwards it to the private `POST /internal/v1/text-analysis` route. See the [API contract](docs/API_CONTRACTS.md#phase-3j1-manual-text-analysis) for an example.
 
+On the result screen, select **Compare with another packet** to add a second label and see both side by side. The comparison stays in memory and is cleared by a page refresh.
+
 ## Test
 
 ```powershell

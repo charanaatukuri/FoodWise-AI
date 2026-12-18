@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next'
 import Icon from './Icon.jsx'
 import { dailySaltLimit, everydayAmounts, nutrientLevels, summaryLine } from './chooseWisely.js'
 
-const names = { sugars: 'wiseSugar', salt: 'wiseSalt', fat: 'fat', saturated_fat: 'saturated_fat' }
-const icons = { high: 'up', medium: 'equal', low: 'down', missing: 'minus', unclear: 'info' }
+export const names = { sugars: 'wiseSugar', salt: 'wiseSalt', fat: 'fat', saturated_fat: 'saturated_fat' }
+export const icons = { high: 'up', medium: 'equal', low: 'down', missing: 'minus', unclear: 'info' }
 
 export default function ChooseWisely({ printed, packet, t }) {
   const { i18n } = useTranslation()

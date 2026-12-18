@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { CompareContext } from './ComparePackets.jsx'
 import Freshness from './Freshness.jsx'
 import Home from './Home.jsx'
 import Icon from './Icon.jsx'
@@ -73,19 +74,22 @@ export default function App() {
   const navigate = useNavigate()
   const assisted = isAssisted(location.pathname)
   const path = basePath(location.pathname)
+  // The first packet of a comparison stays in memory while the second is added.
+  const [kept, setKept] = useState(null)
+  const [scanRun, setScanRun] = useState(0)
   const main = useRef(null)
-  const previousScreen = useRef({ path, choose })
+  const previousScreen = useRef({ path, choose, scanRun })
 
   useEffect(() => { document.documentElement.lang = i18n.language }, [i18n.language])
   useEffect(() => { document.documentElement.classList.toggle('assisted', assisted) }, [assisted])
   useEffect(() => {
     const previous = previousScreen.current
-    previousScreen.current = { path, choose }
+    previousScreen.current = { path, choose, scanRun }
     // Changing mode keeps the same screen, so focus stays on the switch.
-    if (previous.path === path && previous.choose === choose) return
+    if (previous.path === path && previous.choose === choose && previous.scanRun === scanRun) return
     window.scrollTo(0, 0)
     main.current.querySelector('h1')?.focus()
-  }, [choose, path])
+  }, [choose, path, scanRun])
 
   function select(locale) {
     void i18n.changeLanguage(locale)
@@ -96,6 +100,13 @@ export default function App() {
       navigate({ pathname: location.pathname, search: search.toString() }, { replace: true })
     }
     setChoose(false)
+  }
+
+  // A new key gives the scan screen no photos or text from the previous packet.
+  function startScan(result) {
+    setKept(result)
+    setScanRun(previous => previous + 1)
+    navigate(modePath('/scan/ingredients', assisted))
   }
 
   const toggleMode = () => navigate({ pathname: modePath(path, !assisted), search: location.search }, { replace: true })
@@ -118,12 +129,14 @@ export default function App() {
     <a className="skip" href="#main">{t('skip')}</a>
     <Header assisted={assisted} toggleMode={toggleMode} select={select} />
     <main ref={main} id="main" tabIndex={-1} className="wrap">
-      <Routes location={{ ...location, pathname: path }}>
-        <Route path="/analyze/text" element={<TextAnalysis />} />
-        <Route path="/scan/ingredients" element={<LabelScan />} />
-        <Route path="/scan/freshness" element={<Freshness />} />
-        <Route path="*" element={<Home />} />
-      </Routes>
+      <CompareContext value={{ kept, setKept, startScan }}>
+        <Routes location={{ ...location, pathname: path }}>
+          <Route path="/analyze/text" element={<TextAnalysis />} />
+          <Route path="/scan/ingredients" element={<LabelScan key={scanRun} />} />
+          <Route path="/scan/freshness" element={<Freshness />} />
+          <Route path="*" element={<Home />} />
+        </Routes>
+      </CompareContext>
     </main>
     <footer className="footer"><div className="wrap">
       <p>{t('ui.footer')}</p>

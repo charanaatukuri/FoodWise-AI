@@ -668,3 +668,27 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Passed 26 frontend tests and the production build on Windows. Rendered the result screen from real parser output in all three languages.
 - [ ] The parser reads "Sodium" but not a printed "Salt" row, so those labels show "Not found on the label" for salt.
 - [ ] Have Telugu and Hindi readers check the new strings.
+
+### Compare two packets (18 December 2026)
+
+- [x] Added "Compare with another packet" to the analysis result in English, Telugu and Hindi, shared by standard and assisted mode. The first result stays in memory only, and a page refresh clears it.
+- [x] The panel shows both packets side by side with the Choose wisely amounts and levels. It says which is lower in sugar, salt, fat and saturated fat, one line each, and names no overall winner.
+- [x] Values are compared only when both are exact and both are per 100 g or both per 100 mL. Missing, unclear and "less than" values are reported as not comparable.
+- [x] Passed 32 frontend tests and the production build on Windows. Checked typed labels at 390 px in headless Chrome, in standard and assisted mode and all three languages, with the running backend and analysis service.
+- [ ] Check the flow with label photos. Only typed labels were checked.
+- [ ] Have native Telugu and Hindi readers review these new strings:
+
+  | Key | English | Telugu | Hindi |
+  |---|---|---|---|
+  | compareStart | Compare with another packet | మరో ప్యాకెట్‌తో పోల్చండి | दूसरे पैकेट से तुलना करें |
+  | compareKept | Packet 1 is ready to compare | పోల్చడానికి ప్యాకెట్ 1 సిద్ధంగా ఉంది | तुलना के लिए पैकेट 1 तैयार है |
+  | compareAddSecond | Now add the second packet. | ఇప్పుడు రెండో ప్యాకెట్‌ను చేర్చండి. | अब दूसरा पैकेट जोड़ें। |
+  | compareTitle | Two packets side by side | రెండు ప్యాకెట్లు పక్కపక్కనే | दो पैकेट साथ-साथ |
+  | comparePacket | Packet {{number}} | ప్యాకెట్ {{number}} | पैकेट {{number}} |
+  | compareLower | {{nutrient}}: lower in packet {{number}}. | {{nutrient}}: ప్యాకెట్ {{number}}లో తక్కువ. | {{nutrient}}: पैकेट {{number}} में कम। |
+  | compareSame | {{nutrient}}: the same in both. | {{nutrient}}: రెండింటిలో సమానం. | {{nutrient}}: दोनों में बराबर। |
+  | compareUnknown | {{nutrient}}: cannot be compared. | {{nutrient}}: పోల్చలేం. | {{nutrient}}: तुलना नहीं हो सकती। |
+  | compareWhy | To compare, both labels need an exact value, both per 100 g or both per 100 mL. | పోల్చడానికి రెండు లేబుళ్లపై ఖచ్చితమైన విలువ ఉండాలి. రెండూ 100 gకు లేదా రెండూ 100 mLకు ఉండాలి. | तुलना के लिए दोनों लेबल पर सटीक मान चाहिए, दोनों प्रति 100 g या दोनों प्रति 100 mL। |
+  | compareNote | Lower in one nutrient does not mean better overall. Check the ingredients and allergens of both packets. | ఒక పోషకం తక్కువగా ఉంటే మొత్తంగా మంచిదని అర్థం కాదు. రెండు ప్యాకెట్ల పదార్థాలు, అలెర్జీ కారకాలను చూడండి. | एक पोषक तत्व कम होने का मतलब कुल मिलाकर बेहतर नहीं है। दोनों पैकेट की सामग्री और एलर्जी कारक देखें। |
+  | compareRemove | Remove packet {{number}} | ప్యాకెట్ {{number}}ను తీసివేయండి | पैकेट {{number}} हटाएँ |
+  | compareRestart | Start over | మళ్లీ మొదలుపెట్టండి | फिर से शुरू करें |
