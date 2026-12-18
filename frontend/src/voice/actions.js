@@ -1,7 +1,7 @@
 import { limitNutrients } from '../dailyLimits.js'
 import { modePath } from '../mode.js'
 import { nextRate } from './settings.js'
-import { allergenAnswer, compareAnswer, dateAnswer, namesLimit, nutrientAnswers, resultDetails, resultSummary, tooMuch } from './summaries.js'
+import { allergenAnswer, compareAnswer, dateAnswer, namesLimit, nutrientAnswers, resultDetails, resultSummary, tooMuch, verdictAnswer } from './summaries.js'
 
 // Maps each intent to an app action and returns the reply. say is a key in voiceLocales.js.
 // An answer about a result has tell(t, lang) instead, so it can be shown again in another language.
@@ -13,7 +13,6 @@ import { allergenAnswer, compareAnswer, dateAnswer, namesLimit, nutrientAnswers,
 //   forget             "say that again" skips it
 //   missed, keep       nothing was understood, so an open question stays open
 //   guess              the options are only likely actions, not an answer to a question
-//   ready              a result just opened, so it may be read without asking
 //
 // app holds what the action needs:
 //   path, search, assisted   the current screen, without /assisted, and the mode
@@ -52,15 +51,20 @@ function withResult(app, tell) {
 }
 
 // The doctor note follows the first limit only.
-function withNote(limit, app, tell) {
+// A verdict has a longer note that also sends the user to a doctor, so it counts as the same one.
+function withNote(limit, app, tell, text = 'voice.limitNote') {
   const note = limit && app.firstLimit()
-  return { tell: (t, lang) => note ? `${tell(t, lang)} ${t('voice.limitNote')}` : tell(t, lang) }
+  return { tell: (t, lang) => note ? `${tell(t, lang)} ${t(text)}` : tell(t, lang) }
 }
+
+// With two packets, the comparison is offered instead.
+const offerNext = (app, ask, next) => app.screen('comparing')
+  ? { ask: 'askCompare', question: match('compare') } : { ask, question: next }
 
 const languageChoices = ['en', 'te', 'hi'].map(language => ({ intent: 'change_language', slots: { language } }))
 
 // Each one must work on its screen.
-const resultExamples = ['read_results', 'nutrient_sugars', 'too_much', 'allergens', 'compare']
+const resultExamples = ['is_harmful', 'read_results', 'nutrient_sugars', 'too_much', 'compare']
 const checkExamples = ['continue', 'go_back', 'go_home', 'repeat']
 const examples = {
   '/': ['scan_label', 'check_freshness', 'my_allergies', 'slower'],
@@ -73,7 +77,7 @@ const examples = {
 // What the user most likely wants on this screen, at most four. Each one must work there.
 function likely({ path, screen }) {
   const next = screen('continue') && 'continue'
-  const list = screen('result') ? ['read_results', 'too_much', 'allergens', 'compare']
+  const list = screen('result') ? ['is_harmful', 'read_results', 'too_much', 'compare']
     : screen('loading') ? ['go_back', 'go_home', 'help']
       : packetOpen({ path, screen }) ? [next, 'go_back', 'go_home', 'help']
         : path === '/scan/ingredients' ? (screen('rotate') ? [next, 'take_photo', 'rotate', 'type_label'] : ['scan_barcode', 'take_photo', 'type_label', 'go_home'])
@@ -150,9 +154,15 @@ const actions = {
     if (packetOpen(app) || app.path === '/analyze/text') return answer('notReady')
     return { say: 'compareFirst', question: match('scan_barcode') }
   },
-  read_results: app => withResult(app, ({ result, allergies }) => ({
-    ...withNote(namesLimit(result), app, (t, lang) => resultSummary(result, allergies, t, lang)),
-    ask: 'askDetails', question: match('read_details'),
+  // rest comes from the question after the verdict.
+  read_results: (app, { rest } = {}) => withResult(app, ({ result, allergies }) => ({
+    ...withNote(true, app, (t, lang) => resultSummary(result, allergies, t, lang, rest), 'text.verdictNote'),
+    ...offerNext(app, 'askDetails', match('read_details')),
+  })),
+  // Also spoken by itself when a result opens.
+  is_harmful: app => withResult(app, ({ result, allergies }) => ({
+    ...withNote(true, app, (t, lang) => verdictAnswer(result, allergies, t, lang), 'text.verdictNote'),
+    ...offerNext(app, 'askMore', match('read_results', { rest: true })),
   })),
   read_details: app => withResult(app, ({ result }) => ({ tell: (t, lang) => resultDetails(result, t, lang) })),
   ask_nutrient: (app, { nutrients }) => withResult(app, ({ result }) =>

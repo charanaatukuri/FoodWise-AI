@@ -26,6 +26,15 @@ export function declaredAllergens(result) {
 
 export const isEndDate = kind => endKinds.has(kind)
 
+// The result with the end dates that the user checked against the packet. checked maps a place in printed_dates to a date.
+export function withCheckedDates(result, checked) {
+  const dates = result.nutrition?.data?.printed_dates
+  if (!Array.isArray(dates) || !Object.keys(checked).length) return result
+  const printed_dates = dates.map((item, index) => checked[index]
+    ? { ...item, date: checked[index], status: 'read', precision: 'day', order_assumed: false } : item)
+  return { ...result, nutrition: { ...result.nutrition, data: { ...result.nutrition.data, printed_dates } } }
+}
+
 export function localToday(now = new Date()) {
   const pad = value => String(value).padStart(2, '0')
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`

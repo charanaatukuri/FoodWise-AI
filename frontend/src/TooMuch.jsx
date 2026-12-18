@@ -41,7 +41,7 @@ export default function TooMuch({ packet, consumed, t }) {
       : line
   }
   return <section className="panel wise" aria-labelledby="limit-heading">
-    <h2 id="limit-heading">{t('limitTitle')}</h2>
+    <h2 id="limit-heading" tabIndex={-1}>{t('limitTitle')}</h2>
     <p className="wise-line">{line}</p>
     <dl className="wise-levels">{shares.map(item => <Share key={item.nutrient} item={item} t={t} />)}</dl>
     <p className="analysis-note">{t('limitOtherFood')}</p>

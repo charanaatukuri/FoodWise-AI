@@ -45,19 +45,21 @@ test('a complete label is read as short facts from the screen', () => {
   assert.doesNotMatch(text, /does not make this clear/)
 })
 
-test('a saved allergy is read first', () => {
-  assert.match(resultSummary(complete, ['wheat'], translate.en, 'en'), /^Contains wheat\./)
-  assert.match(resultSummary(complete, ['tree_nuts'], translate.en, 'en'), /^May contain cashew, based on the ingredient names\./)
+test('a saved allergy is read first, and nothing after it suggests eating the food', () => {
+  assert.match(resultSummary(complete, ['wheat'], translate.en, 'en'), /^Do not eat this\. It contains wheat, which you are allergic to\./)
+  const nuts = resultSummary(complete, ['tree_nuts'], translate.en, 'en')
+  assert.match(nuts, /^Do not eat this\. The ingredients list cashew, which you are allergic to\./)
+  assert.doesNotMatch(nuts, /occasionally/)
 })
 
 test('values that cannot be judged are said to be unclear', () => {
   const text = resultSummary(unclear, [], translate.en, 'en')
-  assert.match(text, /^High in fat\./)
+  assert.match(text, /^Eating this often .* High in fat\./)
   assert.match(text, /The packet does not make this clear: sugar, salt and saturated fat\./)
   assert.match(text, /No allergen statement was found/)
   assert.match(text, /No end date was found/)
   const nothing = resultSummary(empty, [], translate.en, 'en')
-  assert.match(nothing, /^There is not enough information/)
+  assert.match(nothing, /^We cannot tell from this label\..*There is not enough information/)
   assert.doesNotMatch(nothing, /Low in/)
 })
 
@@ -101,7 +103,7 @@ test('daily limits use the numbers of the panel for every nutrient', () => {
 test('allergen answers never say that a food is free of something', () => {
   const ask = (result, asked, language = 'en') => allergenAnswer(result, asked, translate[language], language)
   assert.match(ask(complete, ['wheat']), /^Contains wheat\./)
-  assert.match(ask(complete, ['peanut', 'tree_nuts']), /^May contain cashew, .* I did not find peanut on this label\. That does not mean/)
+  assert.match(ask(complete, ['peanut', 'tree_nuts']), /^May contain cashew, .* I did not find peanuts on this label\. That does not mean/)
   assert.match(ask(complete, ['egg']), /does not mean the food is free of it/)
   assert.match(ask(empty, ['egg']), /did not finish/)
   for (const language of languages) for (const result of [complete, unclear, empty]) for (const asked of [undefined, ['egg']]) {

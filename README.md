@@ -116,6 +116,10 @@ FoodWise looks in its own checked catalog first, then in these names. A name fou
 .\.venv\Scripts\python.exe ai-service\scripts\build_off_taxonomy.py
 ```
 
+## Is this food harmful to eat?
+
+Every result starts with one plain answer: do not eat this, harmful if you eat the whole packet, only occasionally, we cannot tell, or OK in normal amounts for most adults. It uses only what the label prints: dates, allergens you saved, nutrient levels and daily limits. It is general information, not medical advice, and it cannot tell whether food has gone bad.
+
 ## Voice
 
 Press the voice button and speak in the app language. English, Telugu and Hindi each have their own commands. Ask "What can I say?" for examples. Every action also works by touch and keyboard. After two tries in a row that FoodWise cannot understand, it offers up to four numbered buttons. Press one or say its number.

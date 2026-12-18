@@ -26,6 +26,7 @@ export function useVoiceActions(actions) {
 }
 
 // Screens call the returned function to speak first, such as when a result is ready.
+// { ready: true } instead of a reply means that a result opened. Its verdict is then read.
 // Nothing is said while voice is off or the user is talking.
 export function useAnnounce() {
   const shared = useContext(VoiceActionsContext)
@@ -175,9 +176,9 @@ export default function VoiceProvider({ select, children }) {
       const { enabled, speak: aloud, autoRead } = settings.current
       if (!enabled || !aloud || userTurn.current) return
       const id = ++turn.current
-      if (!reply.ready || !autoRead) return respond(reply, '')
+      if (!reply.ready) return respond(reply, '')
       // The result is not on the screen yet, and only the screen can hand it over.
-      pause().then(() => { if (turn.current === id) act(reply.question, '') })
+      pause().then(() => { if (turn.current === id) act({ intent: autoRead ? 'read_results' : 'is_harmful', slots: {} }, '') })
     }
   })
 

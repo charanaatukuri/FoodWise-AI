@@ -3,6 +3,7 @@ import { dailyLimitShares } from '../dailyLimits.js'
 import { comparePackets, packetFacts } from '../comparePackets.js'
 import { countIngredients, countKey, declaredAllergens, familiarAmount, isEndDate, longDate } from '../labelFacts.js'
 import { allergyChoices, matchAllergies } from '../personalCheck.js'
+import { reasonText, verdictFor } from '../verdict.js'
 
 // Turns an analysis result into short spoken text. Every number, level and match comes from the helpers
 // that the screen uses, and the words come from the same strings. Nothing here says that a food is safe.
@@ -83,15 +84,24 @@ function dateLine(item, t, lang) {
   return t('voice.dateLine', { name: t(`text.date_${item.kind}`), date: date ?? t('text.notReadable') })
 }
 
-export function resultSummary(result, allergies, t, lang) {
+// The answer on top of the result, with its reasons.
+export function verdictAnswer(result, allergies, t, lang) {
+  const { verdict, reasons } = verdictFor(result, allergies)
+  const text = (key, values) => t(`text.${key}`, values)
+  return sentences([text(`verdict_${verdict}`), ...reasons.map(reason => reasonText(reason, text, lang))])
+}
+
+// rest leaves out the verdict, for a user who has just heard it.
+export function resultSummary(result, allergies, t, lang, rest = false) {
   const { levels } = facts(result)
   const line = summaryLine(levels)
   const unclear = levels.filter(({ level }) => !rated.includes(level)).map(({ nutrient }) => nutrientName(nutrient, t).toLocaleLowerCase(lang))
   const [end] = endDates(result)
   return sentences([
-    // What the user must avoid comes first.
-    ...matchLines(matchAllergies(result, allergies).matches, t, lang),
-    t(`text.${line.key}`, { list: join(line.nutrients.map(nutrient => nutrientName(nutrient, t).toLocaleLowerCase(lang)), lang) }),
+    // The verdict names every saved allergy that was found, so what the user must avoid comes first.
+    !rest && verdictAnswer(result, allergies, t, lang),
+    // "Have it occasionally" must never follow "Do not eat this".
+    verdictFor(result, allergies).verdict !== 'do_not_eat' && t(`text.${line.key}`, { list: join(line.nutrients.map(nutrient => nutrientName(nutrient, t).toLocaleLowerCase(lang)), lang) }),
     levels.some(({ check }) => check) && t('text.wiseCheckNumbers'),
     unclear.length > 0 && t('voice.unclear', { list: join(unclear, lang) }),
     limitLine(result, t, lang),

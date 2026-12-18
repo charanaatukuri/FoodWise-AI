@@ -3,6 +3,7 @@ import Icon from './Icon.jsx'
 import NutritionTable, { NumberChecks } from './NutritionTable.jsx'
 import PrintedDates from './PrintedDates.jsx'
 import TooMuch from './TooMuch.jsx'
+import Verdict from './Verdict.jsx'
 import { Gallery } from './parts.jsx'
 import { countIngredients, countKey, declaredAllergens, familiarAmount, isEndDate, longDate } from './labelFacts.js'
 import { useAssisted } from './mode.js'
@@ -244,8 +245,9 @@ function exposureNote(nodes) {
 }
 
 // source replaces "the text you entered" when the text came from a product record.
+// verdict comes from verdictFor. checkedDates and onCheckDate belong to PrintedDates.
 // forYou is the personal allergy panel. The caller supplies it because it links to other screens.
-export default function TextAnalysisResult({ result, heading, t, photos, comparison, forYou, source, language = 'en' }) {
+export default function TextAnalysisResult({ result, heading, t, photos, comparison, forYou, source, verdict, checkedDates, onCheckDate, language = 'en' }) {
   const { allergens, ingredients, nutrition, whole_packet: packet, consumption } = result
   const statements = items(allergens?.data?.statements)
   const nodes = items(ingredients?.data?.ingredients)
@@ -256,6 +258,7 @@ export default function TextAnalysisResult({ result, heading, t, photos, compari
   const note = exposureNote(nodes)
   return <section className="analysis-result" aria-labelledby="analysis-result-heading">
     <h1 ref={heading} id="analysis-result-heading" tabIndex={-1}>{t('resultTitle')}</h1>
+    {verdict && <Verdict answer={verdict} t={t} language={language} />}
     {source}
     {forYou}
     {!source && <p className="intro">{t('manual')} {t('resultHelp')}</p>}
@@ -290,7 +293,7 @@ export default function TextAnalysisResult({ result, heading, t, photos, compari
     </Section>
 
     <PrintedDates key={result.original_text} dates={nutrition?.data?.printed_dates}
-      warnings={nutrition?.data?.date_warnings} t={t} />
+      warnings={nutrition?.data?.date_warnings} checked={checkedDates} onCheck={onCheckDate} t={t} />
 
     <Section title="ingredients" section={ingredients} t={t}>
       {nodes.length === 0 && <p>{t(items(ingredients?.data?.warnings).some(({ code }) => code === 'no_ingredient_list')

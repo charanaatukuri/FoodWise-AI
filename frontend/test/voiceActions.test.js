@@ -89,7 +89,7 @@ test('replies are complete and stay in the chosen language', () => {
     ...[true, false].map(saved => run('save_allergies', screen({ screen: () => () => saved }), { allergens: ['milk'] })),
     ...['scan_label', 'type_label'].flatMap(intent => [run(intent, screen()), run(intent, screen({ screen: name => name === 'go_back' ? () => {} : undefined }))]),
     ...['pressPhoto', 'photoRemoved'].flatMap(say => ['ui.camera', 'ui.browse', 'ui.addPhotos'].map(button => ({ say, button }))),
-    ...['photosFull', 'photoAdded', 'noPhoto', 'rotated', 'backToPhotos', 'labelRead', 'compareStarted', 'compareReady', 'compareFirst', 'alternativesCompare', 'freshnessLimit',
+    ...['photosFull', 'photoAdded', 'noPhoto', 'rotated', 'backToPhotos', 'labelRead', 'compareStarted', 'compareFirst', 'alternativesCompare', 'freshnessLimit',
       'ui.needTwo', 'ui.reading', 'ui.barcodeStarting', 'ui.barcodeAim', 'ui.cameraBlocked', 'ui.rotateFailed', 'ui.nothingFound'].map(say => ({ say })),
     tellAll('sendError'),
     ...['pressAnswer', 'openedSettings', 'example'].map(say => ({ say })),
@@ -156,7 +156,7 @@ test('an open packet is never lost to a new scan', () => {
 })
 
 test('questions about a packet need a result', () => {
-  for (const [intent, slots] of [['read_results'], ['read_details'], ['ask_nutrient', { nutrients: ['salt'] }], ['too_much'], ['allergens'], ['expiry_date']]) {
+  for (const [intent, slots] of [['read_results'], ['is_harmful'], ['read_details'], ['ask_nutrient', { nutrients: ['salt'] }], ['too_much'], ['allergens'], ['expiry_date']]) {
     const none = run(intent, screen({ path: '/' }), slots)
     assert.equal(none.say, 'noResult')
     assert.deepEqual(none.question, { intent: 'scan_label', slots: {} })
@@ -173,11 +173,17 @@ test('the doctor note follows only the first daily limit', () => {
   const app = screen({ path: '/analyze/text', firstLimit: () => ++told === 1, screen: name => name === 'result' ? () => ({ result, allergies: [] }) : undefined })
   const spoken = reply => replyText(reply, translators[0], 'en')
   const read = run('read_results', app)
-  assert.match(spoken(read), /average adult/)
+  assert.match(spoken(read), /^We cannot tell from this label\. .*ask your doctor/)
   assert.deepEqual(read.question, { intent: 'read_details', slots: {} })
   assert.match(spoken(read), /details\?$/)
   assert.doesNotMatch(spoken(run('too_much', app)), /average adult/)
   assert.equal(spoken(read), spoken(read))
+  const verdict = run('is_harmful', app)
+  assert.match(spoken(verdict), /^We cannot tell .*hear more\?$/)
+  assert.deepEqual(verdict.question, { intent: 'read_results', slots: { rest: true } })
+  assert.doesNotMatch(spoken(run('yes', { ...app, question: verdict.question })), /We cannot tell from this label/)
+  const comparing = run('is_harmful', { ...app, screen: name => name === 'comparing' ? true : app.screen(name) })
+  assert.deepEqual(comparing.question, { intent: 'compare', slots: {} })
   assert.match(spoken(run('scan_label', app, { about: true })), /daily limit for salt with about 2 and a half packets/)
   assert.equal(run('scan_label', { ...app, screen: name => app.screen(name) ?? (name === 'go_back' ? () => {} : undefined) }).say, 'packetOpen')
 })

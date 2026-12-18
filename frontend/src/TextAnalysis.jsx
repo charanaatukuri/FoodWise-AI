@@ -7,10 +7,12 @@ import Icon from './Icon.jsx'
 import ProductSource from './ProductSource.jsx'
 import TextAnalysisResult from './TextAnalysisResult.jsx'
 import { hasLabelContent } from './labelContent.js'
+import { withCheckedDates } from './labelFacts.js'
 import { modePath, useAssisted } from './mode.js'
 import { loadAllergies } from './personalCheck.js'
 import { Gallery, Notice, Steps } from './parts.jsx'
 import { createTextAnalysisSession, prepareTextRequest } from './textAnalysis.js'
+import { verdictFor } from './verdict.js'
 import { useAnnounce, useVoiceActions } from './voice/VoiceProvider.jsx'
 
 const units = ['packets', 'servings', 'g', 'mL']
@@ -29,6 +31,8 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
   const [state, setState] = useState({ type: 'idle' })
   const [session] = useState(() => createTextAnalysisSession())
   const [allergies] = useState(() => loadAllergies())
+  // End dates that the user checked against the packet. They change the verdict and what voice says.
+  const [checkedDates, setCheckedDates] = useState({})
   const textField = useRef(null)
   const amountField = useRef(null)
   const submitButton = useRef(null)
@@ -60,12 +64,13 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
       return
     }
     setState({ type: 'loading' })
+    setCheckedDates({})
     analyzed.current = { body: prepared.body, locale: i18n.language }
     const next = await session.submit(prepared.body, i18n.language)
     if (!next) return
     setState(named(next))
     if (next.type === 'error') announce({ say: `text.${next.message}` })
-    else announce({ say: kept ? 'compareReady' : 'resultReady', question: { intent: kept ? 'compare' : 'read_results', slots: {} }, forget: true, ready: true })
+    else announce({ ready: true })
   }
 
   // The name identifies the packet in a comparison.
@@ -90,9 +95,12 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
     setState({ type: 'cancelled' })
   }
 
+  const checked = state.type === 'result' ? withCheckedDates(state.data, checkedDates) : undefined
+
   // A barcode product opens on its result, so the step before that is the scan.
   useVoiceActions({
-    result: state.type === 'result' ? () => ({ result: state.data, allergies }) : undefined,
+    result: checked && (() => ({ result: checked, allergies })),
+    comparing: (checked && kept && kept !== state.data) || undefined,
     loading: busy || undefined,
     continue: busy || state.type === 'result' ? undefined : () => {
       const { error: problem } = prepareTextRequest(text, amount, unit)
@@ -127,7 +135,8 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
     return <div className="analysis-screen">
       {progress}
       <TextAnalysisResult result={state.data} heading={resultHeading} t={t} photos={photos} language={i18n.language}
-        source={source}
+        source={source} verdict={verdictFor(checked, allergies)}
+        checkedDates={checkedDates} onCheckDate={(index, date) => setCheckedDates(dates => ({ ...dates, [index]: date }))}
         forYou={<ForYou result={state.data} chosen={allergies} t={app} language={i18n.language} />}
         comparison={comparing && <ComparePackets first={kept} second={state.data} t={t} />} />
       <div className="actions">

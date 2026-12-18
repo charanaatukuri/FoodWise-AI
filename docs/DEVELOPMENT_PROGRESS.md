@@ -982,7 +982,7 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [ ] Test with a real screen reader, a real microphone and an Android phone.
 
 
-All voice strings for review, Phases 1 to 5:
+All voice strings for review:
 
 | Key | English | Telugu | Hindi |
 |---|---|---|---|
@@ -1034,7 +1034,6 @@ All voice strings for review, Phases 1 to 5:
 | `backToPhotos` | You are back at the photos. Say “take a photo” to add a clearer one. | మళ్లీ ఫోటోల దగ్గరికి వచ్చారు. స్పష్టమైన ఫోటో కోసం “ఫోటో తీయి” అని చెప్పండి. | आप फ़ोटो वाले चरण पर वापस आ गए। साफ़ फ़ोटो के लिए “फ़ोटो लो” बोलें। |
 | `labelRead` | I read the label. Check the words with your packet, then say “continue”. | లేబుల్ చదివాను. మాటలను ప్యాకెట్‌తో సరిచూసి, “కొనసాగించు” అని చెప్పండి. | लेबल पढ़ लिया गया। शब्द पैकेट से मिलाएँ, फिर “आगे बढ़ो” बोलें। |
 | `compareStarted` | I kept this packet. Now add the second one. Shall I open the camera for its barcode? | ఈ ప్యాకెట్‌ను గుర్తుంచుకున్నాను. ఇప్పుడు రెండోది చేర్చండి. దాని బార్‌కోడ్ కోసం కెమెరా తెరవాలా? | यह पैकेट रख लिया गया है। अब दूसरा जोड़ें। क्या उसके बारकोड के लिए कैमरा खोलें? |
-| `compareReady` | Both packets are ready. Would you like to hear how they compare? | రెండు ప్యాకెట్లు సిద్ధంగా ఉన్నాయి. వాటి పోలిక వినాలనుకుంటున్నారా? | दोनों पैकेट तैयार हैं। क्या आप उनकी तुलना सुनना चाहेंगे? |
 | `compareFirst` | To compare, scan one packet first. When its result opens, say “compare”. Shall I start a scan? | పోల్చడానికి ముందు ఒక ప్యాకెట్‌ను స్కాన్ చేయండి. ఫలితం వచ్చాక “పోల్చు” అని చెప్పండి. స్కాన్ మొదలుపెట్టాలా? | तुलना के लिए पहले एक पैकेट स्कैन करें। परिणाम खुलने पर “तुलना करो” बोलें। क्या स्कैन शुरू करें? |
 | `openedType` | Type the words printed on the packet, then press “{{analyze}}”. | ప్యాకెట్‌పై ఉన్న మాటలను టైప్ చేసి, “{{analyze}}” నొక్కండి. | पैकेट पर छपे शब्द टाइप करें, फिर “{{analyze}}” दबाएँ। |
 | `packetOpen` | A packet is already open. Say “go back” to change it, or “go home” to start again. | ఒక ప్యాకెట్ ఇప్పటికే తెరిచి ఉంది. మార్చడానికి “వెనక్కి వెళ్లు”, మళ్లీ మొదలుపెట్టడానికి “హోమ్‌కు వెళ్లు” అని చెప్పండి. | एक पैकेट पहले से खुला है। बदलने के लिए “पीछे जाओ”, नए सिरे से शुरू करने के लिए “होम पर जाओ” बोलें। |
@@ -1054,9 +1053,10 @@ All voice strings for review, Phases 1 to 5:
 | `speedSlowest` | This is the slowest speed. | ఇదే అతి నెమ్మది వేగం. | यह सबसे धीमी गति है। |
 | `speedFastest` | This is the fastest speed. | ఇదే అతి ఎక్కువ వేగం. | यह सबसे तेज़ गति है। |
 | `freshnessLimit` | FoodWise cannot tell yet if food is fresh. Look at the food, smell it and check the date before you eat. | ఆహారం తాజాగా ఉందో లేదో ఫుడ్‌వైజ్ ప్రస్తుతం చెప్పలేకపోతోంది. తినే ముందు ఆహారాన్ని చూడండి, వాసన చూడండి, తేదీని సరిచూడండి. | खाना ताज़ा है या नहीं, यह फ़ूडवाइज़ अभी नहीं बता सकता। खाने से पहले उसे देखें, सूँघें और तारीख जाँचें। |
-| `resultReady` | Your food analysis is ready. Would you like to hear it? | మీ ఆహార విశ్లేషణ సిద్ధంగా ఉంది. వినాలనుకుంటున్నారా? | आपके खाने का विश्लेषण तैयार है। क्या आप सुनना चाहेंगे? |
 | `noResult` | There is no food result open. Would you like to scan a packet? | ఆహార ఫలితం ఏదీ తెరిచి లేదు. ప్యాకెట్‌ను స్కాన్ చేయాలనుకుంటున్నారా? | अभी कोई परिणाम खुला नहीं है। क्या आप पैकेट स्कैन करना चाहेंगे? |
 | `notReady` | The result is not ready yet. Check the words, then press “{{analyze}}”. | ఫలితం ఇంకా సిద్ధం కాలేదు. మాటలను సరిచూసి, “{{analyze}}” నొక్కండి. | परिणाम अभी तैयार नहीं है। शब्द जाँचें, फिर “{{analyze}}” दबाएँ। |
+| `askMore` | Would you like to hear more? | ఇంకా వివరంగా వినాలనుకుంటున్నారా? | क्या आप और सुनना चाहेंगे? |
+| `askCompare` | Would you like to hear how the two packets compare? | రెండు ప్యాకెట్ల పోలిక వినాలనుకుంటున్నారా? | क्या आप दोनों पैकेट की तुलना सुनना चाहेंगे? |
 | `askDetails` | Would you like to hear the details? | వివరాలు వినాలనుకుంటున్నారా? | क्या आप विवरण सुनना चाहेंगे? |
 | `unclear` | The packet does not make this clear: {{list}}. | ప్యాకెట్‌పై ఇది స్పష్టంగా లేదు: {{list}}. | पैकेट पर यह साफ़ नहीं है: {{list}}। |
 | `notClear` | {{name}}: the packet does not make the amount clear. | {{name}}: ఎంత ఉందో ప్యాకెట్‌పై స్పష్టంగా లేదు. | {{name}}: मात्रा पैकेट पर साफ़ नहीं है। |
@@ -1098,7 +1098,7 @@ All voice strings for review, Phases 1 to 5:
 | `settingVoice` | Voice help | వాయిస్ సహాయం | आवाज़ से मदद |
 | `settingVoiceHelp` | Shows the voice button. When this is off, FoodWise does not listen or speak. | వాయిస్ బటన్‌ను చూపిస్తుంది. ఇది ఆఫ్‌లో ఉంటే ఫుడ్‌వైజ్ వినదు, మాట్లాడదు. | आवाज़ का बटन दिखाता है। यह बंद होने पर फ़ूडवाइज़ न सुनता है, न बोलता है। |
 | `settingAuto` | Read results aloud | ఫలితాలను చదివి వినిపించు | परिणाम पढ़कर सुनाएँ |
-| `settingAutoHelp` | Starts reading when a result opens, without asking first. | ఫలితం రాగానే, ముందుగా అడగకుండా చదవడం మొదలవుతుంది. | परिणाम खुलते ही, बिना पूछे पढ़ना शुरू होता है। |
+| `settingAutoHelp` | Reads the whole result when it opens. When this is off, only the main answer is read. | ఫలితం రాగానే మొత్తం చదువుతుంది. ఇది ఆఫ్‌లో ఉంటే ముఖ్యమైన సమాధానం మాత్రమే చదువుతుంది. | परिणाम खुलते ही पूरा पढ़ता है। यह बंद होने पर केवल मुख्य जवाब पढ़ा जाता है। |
 | `settingSpeed` | Speaking speed | మాట్లాడే వేగం | बोलने की गति |
 | `speed1` | Very slow | చాలా నెమ్మది | बहुत धीमी |
 | `speed2` | Slow | నెమ్మది | धीमी |
@@ -1129,6 +1129,7 @@ All voice strings for review, Phases 1 to 5:
 | `say_slower` | speak slowly | నెమ్మదిగా మాట్లాడు | धीरे बोलो |
 | `say_faster` | speak faster | వేగంగా మాట్లాడు | तेज़ बोलो |
 | `say_normal_speed` | normal speed | సాధారణ వేగం | सामान्य गति |
+| `say_is_harmful` | is this harmful | ఇది హానికరమా | क्या यह नुकसानदायक है |
 | `say_read_results` | read the results | ఫలితాలు చదువు | परिणाम पढ़ो |
 | `say_read_details` | more details | మరిన్ని వివరాలు | पूरी जानकारी |
 | `say_too_much` | how many can I eat | నేను ఎన్ని తినవచ్చు | मैं कितने खा सकता हूँ |
@@ -1147,3 +1148,43 @@ All voice strings for review, Phases 1 to 5:
 | `say_compare` | compare with another packet | మరో ప్యాకెట్‌తో పోల్చు | दूसरे पैकेट से तुलना करो |
 | `say_voice_settings` | voice settings | వాయిస్ సెట్టింగ్‌లు | आवाज़ की सेटिंग |
 | `say_alternatives` | what can I eat instead | దీనికి బదులుగా ఏమి తినాలి | इसके बदले क्या खाऊँ |
+
+
+### A clear answer on top of the result (19 December 2026)
+
+- [x] The result opens with one answer to "Is this food harmful to eat?". `frontend/src/verdict.js` picks the first rule that applies, from the same helpers as the panels below it. It gives one to three reasons, and each one links to the panel that explains it.
+- [x] Red "Do not eat this": an expiry or use-by date has passed, or a saved allergen is declared, in the ingredients list or in a "may contain" line. The last day itself has not passed.
+- [x] Red "Harmful if you eat the whole packet": a packet of one serving reaches a daily limit, or one serving alone does. A pack with more servings that is over a limit is amber.
+- [x] The number of servings is the printed one, or net quantity divided by serving size when only those are printed. A pack that prints neither counts as one serving.
+- [x] Amber "only occasionally": a "Choose wisely" level is high, or a packet uses half of a daily limit.
+- [x] Grey "We cannot tell": sugar, salt or the packet totals are unclear, the check for saved allergies did not finish, or only a best-before date has passed.
+- [x] A date that the user corrects in "Printed dates" changes the answer, so a misread date does not keep it red.
+- [x] Voice says the answer first when a result opens, and for "is this harmful", "can I eat this" and "read the results". It then offers more.
+- [x] Checked in desktop Chrome against the local backend, with typed labels: high sugar, normal, expired and missing data in English, Telugu and Hindi. Checked at 390 px in Telugu and Hindi.
+- [ ] Large packs of sugar, salt or oil that print no servings are always red. Decide whether cooking ingredients need a rule of their own.
+- [ ] Have Telugu and Hindi readers check these strings:
+
+| Key | English | Telugu | Hindi |
+|---|---|---|---|
+| `verdictQuestion` | Is this food harmful to eat? | ఈ ఆహారం తింటే హానికరమా? | क्या यह खाना नुकसानदायक है? |
+| `verdict_do_not_eat` | Do not eat this. | దీన్ని తినవద్దు. | इसे न खाएँ। |
+| `verdict_too_much_in_one_packet` | Harmful if you eat the whole packet. Eat a small portion or share it. | మొత్తం ప్యాకెట్ తింటే హానికరం. కొంచెం మాత్రమే తినండి లేదా ఇతరులతో పంచుకోండి. | पूरा पैकेट खाना नुकसानदायक है। थोड़ा ही खाएँ या बाँटकर खाएँ। |
+| `verdict_occasionally` | Eating this often or in large amounts can be harmful. Have it only occasionally, in small amounts. | దీన్ని తరచుగా లేదా ఎక్కువగా తింటే హానికరం కావచ్చు. అప్పుడప్పుడు, కొంచెం మాత్రమే తినండి. | इसे बार-बार या ज़्यादा मात्रा में खाना नुकसानदायक हो सकता है। कभी-कभार, थोड़ी मात्रा में ही खाएँ। |
+| `verdict_cannot_tell` | We cannot tell from this label. Check the packet or ask someone to help. | ఈ లేబుల్‌ను బట్టి చెప్పలేం. ప్యాకెట్‌ను చూడండి లేదా ఎవరినైనా సహాయం అడగండి. | इस लेबल से हम नहीं बता सकते। पैकेट देखें या किसी से मदद लें। |
+| `verdict_normal_amounts` | OK to eat in normal amounts for most adults. | చాలామంది పెద్దలు దీన్ని సాధారణ మోతాదులో తినవచ్చు. | ज़्यादातर वयस्क इसे सामान्य मात्रा में खा सकते हैं। |
+| `verdictNote` | Based only on this label. If you have diabetes, high blood pressure, heart or kidney disease, ask your doctor what is right for you. | ఇది ఈ లేబుల్ ఆధారంగా మాత్రమే. మీకు మధుమేహం, అధిక రక్తపోటు, గుండె లేదా కిడ్నీ జబ్బు ఉంటే, మీకు ఏది సరైనదో మీ వైద్యుడిని అడగండి. | यह केवल इस लेबल पर आधारित है। अगर आपको मधुमेह, हाई ब्लड प्रेशर, दिल या किडनी की बीमारी है, तो आपके लिए क्या सही है, यह अपने डॉक्टर से पूछें। |
+| `reason_expiry` | The expiry date has passed: {{date}}. | గడువు తేదీ దాటిపోయింది: {{date}}. | समाप्ति तिथि निकल चुकी है: {{date}}। |
+| `reason_use_by` | The use-by date has passed: {{date}}. | వాడాల్సిన చివరి తేదీ దాటిపోయింది: {{date}}. | उपयोग करने की आखिरी तारीख निकल चुकी है: {{date}}। |
+| `reason_best_before` | The best-before date has passed: {{date}}. | ఉత్తమ నాణ్యత తేదీ దాటిపోయింది: {{date}}. | सर्वोत्तम गुणवत्ता की तारीख निकल चुकी है: {{date}}। |
+| `reason_contains` | It contains {{list}}, which you are allergic to. | మీకు అలెర్జీ ఉన్నవి ఇందులో ఉన్నాయి: {{list}}. | इसमें वह है जिससे आपको एलर्जी है: {{list}}। |
+| `reason_ingredients` | The ingredients list {{list}}, which you are allergic to. | మీకు అలెర్జీ ఉన్నవి పదార్థాల జాబితాలో ఉన్నాయి: {{list}}. | सामग्री की सूची में वह है जिससे आपको एलर्जी है: {{list}}। |
+| `reason_may` | It may contain {{list}}, which you are allergic to. | మీకు అలెర్జీ ఉన్నవి ఇందులో ఉండవచ్చు: {{list}}. | इसमें वह हो सकता है जिससे आपको एलर्जी है: {{list}}। |
+| `reason_packetOver` | One packet has more {{list}} than an adult should have in a whole day. | {{list}}: ఒక పెద్దవారికి రోజంతటికీ సరిపోయే దానికంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది. | {{list}}: एक वयस्क को पूरे दिन में जितना लेना चाहिए, एक पैकेट में उससे ज़्यादा है। |
+| `reason_manyServings` | Don’t eat the whole packet in one day. One packet has more {{list}} than an adult should have in a day. | మొత్తం ప్యాకెట్‌ను ఒకే రోజులో తినవద్దు. {{list}}: ఒక పెద్దవారికి ఒక రోజుకు సరిపోయే దానికంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది. | पूरा पैकेट एक ही दिन में न खाएँ। {{list}}: एक वयस्क को एक दिन में जितना लेना चाहिए, एक पैकेट में उससे ज़्यादा है। |
+| `reason_servingOver` | Even one serving is over the daily limit for {{list}}. | {{list}}: ఒక్క సర్వింగ్‌తోనే రోజువారీ పరిమితి దాటుతుంది. | {{list}}: एक सर्विंग से ही दैनिक सीमा पार हो जाती है। |
+| `reason_high` | High in {{list}}. | {{list}} ఎక్కువగా ఉంది. | {{list}} ज़्यादा है। |
+| `reason_half` | One packet uses half or more of a day’s limit for {{list}}. | {{list}}: రోజువారీ పరిమితిలో సగం లేదా అంతకంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది. | {{list}}: एक पैकेट में दैनिक सीमा का आधा या उससे ज़्यादा है। |
+| `reason_unclear` | The label does not clearly show {{list}}. | లేబుల్‌పై ఇది స్పష్టంగా లేదు: {{list}}. | लेबल पर यह साफ़ नहीं है: {{list}}। |
+| `reason_noShare` | We could not work out how much the whole packet has. | మొత్తం ప్యాకెట్‌లో ఎంత ఉందో లెక్కించలేకపోయాం. | पूरे पैकेट में कितनी मात्रा है, यह पता नहीं चल सका। |
+| `reason_allergyUnchecked` | We could not finish checking for your allergies. | మీ అలెర్జీల తనిఖీని పూర్తి చేయలేకపోయాం. | आपकी एलर्जी की जाँच पूरी नहीं हो सकी। |
+| `reason_notHigh` | Sugar and salt are not high on this label. | ఈ లేబుల్ ప్రకారం చక్కెర, ఉప్పు ఎక్కువగా లేవు. | इस लेबल के अनुसार चीनी और नमक ज़्यादा नहीं हैं। |

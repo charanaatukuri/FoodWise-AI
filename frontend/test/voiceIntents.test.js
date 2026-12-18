@@ -121,6 +121,11 @@ const phrases = {
     te: ['వాయిస్ సెట్టింగ్‌లు', 'సెట్టింగ్స్', 'సెట్టింగ్‌లు తెరువు', 'సెట్టింగ్‌లను చూపించు', 'సెట్టింగ్‌లు మార్చు', 'సెట్టింగ్‌లు తెరవండి'],
     hi: ['आवाज़ की सेटिंग', 'सेटिंग', 'सेटिंग्स खोलो', 'सेटिंग दिखाओ', 'सेटिंग बदलो', 'वॉइस सेटिंग'],
   },
+  is_harmful: {
+    en: ['Is this harmful?', 'Can I eat this?', 'is this food harmful to eat', 'is it bad for me', 'is it dangerous', 'is it okay to eat', 'should I eat this', 'is this safe'],
+    te: ['ఇది తినవచ్చా?', 'ఇది హానికరమా?', 'నేను దీన్ని తినొచ్చా', 'ఇది ప్రమాదకరమా', 'ఈ ఆహారం హానికరమా', 'ఇది తినకూడదా'],
+    hi: ['क्या यह नुकसानदायक है?', 'क्या मैं इसे खा सकता हूँ?', 'क्या मैं यह खा सकती हूँ', 'क्या यह हानिकारक है', 'क्या यह खतरनाक है', 'क्या यह खाने लायक है'],
+  },
   type_label: {
     en: ['Type the label', 'type', 'I want to type', 'enter the text', 'type the ingredients', 'use the keyboard'],
     te: ['లేబుల్ టైప్ చేయాలి', 'టైప్', 'నేను టైప్ చేస్తాను', 'లేబుల్ వచనాన్ని టైప్ చేయండి', 'కీబోర్డ్', 'నేను రాస్తాను'],
@@ -272,4 +277,12 @@ test('reading the label is the next step, and reading the results is not', () =>
   assert.deepEqual(matchIntent('turn it left', 'en').slots, { side: 'left' })
   assert.deepEqual(matchIntent('ఎడమకు తిప్పు', 'te').slots, { side: 'left' })
   assert.deepEqual(matchIntent('rotate', 'en').slots, {})
+})
+
+test('may I eat this, how many may I eat and what else may I eat are three questions', () => {
+  for (const [sentence, language, intent] of [
+    ['can I eat this', 'en', 'is_harmful'], ['how many can I eat', 'en', 'too_much'], ['can I eat the whole packet', 'en', 'too_much'], ['what can I eat instead', 'en', 'alternatives'],
+    ['ఇది తినవచ్చా', 'te', 'is_harmful'], ['నేను ఎన్ని తినవచ్చు', 'te', 'too_much'], ['దీనికి బదులుగా ఏమి తినవచ్చు', 'te', 'alternatives'],
+    ['क्या मैं इसे खा सकता हूँ', 'hi', 'is_harmful'], ['मैं कितने खा सकता हूँ', 'hi', 'too_much'], ['मैं कितना खा सकती हूँ', 'hi', 'too_much'], ['इसके बदले क्या खा सकता हूँ', 'hi', 'alternatives'],
+  ]) assert.equal(matchIntent(sentence, language).intent, intent, sentence)
 })

@@ -413,3 +413,26 @@ html:has(.voice-panel) .voice ~ .footer { padding-bottom: 26rem; }
   .switch[aria-checked=true] .switch-track { forced-color-adjust: none; background: Highlight; }
   .switch[aria-checked=true] .switch-track::after { background: HighlightText; }
 }
+
+/* The answer on top of a result. Words and an icon carry it, so the colour only repeats them. */
+.verdict { margin-block: 1.25rem; padding: clamp(1.1rem, 3vw, 2rem); border: 4px solid var(--control); border-radius: 1.4rem; background: #f1f3ef; color: var(--ink); }
+.verdict h2 { color: inherit; font-size: 1.2rem; }
+.verdict-answer { display: flex; align-items: center; gap: 1rem; margin-top: .6rem; font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.2rem); font-weight: 750; line-height: 1.3; }
+.verdict-answer .icon { width: 1.7em; height: 1.7em; stroke-width: 2.4; }
+.verdict-answer span { min-width: 0; }
+.verdict ul { display: grid; gap: .25rem; margin-top: .75rem; }
+.verdict li a { display: inline-flex; align-items: center; gap: .5rem; min-height: var(--tap); font-size: 1.15rem; font-weight: 650; text-decoration: underline; text-underline-offset: .22em; }
+.verdict li .icon { width: 1.1em; height: 1.1em; }
+.verdict-note { margin-top: .75rem; }
+/* Beside the icon, large Telugu and Hindi words would break in the middle on a phone. */
+@media (max-width: 43.99rem) {
+  .verdict-answer { display: block; font-size: 1.4rem; }
+  .verdict-answer .icon { display: block; margin-bottom: .35rem; }
+}
+:is(.verdict-do_not_eat, .verdict-too_much_in_one_packet) { border-color: var(--red); background: #fdf1ef; }
+:is(.verdict-do_not_eat, .verdict-too_much_in_one_packet) :is(h2, .verdict-answer, a) { color: var(--red); }
+.verdict-occasionally { border-color: var(--amber); background: var(--amber-soft); }
+.verdict-occasionally :is(h2, .verdict-answer, a) { color: var(--amber-ink); }
+.verdict-normal_amounts { border-color: var(--green); background: var(--sage); }
+.verdict-normal_amounts :is(h2, .verdict-answer, a) { color: var(--forest); }
+h3:focus { outline: none; }
