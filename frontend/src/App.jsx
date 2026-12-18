@@ -98,7 +98,7 @@ export default function App() {
   }, [choose, path, scanRun])
 
   function select(locale) {
-    void i18n.changeLanguage(locale)
+    const changed = i18n.changeLanguage(locale)
     try { localStorage.setItem('foodwise.locale', locale) } catch { /* Storage may be unavailable. */ }
     const search = new URLSearchParams(location.search)
     if (search.has('lang')) {
@@ -106,6 +106,7 @@ export default function App() {
       navigate({ pathname: location.pathname, search: search.toString() }, { replace: true })
     }
     setChoose(false)
+    return changed
   }
 
   // A new key gives the scan screen no photos or text from the previous packet.
@@ -131,7 +132,7 @@ export default function App() {
     </main>
   }
 
-  return <AssistedContext value={assisted}><VoiceProvider>
+  return <AssistedContext value={assisted}><VoiceProvider select={select}>
     <a className="skip" href="#main">{t('skip')}</a>
     <Header assisted={assisted} toggleMode={toggleMode} select={select} />
     {/* Before the page content, so one Shift+Tab from a new heading reaches it. */}

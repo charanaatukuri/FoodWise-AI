@@ -1,25 +1,27 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import i18n from 'i18next'
-import { replyText, runIntent } from '../src/voice/actions.js'
+import { textAnalysisLocale } from '../src/textAnalysisLocales.js'
+import { uiLocale } from '../src/uiLocales.js'
+import { choicesOf, replyText, runIntent } from '../src/voice/actions.js'
 import { matchIntent } from '../src/voice/intents.js'
-import { loadVoiceSettings, saveVoiceSettings } from '../src/voice/settings.js'
+import { loadVoiceSettings, nextRate, saveVoiceSettings } from '../src/voice/settings.js'
 import { pickVoice } from '../src/voice/speech.js'
 import { voiceLocale } from '../src/voiceLocales.js'
 
 const languages = ['en', 'te', 'hi']
 const translators = await Promise.all(languages.map(async lng => {
   const instance = i18n.createInstance()
-  await instance.init({ lng, resources: { [lng]: { translation: voiceLocale(lng) } }, interpolation: { escapeValue: false } })
+  await instance.init({ lng, resources: { [lng]: { translation: { voice: voiceLocale(lng), ui: uiLocale(lng), text: textAnalysisLocale(lng) } } }, interpolation: { escapeValue: false } })
   return instance.t
 }))
 
 function screen(overrides = {}) {
   const moves = []
-  return { moves, path: '/scan/ingredients', assisted: false, canGoBack: false, options: [], last: null,
-    navigate: to => moves.push(to), screen: () => undefined, ...overrides }
+  return { moves, path: '/scan/ingredients', search: '', assisted: false, canGoBack: false, options: [], question: null, last: null,
+    lang: 'en', rate: 1, setRate() {}, setLanguage() {}, navigate: to => moves.push(to), screen: () => undefined, ...overrides }
 }
-const run = (intent, app) => runIntent({ intent, slots: {} }, app)
+const run = (intent, app, slots = {}) => runIntent({ intent, slots }, app)
 
 test('going home keeps the mode', () => {
   for (const [assisted, address] of [[false, '/'], [true, '/assisted']]) {
@@ -54,7 +56,7 @@ test('going back uses the screen first, then history, and never leaves the app',
 
 test('a number picks an offered choice', () => {
   const offered = runIntent(matchIntent('home or back', 'en'), screen())
-  assert.deepEqual(offered.options, ['go_home', 'go_back'])
+  assert.deepEqual(offered.options.map(({ intent }) => intent), ['go_home', 'go_back'])
   const app = screen({ options: offered.options })
   assert.equal(runIntent(matchIntent('one', 'en'), app).say, 'openedHome')
   assert.deepEqual(app.moves, ['/'])
@@ -80,9 +82,15 @@ test('continue works only where a screen offers it', () => {
 
 test('replies are complete and stay in the chosen language', () => {
   const replies = [
-    ...['go_home', 'go_back', 'help', 'repeat', 'continue', 'yes', 'no', 'check_freshness', 'expiry_date', 'alternatives']
+    ...[{ speed: 'slower' }, { speed: 'faster' }, { speed: 'normal' }].flatMap(slots => [0.7, 1, 1.2].map(rate => run('speech_speed', screen({ rate }), slots))),
+    ...[true, false].map(on => run('assisted_mode', screen(), { on })),
+    ...[{}, { language: 'te' }].map(slots => run('change_language', screen(), slots)),
+    run('my_allergies', screen(), { allergens: ['milk', 'peanut'] }),
+    ...[true, false].map(saved => run('save_allergies', screen({ screen: () => () => saved }), { allergens: ['milk'] })),
+    ...['scan_label', 'type_label'].flatMap(intent => [run(intent, screen()), run(intent, screen({ screen: name => name === 'go_back' ? () => {} : undefined }))]),
+    ...['my_allergies', 'go_home', 'go_back', 'help', 'repeat', 'continue', 'yes', 'no', 'check_freshness', 'expiry_date', 'alternatives']
       .flatMap(intent => [run(intent, screen()), run(intent, screen({ path: '/' }))]),
-    runIntent({ intent: 'unclear', options: ['check_freshness', 'expiry_date'] }, screen()),
+    runIntent({ intent: 'unclear', options: ['check_freshness', 'expiry_date'].map(intent => ({ intent, slots: {} })) }, screen()),
     runIntent({ intent: 'unclear', options: [] }, screen()),
     ...['silent', 'blocked', 'offline', 'language', 'failed', 'continuing', 'okay'].map(say => ({ say })),
   ]
@@ -96,10 +104,75 @@ test('replies are complete and stay in the chosen language', () => {
   })
 })
 
-test('every example the app suggests is understood', () => {
+test('every example and button the app shows is understood', () => {
+  const meant = { slower: ['speech_speed', { speed: 'slower' }], faster: ['speech_speed', { speed: 'faster' }], normal_speed: ['speech_speed', { speed: 'normal' }],
+    assisted_on: ['assisted_mode', { on: true }], assisted_off: ['assisted_mode', { on: false }], add_allergy: ['my_allergies', { allergens: ['milk'] }],
+    ...Object.fromEntries(languages.map(language => [`language_${language}`, ['change_language', { language }]])) }
   for (const language of languages) for (const [key, text] of Object.entries(voiceLocale(language))) {
-    if (key.startsWith('say_')) assert.equal(matchIntent(text, language).intent, key.slice(4), `${language} ${text}`)
+    if (!key.startsWith('say_')) continue
+    const { intent, slots } = matchIntent(text, language)
+    assert.deepEqual([intent, slots], meant[key.slice(4)] ?? [key.slice(4), {}], `${language} ${text}`)
   }
+})
+
+test('every screen opens in the current mode', () => {
+  for (const [intent, path] of Object.entries({ scan_label: '/scan/ingredients', type_label: '/analyze/text', check_freshness: '/scan/freshness', my_allergies: '/my-allergies' })) {
+    for (const [assisted, address] of [[false, path], [true, `/assisted${path}`]]) {
+      const app = screen({ path: '/', assisted })
+      run(intent, app)
+      assert.deepEqual(app.moves, [address])
+      const there = screen({ path, assisted })
+      run(intent, there)
+      assert.deepEqual(there.moves, [])
+    }
+  }
+})
+
+test('an open packet is never lost to a new scan', () => {
+  const inside = { screen: intent => intent === 'go_back' ? () => {} : undefined }
+  for (const path of ['/scan/ingredients', '/analyze/text']) for (const intent of ['scan_label', 'type_label']) {
+    const app = screen({ path, ...inside })
+    assert.equal(run(intent, app).say, 'packetOpen')
+    assert.deepEqual(app.moves, [])
+  }
+  let typed = false
+  const photos = screen({ screen: intent => intent === 'type_label' ? () => { typed = true } : undefined })
+  assert.equal(run('type_label', photos).say, 'openedType')
+  assert.ok(typed)
+  assert.deepEqual(photos.moves, [])
+})
+
+test('an allergy is saved only after yes', () => {
+  const saved = []
+  const app = screen({ path: '/', screen: intent => intent === 'save_allergies' ? keys => { saved.push(...keys); return true } : undefined })
+  const asked = run('my_allergies', app, { allergens: ['peanut'] })
+  assert.equal(asked.say, 'confirmAllergies')
+  assert.deepEqual(app.moves, ['/my-allergies'])
+  assert.deepEqual(choicesOf(asked).map(({ label }) => label), ['yes', 'no'])
+  assert.equal(run('no', { ...app, question: asked.question }).say, 'okay')
+  assert.deepEqual(saved, [])
+  assert.equal(run('yes', { ...app, question: asked.question }).say, 'savedAllergies')
+  assert.deepEqual(saved, ['peanut'])
+  assert.equal(run('yes', app).say, 'noQuestion')
+})
+
+test('language, mode and speed change at once', () => {
+  const changed = []
+  run('change_language', screen({ setLanguage: language => changed.push(language) }), { language: 'te' })
+  assert.deepEqual(changed, ['te'])
+  assert.equal(run('change_language', screen()).options.length, 3)
+  const app = screen({ path: '/scan/freshness', search: '?lang=te' })
+  run('assisted_mode', app, { on: true })
+  assert.deepEqual(app.moves, [{ pathname: '/assisted/scan/freshness', search: '?lang=te' }])
+  const on = screen({ assisted: true })
+  run('assisted_mode', on, { on: true })
+  assert.deepEqual(on.moves, [])
+  const rates = []
+  run('speech_speed', screen({ rate: 0.85, setRate: rate => rates.push(rate) }), { speed: 'slower' })
+  assert.equal(run('speech_speed', screen({ rate: 0.7, setRate: rate => rates.push(rate) }), { speed: 'slower' }).say, 'speedSlowest')
+  assert.deepEqual(rates, [0.7])
+  assert.equal(nextRate(1.2, 'faster'), null)
+  assert.equal(nextRate(0.7, 'normal'), 1)
 })
 
 test('voice copy is complete and keeps its placeholders in every language', () => {
@@ -124,13 +197,14 @@ test('a voice always matches the language, and one on the device is preferred', 
 })
 
 test('voice starts off and survives broken or missing storage', () => {
-  const off = { explained: false, speak: false }
+  const off = { explained: false, speak: false, rate: 1 }
   const store = new Map()
   const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) }
   assert.deepEqual(loadVoiceSettings(storage), off)
-  saveVoiceSettings({ explained: true, speak: true }, storage)
-  assert.deepEqual(loadVoiceSettings(storage), { explained: true, speak: true })
+  saveVoiceSettings({ explained: true, speak: true, rate: 0.85 }, storage)
+  assert.deepEqual(loadVoiceSettings(storage), { explained: true, speak: true, rate: 0.85 })
   assert.deepEqual(loadVoiceSettings({ getItem: () => '{broken' }), off)
+  assert.equal(loadVoiceSettings({ getItem: () => '{"rate":9}' }).rate, 1)
   const blocked = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('blocked') } }
   assert.deepEqual(loadVoiceSettings(blocked), off)
   assert.doesNotThrow(() => saveVoiceSettings(off, blocked))

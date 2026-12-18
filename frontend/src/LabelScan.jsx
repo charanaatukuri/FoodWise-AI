@@ -77,7 +77,11 @@ export default function LabelScan() {
     setState({ type: 'idle' })
   }
 
-  useVoiceActions({ go_back: loading ? cancel : undefined })
+  useVoiceActions({
+    go_back: loading ? cancel : undefined,
+    // Typing from here keeps the photos, as the button does.
+    type_label: loading || review || product ? undefined : () => setReview({ text: draft, read: false }),
+  })
 
   if (product) return <TextAnalysis initialText={product.labelText} product={product} onBack={() => setProduct(null)} />
 

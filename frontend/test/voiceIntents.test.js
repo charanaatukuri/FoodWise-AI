@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { matchIntent, normalize } from '../src/voice/intents.js'
+import { allergyChoices } from '../src/personalCheck.js'
+import { textAnalysisLocale } from '../src/textAnalysisLocales.js'
+import { matchIntent } from '../src/voice/intents.js'
+import { normalize } from '../src/voice/words.js'
 
 const phrases = {
   go_home: {
@@ -58,6 +61,36 @@ const phrases = {
     te: ['దీనికి బదులుగా ఏమి తినాలి?', 'బదులుగా', 'ప్రత్యామ్నాయం', 'వేరే ఏం తినాలి', 'ఇంకేమి తినొచ్చు', 'దీని బదులు ఏం తినాలి'],
     hi: ['इसके बदले क्या खाऊँ?', 'विकल्प', 'इसकी जगह क्या खाएँ', 'और क्या खा सकते हैं', 'इसके बजाय', 'दूसरा क्या खाऊं'],
   },
+  scan_label: {
+    en: ['What is in this food?', 'scan the packet', 'scan', "what's in this packet", 'tell me about this food', 'scan the barcode'],
+    te: ['ఈ ఆహారం గురించి చెప్పు.', 'ప్యాకెట్ స్కాన్ చేయి', 'స్కాన్', 'ఇందులో ఏముంది', 'ఇందులో ఏం ఉంది', 'బార్‌కోడ్ స్కాన్ చేయి'],
+    hi: ['इस खाने में क्या है?', 'पैकेट स्कैन करो', 'स्कैन', 'इसमें क्या है', 'इस खाने के बारे में बताओ', 'बारकोड स्कैन करें'],
+  },
+  type_label: {
+    en: ['Type the label', 'type', 'I want to type', 'enter the text', 'type the ingredients', 'use the keyboard'],
+    te: ['లేబుల్ టైప్ చేయాలి', 'టైప్', 'నేను టైప్ చేస్తాను', 'లేబుల్ వచనాన్ని టైప్ చేయండి', 'కీబోర్డ్', 'నేను రాస్తాను'],
+    hi: ['लेबल टाइप करना है', 'टाइप', 'मैं टाइप करूँगा', 'पाठ टाइप करें', 'लिखना है', 'लेबल लिखूंगी'],
+  },
+  my_allergies: {
+    en: ['My allergies', 'allergy?', 'show my allergies', 'add peanut allergy', 'I am allergic to milk and eggs', 'allergy list'],
+    te: ['నా అలెర్జీలు', 'అలెర్జీ', 'పాల అలెర్జీ చేర్చు', 'నాకు వేరుశెనగ పడదు', 'నాకు గుడ్డు అలర్జీ ఉంది', 'ఎలర్జీ జాబితా'],
+    hi: ['मेरी एलर्जी', 'एलर्जी', 'दूध की एलर्जी जोड़ो', 'मुझे मूंगफली से एलर्जी है', 'एलर्जी दिखाओ', 'एलर्जी सूची'],
+  },
+  change_language: {
+    en: ['Speak in Telugu', 'Hindi', 'change the language', 'switch to English', 'tell me in Hindi', 'another language please'],
+    te: ['నాకు తెలుగులో చెప్పు.', 'హిందీ', 'భాష మార్చు', 'ఇంగ్లీష్‌లో మాట్లాడు', 'వేరే భాష', 'హిందీలో చెప్పండి'],
+    hi: ['हिन्दी में बोलो', 'तेलुगु', 'भाषा बदलो', 'अंग्रेज़ी में बताओ', 'दूसरी भाषा', 'हिंदी'],
+  },
+  assisted_mode: {
+    en: ['Simple mode', 'easy mode', 'turn on assisted mode', 'bigger text', 'normal mode', 'turn off simple mode'],
+    te: ['సులభ విధానం', 'సహాయక విధానం', 'సింపుల్ మోడ్', 'పెద్ద అక్షరాలు', 'సాధారణ విధానం', 'సహాయక విధానం ఆపు'],
+    hi: ['आसान मोड', 'सहायता मोड', 'सरल मोड', 'बड़े अक्षर', 'सामान्य मोड', 'आसान मोड बंद करो'],
+  },
+  speech_speed: {
+    en: ['Slower', 'faster', 'slow down please', 'speak faster', 'you are too fast', 'normal speed'],
+    te: ['నెమ్మదిగా మాట్లాడు', 'వేగంగా', 'మెల్లగా చెప్పు', 'త్వరగా చెప్పు', 'చాలా వేగంగా ఉంది', 'సాధారణ వేగం'],
+    hi: ['धीरे बोलो', 'तेज़ बोलो', 'थोड़ा धीरे', 'जल्दी बोलो', 'बहुत तेज़ है', 'सामान्य गति'],
+  },
 }
 
 test('every intent has six or more phrasings in every language', () => {
@@ -78,11 +111,13 @@ test('a phrase in another language, or in English letters, still works', () => {
   assert.equal(matchIntent('phir se', 'en').intent, 'repeat')
 })
 
+const names = (text, language) => matchIntent(text, language).options.map(({ intent }) => intent)
+
 test('two equally likely intents are offered as a choice', () => {
-  assert.deepEqual(matchIntent('home or back', 'en'), { intent: 'unclear', options: ['go_home', 'go_back'] })
-  assert.deepEqual(matchIntent('back or home', 'en').options, ['go_back', 'go_home'])
-  assert.deepEqual(matchIntent('హోమ్ లేదా వెనక్కి', 'te').options, ['go_home', 'go_back'])
-  assert.deepEqual(matchIntent('रुको या मदद', 'hi').options, ['stop', 'help'])
+  assert.deepEqual(matchIntent('home or back', 'en'), { intent: 'unclear', options: [{ intent: 'go_home', slots: {} }, { intent: 'go_back', slots: {} }] })
+  assert.deepEqual(names('back or home', 'en'), ['go_back', 'go_home'])
+  assert.deepEqual(names('హోమ్ లేదా వెనక్కి', 'te'), ['go_home', 'go_back'])
+  assert.deepEqual(names('रुको या मदद', 'hi'), ['stop', 'help'])
   assert.equal(matchIntent('is it fresh or spoiled', 'en').intent, 'check_freshness')
   assert.deepEqual(matchIntent('yes no', 'en'), { intent: 'unclear', options: [] })
 })
@@ -109,4 +144,49 @@ test('spelling variants become one form', () => {
   assert.equal(normalize('మళ్ళీ'), normalize('మళ్లీ'))
   assert.equal(normalize('हाँ, ताज़ा!'), normalize('हां ताजा'))
   assert.equal(normalize('హోమ్‌కి'), 'హోమ్కి')
+})
+
+test('a language is heard by its name in any language', () => {
+  const heard = { en: ['speak in English', 'ఇంగ్లీష్‌లో మాట్లాడు', 'अंग्रेज़ी में बोलो'], te: ['Telugu', 'నాకు తెలుగులో చెప్పు', 'तेलुगु में बोलो'],
+    hi: ['Hindi', 'హిందీలో చెప్పు', 'हिन्दी', 'हिंदी में बताओ'] }
+  for (const [language, sentences] of Object.entries(heard)) for (const sentence of sentences) for (const app of ['en', 'te', 'hi']) {
+    assert.deepEqual(matchIntent(sentence, app).slots, { language }, `${app}: ${sentence}`)
+  }
+  assert.deepEqual(matchIntent('change language', 'en').slots, {})
+  assert.deepEqual(matchIntent('Telugu or Hindi', 'en').options.map(({ slots }) => slots.language), ['te', 'hi'])
+})
+
+test('every allergen on the allergy page is heard by the name shown there', () => {
+  const allergy = { en: 'allergy', te: 'అలెర్జీ', hi: 'एलर्जी' }
+  for (const [language, word] of Object.entries(allergy)) for (const key of allergyChoices) {
+    const sentence = `${textAnalysisLocale(language)[key]} ${word}`
+    const { intent, slots } = matchIntent(sentence, language)
+    assert.equal(intent, 'my_allergies', sentence)
+    assert.ok(slots.allergens?.includes(key), sentence)
+    if (!['crustacean', 'mollusc'].includes(key)) assert.deepEqual(slots.allergens, [key], sentence)
+  }
+})
+
+test('allergens are kept apart, and a removal never adds one', () => {
+  const heard = sentence => matchIntent(sentence, 'en').slots.allergens
+  assert.deepEqual(heard('I am allergic to milk and eggs'), ['milk', 'egg'])
+  assert.deepEqual(heard('tree nut allergy'), ['tree_nuts'])
+  assert.deepEqual(heard('peanut allergy'), ['peanut'])
+  assert.deepEqual(heard('nut allergy'), ['peanut', 'tree_nuts'])
+  for (const [sentence, language] of [['remove peanut allergy', 'en'], ['I am not allergic to milk', 'en'],
+    ['పాల అలెర్జీ తీసివేయి', 'te'], ['मुझे दूध से एलर्जी नहीं है', 'hi']]) {
+    const { intent, slots } = matchIntent(sentence, language)
+    assert.deepEqual([intent, slots], ['my_allergies', {}], sentence)
+  }
+})
+
+test('speed and mode know their direction', () => {
+  for (const [sentence, language, speed] of [['too fast', 'en', 'slower'], ['too slow', 'en', 'faster'], ['normal speed', 'en', 'normal'],
+    ['నెమ్మదిగా', 'te', 'slower'], ['చాలా వేగంగా ఉంది', 'te', 'slower'], ['बहुत तेज़ है', 'hi', 'slower'], ['तेज़', 'hi', 'faster']]) {
+    assert.deepEqual(matchIntent(sentence, language).slots, { speed }, sentence)
+  }
+  for (const [sentence, language, on] of [['easy mode', 'en', true], ['turn off easy mode', 'en', false], ['stop simple mode', 'en', false],
+    ['సహాయక విధానం ఆపు', 'te', false], ['आसान मोड बंद करो', 'hi', false]]) {
+    assert.deepEqual(matchIntent(sentence, language).slots, { on }, sentence)
+  }
 })

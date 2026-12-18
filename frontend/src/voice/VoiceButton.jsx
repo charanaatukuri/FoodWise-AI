@@ -6,7 +6,7 @@ const icons = { ready: 'mic', listening: 'mic', thinking: 'info', speaking: 'spe
 
 // Always on screen. The words on the button give its state, so nothing depends on colour.
 export default function VoiceButton() {
-  const { supported, status, heard, text, reply, silent, explaining, t, press, start, choose, close } = useVoice()
+  const { supported, status, heard, text, choices, silent, explaining, t, press, start, choose, close } = useVoice()
   const button = useRef(null)
   const explanation = useRef(null)
   useEffect(() => { if (explaining) explanation.current?.focus() }, [explaining])
@@ -35,8 +35,8 @@ export default function VoiceButton() {
         {silent && <p>{t('noVoice')}</p>}
       </div>
       {!explaining && open && <div className="actions">
-        {reply?.options?.map((intent, index) => <button key={intent} type="button" className="primary"
-          onClick={leave(() => choose(intent))}>{index + 1}. {t(`say_${intent}`)}</button>)}
+        {choices.map(({ match, label, number }) => <button key={label} type="button" className="primary"
+          onClick={leave(() => choose(match))}>{number && `${number}. `}{t(label)}</button>)}
         <button type="button" className="secondary" onClick={leave(close)}><Icon name="close" />{t('close')}</button>
       </div>}
     </div>
