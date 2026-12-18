@@ -169,7 +169,7 @@ def test_independent_conflicts_and_usable_values_are_all_retained():
 
 
 def test_unknown_ingredients_are_not_inferred_as_allergens():
-    result = analyze_label("Ingredients: milk powder, unknown spice")
+    result = analyze_label("Ingredients: milk drink blend, unknown spice")
     assert result.status == "partial"
     assert result.ingredients.status == "partial"
     assert [item.status for item in result.ingredients.data.ingredients] == ["unknown", "unknown"]

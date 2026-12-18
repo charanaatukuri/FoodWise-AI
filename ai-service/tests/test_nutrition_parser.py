@@ -125,6 +125,18 @@ def test_conflicts_keep_both_values_and_do_not_compare_different_bases():
     ]
 
 
+@pytest.mark.parametrize("name", ["Salt", "ఉప్పు", "नमक"])
+def test_printed_salt_stays_separate_from_sodium(name):
+    result = parse_nutrition(f"Nutrition Facts: per 100 g\n{name} 1.2 g\nSodium 400 mg")
+    assert [(row.nutrient, row.amount.normalized_value) for row in result.values] == [
+        ("salt", Decimal("1.2")), ("sodium", Decimal("0.4")),
+    ]
+
+
+def test_salt_in_an_ingredient_list_is_not_a_nutrient():
+    assert not parse_nutrition("Ingredients:\nSugar\nSalt\nSalt (2%)").values
+
+
 def test_ignores_other_sections_but_keeps_package_measures():
     result = parse_nutrition(
         "Ingredients: flour\nProtein 3 g\nNet weight: 100 g\n"

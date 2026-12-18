@@ -32,7 +32,7 @@ def test_confirmed_exact_names_and_suffix_specific_codes(catalog, label, identit
     assert item.ingredient.original_text == label
     assert item.record.functional_categories
     assert all(reference.url and reference.evidence_limitations for reference in item.record.sources)
-    assert result.catalog_version == "1.1.0"
+    assert result.catalog_version == "1.2.0"
     assert result.catalog_schema_version == 1
     assert result.catalog_reviewed_on == catalog.reviewed_on
 
@@ -50,7 +50,7 @@ def test_nested_text_percentages_offsets_and_warnings_stay_on_original_nodes(cat
     assert parent.ingredient is parsed.ingredients[0]
     assert parent.ingredient.percentages == (Decimal("20"),)
     assert citric.ingredient.percentages == (Decimal("2"),)
-    assert (parent.status, base.status, salt.status) == ("unknown", "unknown", "unknown")
+    assert (parent.status, base.status, salt.record.id) == ("unknown", "unknown", "salt")
     assert [node.record.id for node in (citric, baking_soda, carbonate)] == [
         "citric_acid", "sodium_hydrogen_carbonate", "sodium_carbonate",
     ]
@@ -99,6 +99,20 @@ def test_expanded_records_enrich_multilingual_labels(catalog, label, identities)
     assert all(label[slice(*item.ingredient.span)] == item.ingredient.original_text
                for item in result.ingredients)
     assert result.ingredients[0].record.codes == ()
+
+
+@pytest.mark.parametrize(("label", "identities"), [
+    ("Refined wheat flour, Sugar, Edible vegetable oil, Milk solids, Salt, Emulsifier (INS 322), Raising agent (INS 500(ii))",
+     ["refined_wheat_flour", "white_sugar", "edible_vegetable_oil", "milk_solids", "salt", "lecithin",
+      "sodium_hydrogen_carbonate"]),
+    ("Rice flour, Palmolein, Peanuts, Black salt, Spices and condiments",
+     ["rice_flour", "palmolein", "peanut", "black_salt", "spices_condiments"]),
+    ("Lecithin (INS 322), Soya lecithin (INS 322), Sodium metabisulphite (INS 223), Spices & condiments",
+     ["lecithin", "lecithin", "sodium_metabisulphite", "spices_condiments"]),
+])
+def test_common_packet_labels_match_completely(catalog, label, identities):
+    result = enrich_ingredients(parse_ingredients("Ingredients: " + label), catalog)
+    assert [item.record and item.record.id for item in result.ingredients] == identities
 
 
 def test_new_cited_identities_with_conflicting_name_and_code_stay_unresolved(catalog):

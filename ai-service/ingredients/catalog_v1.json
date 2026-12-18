@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "catalog_version": "1.1.0",
-  "reviewed_on": "2026-12-16",
+  "catalog_version": "1.2.0",
+  "reviewed_on": "2026-12-18",
   "sources": [
     {
       "id": "codex_rep25_fa",
@@ -142,6 +142,126 @@
       "version_or_date": "2018-07-18",
       "locator": "Title and identity and specification scope",
       "evidence_limitations": "Cross-checks the xanthan gum name and E 415. The data call is not used as a safety conclusion or use approval."
+    },
+    {
+      "id": "fssai_labelling",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Labelling and Display Regulations compendium",
+      "url": "https://www.fssai.gov.in/docs/food-law/regulations/Comp_Labelling_Display_Version_IX_04_12_2026.pdf#page=6",
+      "jurisdiction": "India",
+      "version_or_date": "Version IX (2026-12-04)",
+      "locator": "Pages 6–7, ingredient class titles; page 16, flavour declarations; page 19, foods listed in regulation 5(14)",
+      "evidence_limitations": "Used for the food's name and description only. It does not establish the amount, quality or safety of an ingredient in a product."
+    },
+    {
+      "id": "fssai_dairy",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Food Products Standards and Food Additives Compendium, Dairy Products and Analogues",
+      "url": "https://www.fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%202_1_Dairy_products_and_analogues.pdf",
+      "jurisdiction": "India",
+      "version_or_date": "Compendium accessed 2026-12-18",
+      "locator": "Pages 26 and 30 (ghee and butter), 32 (milk powders) and 38 (whey powders)",
+      "evidence_limitations": "Used for the food's name and description only. It does not establish the amount, quality or safety of an ingredient in a product."
+    },
+    {
+      "id": "fssai_fats",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Food Products Standards and Food Additives Compendium, Fats, Oils and Fat Emulsions",
+      "url": "https://fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%202_2_Fats_oils%20and%20fat%20emulsions.pdf",
+      "jurisdiction": "India",
+      "version_or_date": "Compendium accessed 2026-12-18",
+      "locator": "Entries 3 (groundnut oil), 19 (palm oil), 20 (palmolein) and 22 (sunflower seed oil)",
+      "evidence_limitations": "Used for the food's name and description only. It does not establish the amount, quality or safety of an ingredient in a product."
+    },
+    {
+      "id": "fssai_cereal_ingredients",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Food Products Standards and Food Additives Compendium, Cereals and Cereal Products",
+      "url": "https://www.fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%202_4_Cereals_and_Cereal_products.pdf",
+      "jurisdiction": "India",
+      "version_or_date": "Compendium accessed 2026-12-18",
+      "locator": "Page 21 (rice flour), page 31 (maize starch) and page 56 (invert sugar, dextrose and liquid glucose as named ingredients)",
+      "evidence_limitations": "Used for the food's name and description only. It does not establish the amount, quality or safety of an ingredient in a product."
+    },
+    {
+      "id": "fssai_dextrose",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Food Products Standards and Food Additives Compendium, Sweetening Agents Including Honey",
+      "url": "https://stg-old.fssai.gov.in/upload/uploadfiles/files/Chapter%202_8%20%28Sweetening%20agents%20including%20Honey%29.pdf#page=12",
+      "jurisdiction": "India",
+      "version_or_date": "Compendium accessed 2026-12-18",
+      "locator": "Section 2.8.5, dextrose",
+      "evidence_limitations": "Used for the food's name and description only. It does not establish the amount, quality or safety of an ingredient in a product."
+    },
+    {
+      "id": "fssai_salt_seasonings",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Food Products Standards and Food Additives Compendium, Salt, Spices, Condiments and Related Products",
+      "url": "https://www.fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%202_9_Salt_Spices_Condiments%20and%20related%20products.pdf",
+      "jurisdiction": "India",
+      "version_or_date": "Compendium accessed 2026-12-18",
+      "locator": "Sections 2.9.3 (chilli powder), 2.9.26 (dried garlic), 2.9.28 (dehydrated onion) and 2.9.30 (edible common salt)",
+      "evidence_limitations": "Used for the food's name and description only. It does not establish the amount, quality or safety of an ingredient in a product."
+    },
+    {
+      "id": "fssai_food_categories",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Food Products Standards and Food Additives Compendium, Appendix A",
+      "url": "https://stg-old.fssai.gov.in/upload/uploadfiles/files/Appendix%20A%284%29.pdf",
+      "jurisdiction": "India",
+      "version_or_date": "Compendium accessed 2026-12-18",
+      "locator": "Food category descriptions for cheese powder (1.6.2.3), vegetables including potatoes (4.2) and salt (12.1.1)",
+      "evidence_limitations": "Used for the food's name and description only. It does not establish the amount, quality or safety of an ingredient in a product."
+    },
+    {
+      "id": "fssai_additive_names",
+      "publisher": "Food Safety and Standards Authority of India",
+      "title": "Food Products Standards and Food Additives Compendium, Appendix A additive lists",
+      "url": "https://stg-old.fssai.gov.in/upload/uploadfiles/files/Appendix%20A%284%29.pdf#page=330",
+      "jurisdiction": "India",
+      "version_or_date": "Compendium accessed 2026-12-18",
+      "locator": "Page 330 (sulphite group) and pages 351–353 (name and INS lists)",
+      "evidence_limitations": "Used for the name, code and functional class only. It does not establish permission for a food, the amount used or individual risk."
+    },
+    {
+      "id": "jecfa_database",
+      "publisher": "Joint FAO/WHO Expert Committee on Food Additives",
+      "title": "Evaluations of the Joint FAO/WHO Expert Committee on Food Additives",
+      "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/",
+      "jurisdiction": "International",
+      "version_or_date": "Accessed 2026-12-18",
+      "locator": "Database entry for each record's INS identifier, including its functional class",
+      "evidence_limitations": "Used for the name, code and functional class only. It does not establish permission for a food, the amount used or individual risk."
+    },
+    {
+      "id": "eu_specs_2012",
+      "publisher": "European Commission via EUR-Lex",
+      "title": "Commission Regulation (EU) No 231/2012, food additive specifications",
+      "url": "https://eur-lex.europa.eu/eli/reg/2012/231/oj",
+      "jurisdiction": "European Union",
+      "version_or_date": "2012 text, checked 2026-12-18",
+      "locator": "Annex entry for each record's E number",
+      "evidence_limitations": "Used for the name, code and functional class only. It does not establish permission for a food, the amount used or individual risk."
+    },
+    {
+      "id": "eu_additive_list_2011",
+      "publisher": "European Commission via EUR-Lex",
+      "title": "Commission Regulation (EU) No 1129/2011, Union list of food additives",
+      "url": "https://eur-lex.europa.eu/eli/reg/2011/1129/oj",
+      "jurisdiction": "European Union",
+      "version_or_date": "2011 text, checked 2026-12-18",
+      "locator": "Annex, Part B, E number rows",
+      "evidence_limitations": "Used for the name, code and functional class only. It does not establish permission for a food, the amount used or individual risk."
+    },
+    {
+      "id": "efsa_sulfites_2022",
+      "publisher": "European Food Safety Authority",
+      "title": "Follow-up of the re-evaluation of sulfur dioxide and sulfites (E 220–228), plain language summary",
+      "url": "https://www.efsa.europa.eu/sites/default/files/2022-11/7594-PLS-sulfites.pdf",
+      "jurisdiction": "European Union",
+      "version_or_date": "2022-11-24",
+      "locator": "Title and list of assessed sulfites",
+      "evidence_limitations": "Used for the name, code and functional class only. It does not establish permission for a food, the amount used or individual risk."
     }
   ],
   "records": [
@@ -231,7 +351,7 @@
         "en": [
           "Suji",
           "Rawa",
-          "Sooji"
+          "Sooji", "Rava"
         ],
         "te": ["గోధుమ రవ్వ"],
         "hi": ["सूजी"]
@@ -737,13 +857,31 @@
       "id": "lecithin",
       "canonical_name": "Lecithin",
       "aliases": {
-        "en": [],
-        "te": ["లెసితిన్"],
-        "hi": ["लेसिथिन"]
+        "en": [
+          "Lecithins",
+          "Soya lecithin",
+          "Soy lecithin"
+        ],
+        "te": [
+          "లెసితిన్",
+          "సోయా లెసిథిన్"
+        ],
+        "hi": [
+          "लेसिथिन",
+          "सोया लेसिथिन"
+        ]
       },
-      "codes": ["INS 322(i)"],
+      "codes": [
+        "INS 322",
+        "INS 322(i)",
+        "E 322"
+      ],
       "functional_categories": ["emulsifier"],
-      "source_ids": ["codex_ins_2025"]
+      "source_ids": [
+        "codex_ins_2025",
+        "jecfa_database",
+        "eu_specs_2012"
+      ]
     },
     {
       "id": "sodium_alginate",
@@ -980,6 +1118,1059 @@
         "codex_ins_2025",
         "eu_additive_identifiers",
         "jecfa_glutamate"
+      ]
+    },
+    {
+      "id": "salt",
+      "canonical_name": "Salt",
+      "aliases": {
+        "en": [
+          "Edible common salt",
+          "Common salt",
+          "Edible salt",
+          "Table salt"
+        ],
+        "te": ["ఉప్పు"],
+        "hi": [
+          "नमक",
+          "साधारण नमक"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_salt_seasonings"]
+    },
+    {
+      "id": "iodised_salt",
+      "canonical_name": "Iodised salt",
+      "aliases": {
+        "en": [
+          "Iodized salt",
+          "Edible iodised salt",
+          "Edible iodized salt",
+          "Iodised edible salt"
+        ],
+        "te": [
+          "అయోడైజ్డ్ ఉప్పు",
+          "అయోడిన్ కలిపిన ఉప్పు"
+        ],
+        "hi": [
+          "आयोडीन युक्त नमक",
+          "आयोडाइज़्ड नमक"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_salt_seasonings"]
+    },
+    {
+      "id": "black_salt",
+      "canonical_name": "Black salt",
+      "aliases": {
+        "en": [
+          "Kala namak",
+          "Black salt powder"
+        ],
+        "te": ["నల్ల ఉప్పు"],
+        "hi": ["काला नमक"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_food_categories"]
+    },
+    {
+      "id": "milk_solids",
+      "canonical_name": "Milk solids",
+      "aliases": {
+        "en": ["Milk solid"],
+        "te": [
+          "పాల ఘనపదార్థాలు",
+          "పాల ఘనాలు"
+        ],
+        "hi": [
+          "दुग्ध ठोस",
+          "दूध के ठोस पदार्थ"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_labelling"]
+    },
+    {
+      "id": "milk_powder",
+      "canonical_name": "Milk powder",
+      "aliases": {
+        "en": [
+          "Whole milk powder",
+          "Skimmed milk powder",
+          "Skim milk powder",
+          "Partly skimmed milk powder",
+          "Dried milk"
+        ],
+        "te": ["పాల పొడి"],
+        "hi": [
+          "दूध पाउडर",
+          "दुग्ध चूर्ण"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_dairy"]
+    },
+    {
+      "id": "whey_powder",
+      "canonical_name": "Whey powder",
+      "aliases": {
+        "en": ["Dried whey"],
+        "te": [
+          "వే పొడి",
+          "వే పౌడర్"
+        ],
+        "hi": [
+          "व्हे पाउडर",
+          "मट्ठा पाउडर"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_dairy"]
+    },
+    {
+      "id": "butter",
+      "canonical_name": "Butter",
+      "aliases": {
+        "en": [
+          "Table butter",
+          "White butter"
+        ],
+        "te": ["వెన్న"],
+        "hi": ["मक्खन"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_dairy"]
+    },
+    {
+      "id": "ghee",
+      "canonical_name": "Ghee",
+      "aliases": {
+        "en": [
+          "Cow ghee",
+          "Desi ghee"
+        ],
+        "te": ["నెయ్యి"],
+        "hi": [
+          "घी",
+          "देसी घी"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_dairy"]
+    },
+    {
+      "id": "cheese_powder",
+      "canonical_name": "Cheese powder",
+      "aliases": {
+        "en": ["Dried cheese powder"],
+        "te": [
+          "చీజ్ పొడి",
+          "చీజ్ పౌడర్"
+        ],
+        "hi": ["चीज़ पाउडर"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_food_categories"]
+    },
+    {
+      "id": "edible_vegetable_oil",
+      "canonical_name": "Edible vegetable oil",
+      "aliases": {
+        "en": [
+          "Edible vegetable oils",
+          "Vegetable oil",
+          "Refined vegetable oil"
+        ],
+        "te": [
+          "తినదగిన కూరగాయల నూనె",
+          "వంట నూనె"
+        ],
+        "hi": [
+          "खाद्य वनस्पति तेल",
+          "वनस्पति तेल"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_labelling"]
+    },
+    {
+      "id": "palm_oil",
+      "canonical_name": "Palm oil",
+      "aliases": {
+        "en": [
+          "Refined palm oil",
+          "Edible palm oil"
+        ],
+        "te": [
+          "పామాయిల్",
+          "పామ్ ఆయిల్"
+        ],
+        "hi": [
+          "पाम तेल",
+          "ताड़ का तेल"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_fats"]
+    },
+    {
+      "id": "palmolein",
+      "canonical_name": "Palmolein",
+      "aliases": {
+        "en": [
+          "Palmolein oil",
+          "Refined palmolein",
+          "Refined palmolein oil",
+          "Palm olein",
+          "RBD palmolein"
+        ],
+        "te": [
+          "పామోలిన్",
+          "పామోలిన్ నూనె"
+        ],
+        "hi": [
+          "पामोलीन",
+          "पामोलीन तेल"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_fats"]
+    },
+    {
+      "id": "sunflower_oil",
+      "canonical_name": "Sunflower oil",
+      "aliases": {
+        "en": [
+          "Sunflower seed oil",
+          "Refined sunflower oil"
+        ],
+        "te": ["పొద్దుతిరుగుడు నూనె"],
+        "hi": [
+          "सूरजमुखी तेल",
+          "सूरजमुखी का तेल"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_fats"]
+    },
+    {
+      "id": "groundnut_oil",
+      "canonical_name": "Groundnut oil",
+      "aliases": {
+        "en": [
+          "Peanut oil",
+          "Refined groundnut oil",
+          "Refined peanut oil"
+        ],
+        "te": ["వేరుశెనగ నూనె"],
+        "hi": [
+          "मूंगफली का तेल",
+          "मूँगफली का तेल",
+          "मूंगफली तेल"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_fats"]
+    },
+    {
+      "id": "rice_flour",
+      "canonical_name": "Rice flour",
+      "aliases": {
+        "en": ["Rice powder"],
+        "te": [
+          "బియ్యం పిండి",
+          "వరి పిండి"
+        ],
+        "hi": ["चावल का आटा"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_cereal_ingredients"]
+    },
+    {
+      "id": "maize_starch",
+      "canonical_name": "Maize starch",
+      "aliases": {
+        "en": [
+          "Corn starch",
+          "Cornstarch",
+          "Corn flour",
+          "Cornflour"
+        ],
+        "te": [
+          "మొక్కజొన్న పిండి",
+          "కార్న్ ఫ్లోర్"
+        ],
+        "hi": [
+          "मक्का स्टार्च",
+          "कॉर्न फ्लोर",
+          "कॉर्नफ्लोर"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_cereal_ingredients"]
+    },
+    {
+      "id": "potato",
+      "canonical_name": "Potato",
+      "aliases": {
+        "en": [
+          "Potatoes",
+          "Fresh potato",
+          "Fresh potatoes"
+        ],
+        "te": [
+          "బంగాళాదుంప",
+          "బంగాళాదుంపలు",
+          "ఆలుగడ్డ"
+        ],
+        "hi": ["आलू"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_food_categories"]
+    },
+    {
+      "id": "peanut",
+      "canonical_name": "Peanuts",
+      "aliases": {
+        "en": [
+          "Peanut",
+          "Groundnut",
+          "Groundnuts",
+          "Roasted peanuts"
+        ],
+        "te": [
+          "వేరుశెనగ",
+          "వేరుశెనగలు"
+        ],
+        "hi": [
+          "मूंगफली",
+          "मूँगफली"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_labelling"]
+    },
+    {
+      "id": "cashew",
+      "canonical_name": "Cashew",
+      "aliases": {
+        "en": [
+          "Cashews",
+          "Cashew nut",
+          "Cashew nuts"
+        ],
+        "te": ["జీడిపప్పు"],
+        "hi": ["काजू"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_labelling"]
+    },
+    {
+      "id": "almond",
+      "canonical_name": "Almonds",
+      "aliases": {
+        "en": ["Almond"],
+        "te": [
+          "బాదం",
+          "బాదం పప్పు"
+        ],
+        "hi": ["बादाम"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_labelling"]
+    },
+    {
+      "id": "cocoa_solids",
+      "canonical_name": "Cocoa solids",
+      "aliases": {
+        "en": [
+          "Cocoa powder",
+          "Cocoa mass"
+        ],
+        "te": [
+          "కోకో ఘనపదార్థాలు",
+          "కోకో పొడి"
+        ],
+        "hi": [
+          "कोको ठोस",
+          "कोको पाउडर"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_labelling"]
+    },
+    {
+      "id": "liquid_glucose",
+      "canonical_name": "Liquid glucose",
+      "aliases": {
+        "en": [
+          "Glucose syrup",
+          "Liquid glucose syrup"
+        ],
+        "te": [
+          "ద్రవ గ్లూకోజ్",
+          "గ్లూకోజ్ సిరప్"
+        ],
+        "hi": [
+          "तरल ग्लूकोज",
+          "ग्लूकोज सिरप"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_cereal_ingredients"]
+    },
+    {
+      "id": "invert_sugar",
+      "canonical_name": "Invert sugar",
+      "aliases": {
+        "en": [
+          "Invert sugar syrup",
+          "Invert syrup"
+        ],
+        "te": [
+          "ఇన్వర్ట్ చక్కెర",
+          "ఇన్వర్ట్ షుగర్"
+        ],
+        "hi": [
+          "इन्वर्ट चीनी",
+          "इन्वर्ट शुगर"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_cereal_ingredients"]
+    },
+    {
+      "id": "dextrose",
+      "canonical_name": "Dextrose",
+      "aliases": {
+        "en": [
+          "Glucose",
+          "Dextrose monohydrate",
+          "Anhydrous dextrose"
+        ],
+        "te": [
+          "డెక్స్ట్రోజ్",
+          "గ్లూకోజ్"
+        ],
+        "hi": [
+          "डेक्सट्रोज",
+          "ग्लूकोज"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": [
+        "fssai_dextrose",
+        "fssai_labelling"
+      ]
+    },
+    {
+      "id": "maltodextrin",
+      "canonical_name": "Maltodextrin",
+      "aliases": {
+        "en": ["Maltodextrins"],
+        "te": ["మాల్టోడెక్స్ట్రిన్"],
+        "hi": ["माल्टोडेक्सट्रिन"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_labelling"]
+    },
+    {
+      "id": "onion_powder",
+      "canonical_name": "Onion powder",
+      "aliases": {
+        "en": [
+          "Dehydrated onion",
+          "Dehydrated onion powder",
+          "Dried onion powder"
+        ],
+        "te": ["ఉల్లిపాయ పొడి"],
+        "hi": [
+          "प्याज पाउडर",
+          "प्याज़ पाउडर"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_salt_seasonings"]
+    },
+    {
+      "id": "garlic_powder",
+      "canonical_name": "Garlic powder",
+      "aliases": {
+        "en": [
+          "Dehydrated garlic",
+          "Dehydrated garlic powder",
+          "Dried garlic powder"
+        ],
+        "te": ["వెల్లుల్లి పొడి"],
+        "hi": ["लहसुन पाउडर"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_salt_seasonings"]
+    },
+    {
+      "id": "red_chilli_powder",
+      "canonical_name": "Red chilli powder",
+      "aliases": {
+        "en": [
+          "Chilli powder",
+          "Chili powder",
+          "Red chili powder"
+        ],
+        "te": [
+          "కారం పొడి",
+          "ఎర్ర మిరప పొడి"
+        ],
+        "hi": [
+          "लाल मिर्च पाउडर",
+          "मिर्च पाउडर"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_salt_seasonings"]
+    },
+    {
+      "id": "spices_condiments",
+      "canonical_name": "Spices and condiments",
+      "aliases": {
+        "en": [
+          "Spices & condiments",
+          "Spice and condiments",
+          "Spices",
+          "Mixed spices",
+          "Condiments"
+        ],
+        "te": [
+          "సుగంధ ద్రవ్యాలు మరియు మసాలాలు",
+          "మసాలా దినుసులు",
+          "సుగంధ ద్రవ్యాలు"
+        ],
+        "hi": [
+          "मसाले और छौंक सामग्री",
+          "मसाले"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_labelling"]
+    },
+    {
+      "id": "nature_identical_flavouring",
+      "canonical_name": "Nature identical flavouring substances",
+      "aliases": {
+        "en": [
+          "Nature identical flavouring substance",
+          "Nature-identical flavouring substances",
+          "Nature identical flavoring substances",
+          "Nature identical flavours",
+          "Nature identical flavors"
+        ],
+        "te": ["ప్రకృతి సమాన రుచి పదార్థాలు"],
+        "hi": ["प्रकृति समान स्वादकारक पदार्थ"]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_labelling"]
+    },
+    {
+      "id": "added_flavours",
+      "canonical_name": "Added flavours",
+      "aliases": {
+        "en": [
+          "Added flavour",
+          "Added flavors",
+          "Added flavor"
+        ],
+        "te": [
+          "జోడించిన రుచులు",
+          "కలిపిన రుచులు"
+        ],
+        "hi": [
+          "मिलाए गए स्वाद",
+          "अतिरिक्त स्वाद"
+        ]
+      },
+      "codes": [],
+      "functional_categories": [],
+      "source_ids": ["fssai_labelling"]
+    },
+    {
+      "id": "ammonium_hydrogen_carbonate",
+      "canonical_name": "Ammonium hydrogen carbonate",
+      "aliases": {
+        "en": ["Ammonium bicarbonate"],
+        "te": [
+          "అమ్మోనియం బైకార్బోనేట్",
+          "అమ్మోనియం హైడ్రోజన్ కార్బోనేట్"
+        ],
+        "hi": [
+          "अमोनियम बाइकार्बोनेट",
+          "अमोनियम हाइड्रोजन कार्बोनेट"
+        ]
+      },
+      "codes": [
+        "INS 503(ii)",
+        "E 503(ii)"
+      ],
+      "functional_categories": ["raising_agent"],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012"
+      ]
+    },
+    {
+      "id": "disodium_diphosphate",
+      "canonical_name": "Disodium diphosphate",
+      "aliases": {
+        "en": [
+          "Disodium dihydrogen diphosphate",
+          "Sodium acid pyrophosphate",
+          "Acid sodium pyrophosphate",
+          "Disodium pyrophosphate",
+          "SAPP"
+        ],
+        "te": ["డైసోడియం డైఫాస్ఫేట్"],
+        "hi": ["डाइसोडियम डाइफॉस्फेट"]
+      },
+      "codes": [
+        "INS 450(i)",
+        "E 450(i)"
+      ],
+      "functional_categories": [
+        "raising_agent",
+        "acidity_regulator"
+      ],
+      "source_ids": [
+        "jecfa_database",
+        "eu_specs_2012"
+      ]
+    },
+    {
+      "id": "disodium_guanylate",
+      "canonical_name": "Disodium 5'-guanylate",
+      "aliases": {
+        "en": [
+          "Disodium guanylate",
+          "Sodium guanylate"
+        ],
+        "te": ["డైసోడియం గ్వానిలేట్"],
+        "hi": ["डाइसोडियम ग्वानिलेट"]
+      },
+      "codes": [
+        "INS 627",
+        "E 627"
+      ],
+      "functional_categories": ["flavour_enhancer"],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012"
+      ]
+    },
+    {
+      "id": "disodium_inosinate",
+      "canonical_name": "Disodium 5'-inosinate",
+      "aliases": {
+        "en": [
+          "Disodium inosinate",
+          "Sodium inosinate"
+        ],
+        "te": ["డైసోడియం ఇనోసినేట్"],
+        "hi": ["डाइसोडियम इनोसिनेट"]
+      },
+      "codes": [
+        "INS 631",
+        "E 631"
+      ],
+      "functional_categories": ["flavour_enhancer"],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012"
+      ]
+    },
+    {
+      "id": "silicon_dioxide",
+      "canonical_name": "Silicon dioxide",
+      "aliases": {
+        "en": [
+          "Silica",
+          "Silicon dioxide, amorphous",
+          "Amorphous silicon dioxide"
+        ],
+        "te": ["సిలికాన్ డయాక్సైడ్"],
+        "hi": ["सिलिकॉन डाइऑक्साइड"]
+      },
+      "codes": [
+        "INS 551",
+        "E 551"
+      ],
+      "functional_categories": ["anticaking_agent"],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012"
+      ]
+    },
+    {
+      "id": "acetylated_distarch_adipate",
+      "canonical_name": "Acetylated distarch adipate",
+      "aliases": {
+        "en": [],
+        "te": ["ఎసిటైలేటెడ్ డైస్టార్చ్ అడిపేట్"],
+        "hi": ["एसिटिलेटेड डाइस्टार्च एडिपेट"]
+      },
+      "codes": [
+        "INS 1422",
+        "E 1422"
+      ],
+      "functional_categories": [
+        "thickener",
+        "stabilizer",
+        "emulsifier"
+      ],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012"
+      ]
+    },
+    {
+      "id": "hydroxypropyl_distarch_phosphate",
+      "canonical_name": "Hydroxypropyl distarch phosphate",
+      "aliases": {
+        "en": [],
+        "te": ["హైడ్రాక్సీప్రొపైల్ డైస్టార్చ్ ఫాస్ఫేట్"],
+        "hi": ["हाइड्रॉक्सीप्रोपाइल डाइस्टार्च फॉस्फेट"]
+      },
+      "codes": [
+        "INS 1442",
+        "E 1442"
+      ],
+      "functional_categories": [
+        "thickener",
+        "stabilizer",
+        "emulsifier"
+      ],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012"
+      ]
+    },
+    {
+      "id": "sulphite_ammonia_caramel",
+      "canonical_name": "Sulphite ammonia caramel",
+      "aliases": {
+        "en": [
+          "Sulfite ammonia caramel",
+          "Caramel IV",
+          "Caramel IV - sulphite ammonia caramel",
+          "Caramel colour IV"
+        ],
+        "te": ["సల్ఫైట్ అమ్మోనియా కారమెల్"],
+        "hi": ["सल्फाइट अमोनिया कैरमेल"]
+      },
+      "codes": [
+        "INS 150d",
+        "E 150d"
+      ],
+      "functional_categories": ["colour"],
+      "source_ids": [
+        "jecfa_database",
+        "eu_specs_2012"
+      ]
+    },
+    {
+      "id": "carotenes",
+      "canonical_name": "Carotenes",
+      "aliases": {
+        "en": [
+          "Beta-carotene",
+          "Beta carotene",
+          "Beta-carotenes"
+        ],
+        "te": [
+          "కెరోటిన్లు",
+          "బీటా కెరోటిన్"
+        ],
+        "hi": [
+          "कैरोटीन",
+          "बीटा-कैरोटीन"
+        ]
+      },
+      "codes": [
+        "INS 160a",
+        "E 160a"
+      ],
+      "functional_categories": ["colour"],
+      "source_ids": [
+        "jecfa_database",
+        "eu_additive_list_2011"
+      ]
+    },
+    {
+      "id": "paprika_extract",
+      "canonical_name": "Paprika extract",
+      "aliases": {
+        "en": [
+          "Paprika oleoresin",
+          "Oleoresin of paprika"
+        ],
+        "te": [
+          "పాప్రికా సారం",
+          "పాప్రికా ఒలియోరెసిన్"
+        ],
+        "hi": [
+          "पैप्रिका अर्क",
+          "पैप्रिका ओलियोरेसिन"
+        ]
+      },
+      "codes": [
+        "INS 160c",
+        "E 160c"
+      ],
+      "functional_categories": ["colour"],
+      "source_ids": [
+        "jecfa_database",
+        "eu_additive_list_2011"
+      ]
+    },
+    {
+      "id": "sulphur_dioxide",
+      "canonical_name": "Sulphur dioxide",
+      "aliases": {
+        "en": ["Sulfur dioxide"],
+        "te": ["సల్ఫర్ డయాక్సైడ్"],
+        "hi": ["सल्फर डाइऑक्साइड"]
+      },
+      "codes": [
+        "INS 220",
+        "E 220"
+      ],
+      "functional_categories": [
+        "preservative",
+        "antioxidant"
+      ],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012",
+        "efsa_sulfites_2022"
+      ]
+    },
+    {
+      "id": "sodium_sulphite",
+      "canonical_name": "Sodium sulphite",
+      "aliases": {
+        "en": ["Sodium sulfite"],
+        "te": ["సోడియం సల్ఫైట్"],
+        "hi": ["सोडियम सल्फाइट"]
+      },
+      "codes": [
+        "INS 221",
+        "E 221"
+      ],
+      "functional_categories": [
+        "preservative",
+        "antioxidant"
+      ],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012",
+        "efsa_sulfites_2022"
+      ]
+    },
+    {
+      "id": "sodium_hydrogen_sulphite",
+      "canonical_name": "Sodium hydrogen sulphite",
+      "aliases": {
+        "en": [
+          "Sodium hydrogen sulfite",
+          "Sodium bisulphite",
+          "Sodium bisulfite"
+        ],
+        "te": ["సోడియం బైసల్ఫైట్"],
+        "hi": ["सोडियम बाइसल्फाइट"]
+      },
+      "codes": [
+        "INS 222",
+        "E 222"
+      ],
+      "functional_categories": [
+        "preservative",
+        "antioxidant"
+      ],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012",
+        "efsa_sulfites_2022"
+      ]
+    },
+    {
+      "id": "sodium_metabisulphite",
+      "canonical_name": "Sodium metabisulphite",
+      "aliases": {
+        "en": [
+          "Sodium metabisulfite",
+          "Sodium disulphite",
+          "Sodium disulfite"
+        ],
+        "te": ["సోడియం మెటాబైసల్ఫైట్"],
+        "hi": ["सोडियम मेटाबाइसल्फाइट"]
+      },
+      "codes": [
+        "INS 223",
+        "E 223"
+      ],
+      "functional_categories": [
+        "preservative",
+        "antioxidant"
+      ],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012",
+        "efsa_sulfites_2022"
+      ]
+    },
+    {
+      "id": "potassium_metabisulphite",
+      "canonical_name": "Potassium metabisulphite",
+      "aliases": {
+        "en": ["Potassium metabisulfite"],
+        "te": ["పొటాషియం మెటాబైసల్ఫైట్"],
+        "hi": ["पोटैशियम मेटाबाइसल्फाइट"]
+      },
+      "codes": [
+        "INS 224",
+        "E 224"
+      ],
+      "functional_categories": [
+        "preservative",
+        "antioxidant"
+      ],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012",
+        "efsa_sulfites_2022"
+      ]
+    },
+    {
+      "id": "potassium_sulphite",
+      "canonical_name": "Potassium sulphite",
+      "aliases": {
+        "en": ["Potassium sulfite"],
+        "te": ["పొటాషియం సల్ఫైట్"],
+        "hi": ["पोटैशियम सल्फाइट"]
+      },
+      "codes": ["INS 225"],
+      "functional_categories": [
+        "preservative",
+        "antioxidant"
+      ],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database"
+      ]
+    },
+    {
+      "id": "calcium_sulphite",
+      "canonical_name": "Calcium sulphite",
+      "aliases": {
+        "en": ["Calcium sulfite"],
+        "te": ["కాల్షియం సల్ఫైట్"],
+        "hi": ["कैल्शियम सल्फाइट"]
+      },
+      "codes": ["E 226"],
+      "functional_categories": ["preservative"],
+      "source_ids": [
+        "eu_specs_2012",
+        "efsa_sulfites_2022"
+      ]
+    },
+    {
+      "id": "calcium_hydrogen_sulphite",
+      "canonical_name": "Calcium hydrogen sulphite",
+      "aliases": {
+        "en": [
+          "Calcium hydrogen sulfite",
+          "Calcium bisulphite",
+          "Calcium bisulfite"
+        ],
+        "te": ["కాల్షియం బైసల్ఫైట్"],
+        "hi": ["कैल्शियम बाइसल्फाइट"]
+      },
+      "codes": [
+        "INS 227",
+        "E 227"
+      ],
+      "functional_categories": ["preservative"],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012",
+        "efsa_sulfites_2022"
+      ]
+    },
+    {
+      "id": "potassium_hydrogen_sulphite",
+      "canonical_name": "Potassium hydrogen sulphite",
+      "aliases": {
+        "en": [
+          "Potassium hydrogen sulfite",
+          "Potassium bisulphite",
+          "Potassium bisulfite"
+        ],
+        "te": ["పొటాషియం బైసల్ఫైట్"],
+        "hi": ["पोटैशियम बाइसल्फाइट"]
+      },
+      "codes": [
+        "INS 228",
+        "E 228"
+      ],
+      "functional_categories": [
+        "preservative",
+        "antioxidant"
+      ],
+      "source_ids": [
+        "fssai_additive_names",
+        "jecfa_database",
+        "eu_specs_2012",
+        "efsa_sulfites_2022"
       ]
     }
   ]

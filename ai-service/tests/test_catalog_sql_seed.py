@@ -10,7 +10,8 @@ from ingredients.catalog import _normalize_name, load_catalog
 from ingredients.catalog_sql import render_seed
 
 _ROOT = Path(__file__).resolve().parents[2]
-_JSON = _ROOT / "ai-service/ingredients/catalog_v1.json"
+# V4 is immutable, so it is checked against the snapshot it was generated from.
+_JSON = _ROOT / "ai-service/tests/fixtures/catalog_1_1_0.json"
 _MIGRATIONS = _ROOT / "backend/src/main/resources/db/migration"
 _DDL = _MIGRATIONS / "V3__create_ingredient_knowledge.sql"
 _SEED = _MIGRATIONS / "V4__seed_ingredient_catalog_1_1_0.sql"
@@ -37,7 +38,7 @@ def database():
 
 
 def test_seed_matches_catalog_and_mysql_uses_exact_match_collation():
-    assert _SEED.read_text(encoding="utf-8") == render_seed(load_catalog())
+    assert _SEED.read_text(encoding="utf-8") == render_seed(load_catalog(_JSON))
     ddl = _DDL.read_text(encoding="utf-8")
     assert ddl.count("ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin") == 8
     assert "locale VARCHAR(10) COLLATE utf8mb4_0900_ai_ci" in ddl
@@ -45,7 +46,7 @@ def test_seed_matches_catalog_and_mysql_uses_exact_match_collation():
 
 def test_seed_round_trips_every_catalog_value_and_evidence_link(database):
     raw = json.loads(_JSON.read_text(encoding="utf-8"))
-    catalog = load_catalog()
+    catalog = load_catalog(_JSON)
     assert database.execute("SELECT * FROM ingredient_catalogs").fetchall() == [
         (raw["catalog_version"], raw["schema_version"], raw["reviewed_on"]),
     ]
