@@ -120,7 +120,7 @@ FoodWise looks in its own checked catalog first, then in these names. A name fou
 
 Press the voice button and speak in the app language. English, Telugu and Hindi each have their own commands. Ask "What can I say?" for examples. Every action also works by touch and keyboard.
 
-Voice can open every screen, go home or back, add an allergy after you confirm it, change the language, turn simple mode on or off, and speak slower or faster. Spoken results, scanning steps and comparing follow in later phases.
+Voice can open every screen, go home or back, add an allergy after you confirm it, change the language, turn simple mode on or off, and speak slower or faster. It can also read a result and answer questions about nutrients, allergens and dates. Daily limits cover only salt so far. Scanning steps and comparing follow in later phases.
 
 - Listening uses the browser's Web Speech API. A browser without it shows a short note in place of the button.
 - FoodWise never records, stores or receives audio. The browser may send it to its maker to turn it into text. Chrome normally does this, so listening there needs the internet.

@@ -45,10 +45,21 @@ const allergenWords = {
   lupin: ['lupin*', 'లూపిన్*', 'ल्यूपिन'],
 }
 
+const nutrientWords = {
+  sugars: ['sugar', 'sugars', 'చక్కెర*', 'పంచదార*', 'షుగర్*', 'चीनी', 'शक्कर', 'शर्करा', 'शुगर', 'chakkera*', 'panchadara', 'cheeni', 'chini', 'shakkar'],
+  added_sugars: ['added sugar', 'added sugars', 'జోడించిన చక్కెర*', 'కలిపిన చక్కెర*', 'मिलाई गई शर्करा', 'मिलाई गई चीनी', 'ऐडेड शुगर'],
+  salt: ['salt', 'sodium', 'ఉప్పు*', 'సోడియం*', 'సాల్ట్', 'नमक', 'सोडियम', 'uppu', 'namak'],
+  fat: ['fat', 'fats', 'కొవ్వు*', 'ఫ్యాట్', 'वसा', 'फैट', 'चर्बी', 'kovvu'],
+  saturated_fat: ['saturated fat', 'saturated fats', 'saturated', 'సంతృప్త కొవ్వు*', 'శాచురేటెడ్ ఫ్యాట్', 'संतृप्त वसा', 'सैचुरेटेड फैट'],
+  trans_fat: ['trans fat', 'trans fats', 'transfat', 'ట్రాన్స్ కొవ్వు*', 'ట్రాన్స్ ఫ్యాట్', 'ट्रांस वसा', 'ट्रांस फैट'],
+  energy: ['energy', 'calorie*', 'kcal', 'శక్తి', 'క్యాలరీ*', 'కేలరీ*', 'కెలోరీ*', 'ऊर्जा', 'कैलोरी*', 'कैलरी*'],
+}
+
 const compile = groups => Object.entries(groups).map(([key, phrases]) => [key, phrases.map(toWords)])
 const languages = compile(languageWords)
 const allergens = compile(allergenWords)
-const longest = Math.max(...allergens.flatMap(([, phrases]) => phrases.map(words => words.length)))
+const nutrients = compile(nutrientWords)
+const longest = 3
 
 // Longer names are taken first, so "tree nuts" never also counts as "nuts".
 function findKeys(tokens, groups) {
@@ -70,4 +81,5 @@ function findKeys(tokens, groups) {
 }
 
 export const findLanguages = tokens => findKeys(tokens, languages)
+export const findNutrients = tokens => findKeys(tokens, nutrients)
 export const findAllergens = tokens => findKeys(tokens, allergens)

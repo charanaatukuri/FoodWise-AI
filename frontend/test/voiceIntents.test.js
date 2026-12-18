@@ -66,6 +66,31 @@ const phrases = {
     te: ['ఈ ఆహారం గురించి చెప్పు.', 'ప్యాకెట్ స్కాన్ చేయి', 'స్కాన్', 'ఇందులో ఏముంది', 'ఇందులో ఏం ఉంది', 'బార్‌కోడ్ స్కాన్ చేయి'],
     hi: ['इस खाने में क्या है?', 'पैकेट स्कैन करो', 'स्कैन', 'इसमें क्या है', 'इस खाने के बारे में बताओ', 'बारकोड स्कैन करें'],
   },
+  read_results: {
+    en: ['Read the results.', 'read it', 'results', 'tell me the result', 'read aloud', 'summary please'],
+    te: ['ఫలితాలు చదువు', 'ఫలితం చెప్పు', 'చదివి వినిపించు', 'ఫలితాలు వినిపించు', 'సారాంశం', 'రిజల్ట్ చెప్పు'],
+    hi: ['परिणाम पढ़ो', 'नतीजे बताओ', 'पढ़कर सुनाओ', 'परिणाम', 'सारांश', 'रिज़ल्ट बताओ'],
+  },
+  read_details: {
+    en: ['More details', 'details', 'tell me more', 'read the details', 'full details please', 'I want to know more'],
+    te: ['వివరాలు', 'మరిన్ని వివరాలు', 'వివరంగా చెప్పు', 'పూర్తి వివరాలు చెప్పు', 'ఇంకా చెప్పు', 'డీటెయిల్స్'],
+    hi: ['विस्तार से बताओ', 'पूरी जानकारी', 'और बताओ', 'विवरण', 'ज़्यादा जानकारी', 'डिटेल्स'],
+  },
+  ask_nutrient: {
+    en: ['How much sugar is in this packet?', 'sugar?', 'how much salt', 'how many calories', 'is there trans fat in this', 'too much salt?'],
+    te: ['ఇందులో ఎంత చక్కెర ఉంది?', 'చక్కెర?', 'ఉప్పు ఎంత', 'ఎన్ని క్యాలరీలు', 'కొవ్వు ఎంత ఉంది', 'పంచదార ఎక్కువ ఉందా'],
+    hi: ['इसमें कितनी चीनी है?', 'चीनी?', 'नमक कितना है', 'कितनी कैलोरी', 'इस पैकेट में वसा कितनी है', 'शक्कर ज़्यादा है क्या'],
+  },
+  too_much: {
+    en: ['How many can I eat?', 'is it too much', 'how much can I eat', 'daily limit', 'how many packets can I eat', 'can I eat the whole packet'],
+    te: ['నేను ఎన్ని తినవచ్చు', 'ఎంత తినొచ్చు', 'ఇది ఎక్కువా', 'ఎన్ని ప్యాకెట్లు తినవచ్చు', 'రోజుకు ఎంత తినాలి', 'పరిమితి ఎంత'],
+    hi: ['मैं कितने खा सकता हूँ', 'कितना खाऊँ', 'क्या यह ज़्यादा है', 'कितने पैकेट खा सकते हैं', 'रोज़ कितना खाना चाहिए', 'इसकी सीमा'],
+  },
+  allergens: {
+    en: ['Does it have nuts?', 'nuts?', 'any allergens', 'is there milk in this', 'does this contain wheat', 'allergy warning'],
+    te: ['ఇందులో అలెర్జీ కారకాలు ఉన్నాయా', 'ఇందులో పాలు ఉన్నాయా', 'వేరుశెనగ ఉందా', 'నట్స్?', 'అలెర్జీ హెచ్చరిక', 'గోధుమ ఉందా'],
+    hi: ['एलर्जी कारक बताओ', 'क्या इसमें दूध है', 'इसमें मूंगफली है क्या', 'नट्स?', 'एलर्जी की चेतावनी', 'गेहूं है क्या'],
+  },
   type_label: {
     en: ['Type the label', 'type', 'I want to type', 'enter the text', 'type the ingredients', 'use the keyboard'],
     te: ['లేబుల్ టైప్ చేయాలి', 'టైప్', 'నేను టైప్ చేస్తాను', 'లేబుల్ వచనాన్ని టైప్ చేయండి', 'కీబోర్డ్', 'నేను రాస్తాను'],
@@ -125,7 +150,7 @@ test('two equally likely intents are offered as a choice', () => {
 test('unrelated speech is unclear', () => {
   for (const [sentence, language] of [
     ["what's the weather", 'en'], ['', 'en'], ['?!', 'en'], ['play some music', 'en'],
-    ['no sugar in this', 'en'], ['I stopped at my brother’s home yesterday to watch a film', 'en'],
+    ['I bought sugar and fish at the market', 'en'], ['I stopped at my brother’s home yesterday to watch a film', 'en'],
     ['ఈ రోజు వాతావరణం ఎలా ఉంది', 'te'], ['आज मौसम कैसा है', 'hi'],
   ]) assert.deepEqual(matchIntent(sentence, language), { intent: 'unclear', options: [] }, sentence)
 })
@@ -189,4 +214,23 @@ test('speed and mode know their direction', () => {
     ['సహాయక విధానం ఆపు', 'te', false], ['आसान मोड बंद करो', 'hi', false]]) {
     assert.deepEqual(matchIntent(sentence, language).slots, { on }, sentence)
   }
+})
+
+test('nutrients are heard by any of their names', () => {
+  const heard = { sugars: ['sugar', 'chakkera entha', 'cheeni', 'చక్కెర', 'शक्कर'], added_sugars: ['added sugar', 'జోడించిన చక్కెర', 'मिलाई गई चीनी'],
+    salt: ['how much sodium', 'ఉప్పు', 'नमक'], fat: ['fat', 'కొవ్వు', 'वसा'], saturated_fat: ['saturated fat', 'సంతృప్త కొవ్వు', 'संतृप्त वसा'],
+    trans_fat: ['trans fat', 'ట్రాన్స్ కొవ్వు', 'ट्रांस वसा'], energy: ['calories', 'energy', 'శక్తి', 'कैलोरी'] }
+  for (const [nutrient, sentences] of Object.entries(heard)) for (const sentence of sentences) for (const app of ['en', 'te', 'hi']) {
+    const { intent, slots } = matchIntent(sentence, app)
+    assert.deepEqual([intent, slots], ['ask_nutrient', { nutrients: [nutrient] }], `${app}: ${sentence}`)
+  }
+  assert.deepEqual(matchIntent('how much sugar and salt', 'en').slots, { nutrients: ['sugars', 'salt'] })
+})
+
+test('an allergen question is not a request to save an allergy', () => {
+  assert.deepEqual(matchIntent('does it have nuts', 'en').slots, { allergens: ['peanut', 'tree_nuts'] })
+  assert.equal(matchIntent('add milk', 'en').intent, 'my_allergies')
+  for (const app of ['en', 'te', 'hi']) assert.equal(matchIntent('milk allergy', app).intent, 'my_allergies', app)
+  assert.equal(matchIntent('is the milk fresh', 'en').intent, 'check_freshness')
+  assert.deepEqual(matchIntent('what is in this food', 'en').slots, { about: true })
 })

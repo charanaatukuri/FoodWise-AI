@@ -19,7 +19,7 @@ const translators = await Promise.all(languages.map(async lng => {
 function screen(overrides = {}) {
   const moves = []
   return { moves, path: '/scan/ingredients', search: '', assisted: false, canGoBack: false, options: [], question: null, last: null,
-    lang: 'en', rate: 1, setRate() {}, setLanguage() {}, navigate: to => moves.push(to), screen: () => undefined, ...overrides }
+    lang: 'en', rate: 1, firstLimit: () => true, setRate() {}, setLanguage() {}, navigate: to => moves.push(to), screen: () => undefined, ...overrides }
 }
 const run = (intent, app, slots = {}) => runIntent({ intent, slots }, app)
 
@@ -107,6 +107,8 @@ test('replies are complete and stay in the chosen language', () => {
 test('every example and button the app shows is understood', () => {
   const meant = { slower: ['speech_speed', { speed: 'slower' }], faster: ['speech_speed', { speed: 'faster' }], normal_speed: ['speech_speed', { speed: 'normal' }],
     assisted_on: ['assisted_mode', { on: true }], assisted_off: ['assisted_mode', { on: false }], add_allergy: ['my_allergies', { allergens: ['milk'] }],
+    ...Object.fromEntries(['sugars', 'added_sugars', 'salt', 'fat', 'saturated_fat', 'trans_fat', 'energy']
+      .map(nutrient => [`nutrient_${nutrient}`, ['ask_nutrient', { nutrients: [nutrient] }]])),
     ...Object.fromEntries(languages.map(language => [`language_${language}`, ['change_language', { language }]])) }
   for (const language of languages) for (const [key, text] of Object.entries(voiceLocale(language))) {
     if (!key.startsWith('say_')) continue
@@ -140,6 +142,33 @@ test('an open packet is never lost to a new scan', () => {
   assert.equal(run('type_label', photos).say, 'openedType')
   assert.ok(typed)
   assert.deepEqual(photos.moves, [])
+})
+
+test('questions about a packet need a result', () => {
+  for (const [intent, slots] of [['read_results'], ['read_details'], ['ask_nutrient', { nutrients: ['salt'] }], ['too_much'], ['allergens'], ['expiry_date']]) {
+    const none = run(intent, screen({ path: '/' }), slots)
+    assert.equal(none.say, 'noResult')
+    assert.deepEqual(none.question, { intent: 'scan_label', slots: {} })
+    assert.equal(run(intent, screen({ path: '/analyze/text' }), slots).say, 'notReady')
+    const on = names => screen({ path: '/analyze/text', screen: name => names.includes(name) ? () => {} : undefined })
+    assert.equal(run(intent, on(['go_back']), slots).say, 'notReady')
+    assert.equal(run(intent, on(['go_back', 'loading']), slots).say, 'text.loading')
+  }
+})
+
+test('the doctor note follows only the first daily limit', () => {
+  const result = { whole_packet: { data: { nutrients: [{ nutrient: 'salt', status: 'value', value: '2', unit: 'g' }] } } }
+  let told = 0
+  const app = screen({ path: '/analyze/text', firstLimit: () => ++told === 1, screen: name => name === 'result' ? () => ({ result, allergies: [] }) : undefined })
+  const spoken = reply => replyText(reply, translators[0], 'en')
+  const read = run('read_results', app)
+  assert.match(spoken(read), /average adult/)
+  assert.deepEqual(read.question, { intent: 'read_details', slots: {} })
+  assert.match(spoken(read), /details\?$/)
+  assert.doesNotMatch(spoken(run('too_much', app)), /average adult/)
+  assert.equal(spoken(read), spoken(read))
+  assert.match(spoken(run('scan_label', app, { about: true })), /2 g salt/)
+  assert.equal(run('scan_label', { ...app, screen: name => app.screen(name) ?? (name === 'go_back' ? () => {} : undefined) }).say, 'packetOpen')
 })
 
 test('an allergy is saved only after yes', () => {

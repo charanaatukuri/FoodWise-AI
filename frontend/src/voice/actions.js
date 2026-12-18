@@ -1,9 +1,12 @@
 import { modePath } from '../mode.js'
 import { nextRate } from './settings.js'
+import { allergenAnswer, dateAnswer, hasLimit, nutrientAnswers, resultDetails, resultSummary, tooMuch } from './summaries.js'
 
 // Maps each intent to an app action and returns the reply. say is a key in voiceLocales.js.
+// An answer about a result has tell(t, lang) instead, so it can be shown again in another language.
 // A reply may also have:
 //   list, allergens    what to name in the text: example keys without say_, or allergen keys
+//   ask                a question added after the text
 //   options, question  matches to choose from by number, or the match that a yes runs
 //   forget             "say that again" skips it
 //   missed, keep       nothing was understood, so an open question stays open
@@ -15,6 +18,7 @@ import { nextRate } from './settings.js'
 //   screen(intent)           the handler that the current screen registered, if any
 //   options, question, last  what the last reply asked, and the last reply worth repeating
 //   lang, setLanguage, rate, setRate
+//   firstLimit()             true once, for the first daily limit that is spoken
 
 const answer = say => ({ say, forget: true })
 const offer = options => ({ say: 'choose', options, forget: true })
@@ -27,9 +31,25 @@ function open(path, say, { path: current, assisted, navigate }) {
 // The scan and typing screens have steps inside them. Opening a new one would lose the packet without asking.
 const packetOpen = ({ path, screen }) => ['/scan/ingredients', '/analyze/text'].includes(path) && screen('go_back')
 
+// Every question about a packet needs a finished result.
+function withResult(app, tell) {
+  const current = app.screen('result')
+  if (current) return tell(current())
+  if (app.screen('loading')) return answer('text.loading')
+  // Leaving the typing screen would lose what was typed, so it is never offered there.
+  return packetOpen(app) || app.path === '/analyze/text' ? answer('notReady') : { say: 'noResult', forget: true, question: { intent: 'scan_label', slots: {} } }
+}
+
+// The doctor note follows the first limit only.
+function withNote(limit, app, tell) {
+  const note = limit && app.firstLimit()
+  return { tell: (t, lang) => note ? `${tell(t, lang)} ${t('voice.limitNote')}` : tell(t, lang) }
+}
+
 const languageChoices = ['en', 'te', 'hi'].map(language => ({ intent: 'change_language', slots: { language } }))
 
 // Each one must work on its screen.
+const resultExamples = ['read_results', 'nutrient_sugars', 'too_much', 'allergens', 'go_back']
 const examples = {
   '/': ['scan_label', 'check_freshness', 'my_allergies', 'slower'],
   '/scan/ingredients': ['go_back', 'type_label', 'go_home', 'repeat'],
@@ -51,7 +71,21 @@ const actions = {
     else return { say: 'alreadyHome' }
     return { say: 'wentBack' }
   },
-  scan_label: app => packetOpen(app) ? { say: 'packetOpen' } : open('/scan/ingredients', 'openedScan', app),
+  // "What is in this food?" is answered by an open result.
+  scan_label(app, { about }) {
+    if (about && app.screen('result')) return actions.read_results(app)
+    return packetOpen(app) ? { say: 'packetOpen' } : open('/scan/ingredients', 'openedScan', app)
+  },
+  read_results: app => withResult(app, ({ result, allergies }) => ({
+    ...withNote(hasLimit(result), app, (t, lang) => resultSummary(result, allergies, t, lang)),
+    ask: 'askDetails', question: { intent: 'read_details', slots: {} },
+  })),
+  read_details: app => withResult(app, ({ result }) => ({ tell: (t, lang) => resultDetails(result, t, lang) })),
+  ask_nutrient: (app, { nutrients }) => withResult(app, ({ result }) =>
+    withNote(nutrients.includes('salt') && hasLimit(result), app, (t, lang) => nutrientAnswers(result, nutrients, t, lang))),
+  too_much: app => withResult(app, ({ result }) => withNote(hasLimit(result), app, t => tooMuch(result, t))),
+  allergens: (app, { allergens }) => withResult(app, ({ result }) => ({ tell: (t, lang) => allergenAnswer(result, allergens, t, lang) })),
+  expiry_date: app => withResult(app, ({ result }) => ({ tell: (t, lang) => dateAnswer(result, t, lang) })),
   type_label(app) {
     const type = app.screen('type_label')
     if (!type) return packetOpen(app) ? { say: 'packetOpen' } : open('/analyze/text', 'openedType', app)
@@ -85,7 +119,7 @@ const actions = {
     setRate(next)
     return { say: { slower: 'speedSlower', faster: 'speedFaster', normal: 'speedNormal' }[speed] }
   },
-  help: ({ path, lang }) => ({ say: 'help', list: examples[path] ?? ['go_back', 'go_home', 'scan_label', lang === 'te' ? 'language_hi' : 'language_te'] }),
+  help: ({ path, lang, screen }) => ({ say: 'help', list: screen('result') ? resultExamples : examples[path] ?? ['go_back', 'go_home', 'scan_label', lang === 'te' ? 'language_hi' : 'language_te'] }),
   stop: () => null,
   repeat: ({ last }) => last ?? answer('nothingToRepeat'),
   continue({ screen }) {
@@ -99,8 +133,7 @@ const actions = {
     return app.options.length ? offer(app.options) : answer('noQuestion')
   },
   no: ({ options, question }) => answer(options.length || question ? 'okay' : 'noQuestion'),
-  // These two say plainly what FoodWise cannot do yet.
-  expiry_date: () => ({ say: 'expiryLimit' }),
+  // Says plainly what FoodWise cannot do yet.
   alternatives: () => ({ say: 'alternativesLimit' }),
 }
 
@@ -118,6 +151,7 @@ export function runIntent({ intent, slots, options }, app) {
 function labelOf({ intent, slots }) {
   if (intent === 'speech_speed') return slots.speed === 'normal' ? 'say_normal_speed' : `say_${slots.speed}`
   if (intent === 'assisted_mode') return slots.on ? 'say_assisted_on' : 'say_assisted_off'
+  if (intent === 'ask_nutrient') return `say_nutrient_${slots.nutrients[0]}`
   return intent === 'change_language' && slots.language ? `language_${slots.language}` : `say_${intent}`
 }
 
@@ -132,8 +166,9 @@ export function replyText(reply, t, lang) {
   const join = (names, type) => new Intl.ListFormat(lang === 'en' ? 'en-GB' : lang, { type }).format(names)
   const list = reply.allergens ? join(reply.allergens.map(key => t(`text.${key}`)), 'conjunction')
     : join((reply.list ?? []).map(key => `“${t(`voice.say_${key}`)}”`), 'disjunction')
-  const text = t(reply.say.includes('.') ? reply.say : `voice.${reply.say}`,
+  const text = reply.tell ? reply.tell(t, lang) : t(reply.say.includes('.') ? reply.say : `voice.${reply.say}`,
     { list, barcode: t('ui.scanBarcode'), photos: t('ui.browse'), analyze: t('ui.analyze') })
+  if (reply.ask) return `${text} ${t(`voice.${reply.ask}`)}`
   if (!reply.options?.length) return text
   const choices = join(choicesOf(reply).map(({ label, number }) => t(`voice.choice${number}`, { name: t(`voice.${label}`) })), 'disjunction')
   return [reply.say !== 'choose' && text, t('voice.choose', { list: choices })].filter(Boolean).join(' ')

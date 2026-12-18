@@ -1,4 +1,4 @@
-import { findAllergens, findLanguages, normalize, toWords, wordMatches } from './words.js'
+import { findAllergens, findLanguages, findNutrients, normalize, toWords, wordMatches } from './words.js'
 
 // Turns what the user said into one intent, with fixed rules and no network.
 // Each entry is a set of words that must all be heard, in any order. A trailing * accepts any ending,
@@ -17,7 +17,7 @@ const keywords = {
     check_freshness: ['fresh', 'food fresh', 'freshness', 'spoiled', 'spoilt', 'rotten', 'gone bad', 'still good'],
     expiry_date: ['expiry', 'expiry date', 'expire*', 'best before', 'use by', 'which date', 'what date', 'out of date'],
     alternatives: ['instead', 'eat instead', 'alternative*', 'healthier', 'better option', 'other option', 'substitute', 'something else eat'],
-    scan_label: ['scan', 'scan label', 'scan packet', 'scan food', 'scan barcode', 'barcode', 'what in food', 'whats in food', 'what in packet', 'whats in packet', 'about food', 'about packet', 'check label', 'check packet', 'ingredients'],
+    scan_label: ['scan', 'scan label', 'scan packet', 'scan food', 'scan barcode', 'barcode', 'check label', 'check packet', 'ingredients'],
     type_label: ['type', 'typing', 'type label', 'type text', 'type ingredients', 'enter text', 'write label', 'use keyboard'],
     my_allergies: ['allergy', 'allergies', 'allergic', 'my allergies', 'allergy list', 'add allergy'],
     language: ['language', 'change language', 'other language', 'different language', 'switch language', 'choose language'],
@@ -26,6 +26,11 @@ const keywords = {
     slower: ['slow', 'slower', 'slowly', 'slow down', 'speak slowly', 'too fast', 'not so fast', 'dont fast'],
     faster: ['fast', 'faster', 'speed up', 'speak faster', 'quicker', 'quickly', 'too slow', 'hurry up'],
     normal_speed: ['normal speed', 'usual speed', 'regular speed', 'speak normally', 'normal voice', 'reset speed'],
+    about_food: ['what in food', 'whats in food', 'what in packet', 'whats in packet', 'whats in this', 'about food', 'about packet'],
+    read_results: ['read', 'read results', 'read result', 'read it', 'read aloud', 'results', 'result', 'hear results', 'tell results', 'summary'],
+    read_details: ['details', 'more details', 'read details', 'tell more', 'know more', 'full details', 'everything'],
+    too_much: ['too much', 'is it too much', 'how many eat', 'how much eat', 'how many can eat', 'how much can eat', 'how many packets', 'daily limit', 'limit', 'eat whole packet'],
+    allergens: ['allergens', 'allergen', 'what allergens', 'any allergens', 'allergen information', 'allergy warning', 'allergy information'],
   },
   te: {
     go_home: ['హోమ్*', 'హోం*', 'హోమ్* వెనక్కి', 'ఇంటికి', 'మొదటి పేజీ*', 'ముఖ్య పేజీ*', 'ప్రధాన పేజీ*', 'మెయిన్ పేజీ*', 'modati page'],
@@ -39,7 +44,7 @@ const keywords = {
     check_freshness: ['తాజా*', 'ఫ్రెష్*', 'పాడైపోయిందా', 'పాడైంది*', 'పాడైందా', 'చెడిపోయిందా', 'చెడిపోయింది', 'కుళ్లి*', 'taja*'],
     expiry_date: ['గడువు', 'గడువు తేదీ', 'తేదీ', 'ఎక్స్పైరీ', 'ఎక్స్పైరీ డేట్', 'ఎప్పటి వరకు', 'ఎప్పటిలోపు', 'gaduvu'],
     alternatives: ['బదులు', 'బదులుగా', 'బదులు* ఏమి తిన*', 'ప్రత్యామ్నాయ*', 'వేరే ఏమి తిన*', 'ఇంకా ఏమి తిన*', 'ఇంకేమి తిన*', 'badulu*'],
-    scan_label: ['స్కాన్*', 'లేబుల్ స్కాన్*', 'ప్యాకెట్ స్కాన్*', 'బార్కోడ్*', 'బార్కోడ్ స్కాన్*', 'ఆహారం గురించి', 'ఆహారం గురించి చెప్పు', 'దీని గురించి చెప్పు', 'ప్యాకెట్ గురించి*', 'ఇందులో ఏమి', 'ఇందులో ఏమి ఉంది', 'ఇందులో ఏముంది', 'ఏముంది', 'పదార్థాలు', 'లేబుల్ చూడు', 'ప్యాకెట్ చూడు'],
+    scan_label: ['స్కాన్*', 'లేబుల్ స్కాన్*', 'ప్యాకెట్ స్కాన్*', 'బార్కోడ్*', 'బార్కోడ్ స్కాన్*', 'పదార్థాలు', 'లేబుల్ చూడు', 'ప్యాకెట్ చూడు'],
     type_label: ['టైప్*', 'లేబుల్ టైప్*', 'వచనం టైప్*', 'రాస్తాను', 'రాయాలి', 'లేబుల్ రాయాలి', 'కీబోర్డ్'],
     my_allergies: ['అలెర్జీ*', 'అలర్జీ*', 'ఎలర్జీ*', 'నా అలెర్జీ*', 'నా అలర్జీ*', 'అలెర్జీ* చేర్చు', 'అలెర్జీ* జాబితా', 'పడదు', 'పడవు'],
     language: ['భాష*', 'భాష మార్చు', 'భాష మార్చండి', 'భాషను మార్చు', 'వేరే భాష*', 'ఇంకో భాష*'],
@@ -48,6 +53,11 @@ const keywords = {
     slower: ['నెమ్మది*', 'నెమ్మదిగా మాట్లాడు', 'మెల్లగా', 'నిదానంగా', 'స్లోగా', 'చాలా వేగంగా', 'చాలా ఫాస్ట్*', 'nemmadiga'],
     faster: ['వేగంగా', 'వేగంగా మాట్లాడు', 'త్వరగా', 'తొందరగా', 'ఫాస్ట్*', 'స్పీడ్*', 'చాలా నెమ్మదిగా', 'veganga'],
     normal_speed: ['సాధారణ వేగం*', 'మామూలు వేగం*', 'సాధారణంగా మాట్లాడు', 'మామూలుగా మాట్లాడు', 'మామూలుగా', 'నార్మల్ స్పీడ్*'],
+    about_food: ['ఆహారం గురించి', 'ఆహారం గురించి చెప్పు', 'దీని గురించి చెప్పు', 'ప్యాకెట్ గురించి', 'ఇందులో ఏమి', 'ఇందులో ఏమి ఉంది', 'ఇందులో ఏముంది', 'ఏముంది'],
+    read_results: ['ఫలితం', 'ఫలితాలు', 'ఫలితాలను చదువు', 'ఫలితాలు చదువు', 'ఫలితం చెప్పు', 'ఫలితాలు చెప్పు', 'ఫలితాలు వినిపించు', 'చదువు', 'చదవండి', 'వినిపించు', 'వినిపించండి', 'సారాంశం', 'రిజల్ట్*'],
+    read_details: ['వివరాలు', 'మరిన్ని వివరాలు', 'పూర్తి వివరాలు', 'వివరంగా', 'వివరంగా చెప్పు', 'ఇంకా చెప్పు', 'డీటెయిల్స్'],
+    too_much: ['ఎంత తిన*', 'ఎన్ని తిన*', 'ఎన్ని ప్యాకెట్లు', 'ఎన్ని ప్యాకెట్లు తిన*', 'ఎక్కువ', 'ఎక్కువా', 'ఎక్కువ అవుతుందా', 'రోజుకు ఎంత', 'రోజుకు ఎంత తిన*', 'పరిమితి*'],
+    allergens: ['అలెర్జీ కారకాలు', 'అలెర్జీ కారకం*', 'అలెర్జీ కారకాలు ఉన్నాయా', 'అలెర్జీ హెచ్చరిక*', 'అలెర్జీ సమాచారం', 'అలెర్జెన్*', 'అలెర్జీ ప్రకటన*'],
   },
   hi: {
     go_home: ['होम', 'होम वापस', 'घर', 'मुख्य पेज', 'मुख्य पृष्ठ', 'पहला पेज', 'पहले पेज', 'मेन पेज', 'mukhya page'],
@@ -61,7 +71,7 @@ const keywords = {
     check_freshness: ['ताज़ा', 'ताज़ी', 'ताज़े', 'ताज़गी', 'ख़राब', 'सड़*', 'बासी', 'फ्रेश', 'taza', 'taaza', 'kharab'],
     expiry_date: ['तारीख', 'समाप्ति', 'समाप्ति तिथि', 'एक्सपायरी', 'एक्सपायरी डेट', 'एक्सपायर', 'कब तक', 'kab tak'],
     alternatives: ['बदले', 'बदले क्या खा*', 'जगह क्या खा*', 'बजाय', 'विकल्प', 'और क्या खा*', 'दूसरा क्या खा*', 'badle', 'vikalp'],
-    scan_label: ['स्कैन', 'लेबल स्कैन', 'पैकेट स्कैन', 'बारकोड', 'बारकोड स्कैन', 'खाने में क्या', 'पैकेट में क्या', 'इसमें क्या', 'खाने बारे', 'खाने के बारे में', 'इसके बारे में', 'लेबल जाँचो', 'लेबल देखो', 'सामग्री'],
+    scan_label: ['स्कैन', 'लेबल स्कैन', 'पैकेट स्कैन', 'बारकोड', 'बारकोड स्कैन', 'लेबल जाँचो', 'लेबल देखो', 'सामग्री'],
     type_label: ['टाइप', 'लेबल टाइप', 'पाठ टाइप', 'लिखना', 'लिखकर', 'लेबल लिख*', 'कीबोर्ड'],
     my_allergies: ['एलर्जी*', 'मेरी एलर्जी', 'एलर्जी जोड़*', 'एलर्जी सूची', 'एलर्जिक', 'अलर्जी'],
     language: ['भाषा', 'भाषा बदलो', 'भाषा बदलें', 'दूसरी भाषा', 'भाषा चुनें'],
@@ -70,11 +80,16 @@ const keywords = {
     slower: ['धीरे', 'धीरे बोलो', 'धीमे', 'धीमा', 'धीमी', 'आहिस्ता', 'बहुत तेज़', 'dheere'],
     faster: ['तेज़', 'तेज़ बोलो', 'तेज़ी', 'जल्दी', 'जल्दी बोलो', 'बहुत धीरे', 'बहुत धीमा', 'tez', 'jaldi'],
     normal_speed: ['सामान्य गति', 'साधारण गति', 'नॉर्मल स्पीड', 'सामान्य रफ़्तार', 'सामान्य बोलो', 'आम गति'],
+    about_food: ['खाने में क्या', 'पैकेट में क्या', 'इसमें क्या', 'खाने बारे', 'खाने के बारे में', 'इसके बारे में'],
+    read_results: ['परिणाम', 'परिणाम पढ़ो', 'परिणाम सुनाओ', 'परिणाम बताओ', 'नतीजा', 'नतीजे', 'नतीजे बताओ', 'पढ़ो', 'पढ़ें', 'पढ़कर सुनाओ', 'सुनाओ', 'सारांश', 'रिज़ल्ट'],
+    read_details: ['विस्तार', 'विस्तार से बताओ', 'विवरण', 'और बताओ', 'पूरी जानकारी', 'ज़्यादा जानकारी', 'डिटेल्स'],
+    too_much: ['कितना खा*', 'कितने खा*', 'कितनी खा*', 'कितने पैकेट', 'कितने पैकेट खा*', 'ज़्यादा', 'बहुत ज़्यादा', 'सीमा', 'रोज़ कितना', 'रोज़ कितना खा*'],
+    allergens: ['एलर्जी कारक', 'एलर्जी कारक बताओ', 'एलर्जी चेतावनी', 'एलर्जी की चेतावनी', 'एलर्जी जानकारी', 'एलर्जी की जानकारी', 'एलर्जन'],
   },
 }
 
 // Polite and connecting words. Outside a keyword set they never count against a match.
-const fillers = new Set(normalize(`please the a an to me my i you can could would want will do does is are it its this that in of for on at and am have has with
+const fillers = new Set(normalize(`please the a an to me my i you can could would want will do does is are it its this that in of for on at and am have has with there tell
   go now show tell take screen page app foodwise hey sir madam
   దయచేసి నాకు నన్ను నేను నువ్వు మీరు ఈ ఇది ఇందులో దీనికి దీని ఆహారం పేజీ పేజీకి వెళ్లు వెళ్లండి వెళ్దాం తీసుకెళ్లు చేయి చేయండి చెయ్యి ఉందా ఉంది ఇప్పుడు కొంచెం ఒకసారి మరియు నేనూ
   कृपया मुझे मैं मुझको आप आपने यह ये इस इसके इसकी इसका है हैं था का की के को पर में से तो पेज जाओ जाएं जाना जाइए चलो चलें चलिए ले करो करें कीजिए दीजिए खाना अब ज़रा हो गया गई और मेरे थोड़ा`).split(' '))
@@ -100,11 +115,20 @@ const forms = {
   normal_speed: ['speech_speed', { speed: 'normal' }],
   assisted_on: ['assisted_mode', { on: true }], assisted_off: ['assisted_mode', { on: false }],
   language: ['change_language', {}],
+  about_food: ['scan_label', { about: true }],
 }
 
 // "Remove peanut allergy" and "I am not allergic to milk" must never add anything.
 const removeWords = ['not', 'no', 'dont', 'remove', 'delete', 'clear', 'తీసివేయి', 'తీసివేయండి', 'తీసేయ్*', 'తీసేయి', 'తొలగించ*', 'లేదు', 'లేవు', 'వద్దు',
   'हटा*', 'निकाल*', 'नहीं', 'मत'].flatMap(toWords)
+
+const addWords = ['add', 'చేర్చు*', 'చేర్చండి', 'जोड़*'].flatMap(toWords)
+// Words that make a question of a nutrient or an allergen, and say little on their own.
+const amountWords = ['how', 'much', 'many', 'too', 'ఎంత', 'ఎన్ని', 'ఎక్కువ*', 'कितना', 'कितनी', 'कितने', 'ज़्यादा', 'kitna', 'kitni', 'entha'].flatMap(toWords)
+const aboutWords = ['packet', 'food', 'there', 'any', 'contain', 'contains', 'whats', 'what', 'say', 'ప్యాకెట్*', 'చెప్పు', 'చెప్పండి', 'ఉన్నాయా', 'ఉన్నాయి', 'ఉంటుందా', 'ఏమైనా', 'ఏమి',
+  'पैकेट', 'खाने', 'इसमें', 'बताओ', 'बताइए', 'क्या', 'कोई'].flatMap(toWords)
+const among = words => token => words.some(word => wordMatches(token, word))
+const [isRemove, isAdd, isAmount, isAbout] = [removeWords, addWords, amountWords, aboutWords].map(among)
 
 const rules = Object.fromEntries(Object.entries(keywords).map(([lang, intents]) => [lang,
   Object.entries(intents).map(([intent, sets]) => [intent, sets.map(toWords)])]))
@@ -132,25 +156,44 @@ function spokenNumber(tokens) {
   return /^[1-4]$/.test(left[0]) ? Number(left[0]) : numberWords.findIndex(words => words.includes(left[0])) + 1
 }
 
-function matchIn(tokens, lang) {
+// All matches for one sentence, best first. Keywords come from the app language, or else from the first other
+// language that has any. The name of a language, a nutrient or an allergen can also be enough.
+function findMatches(tokens, lang) {
   const languages = findLanguages(tokens)
   const allergens = findAllergens(tokens)
-  const named = new Set([...languages.used, ...allergens.used])
-  const found = rules[lang].map(([rule, sets]) => {
+  const nutrients = findNutrients(tokens)
+  const named = new Set([...languages.used, ...allergens.used, ...nutrients.used])
+  const keywordsIn = language => rules[language].map(([rule, sets]) => {
     const [intent, slots] = forms[rule] ?? [rule, {}]
     return { intent, slots, ...bestSet(tokens, sets, named) }
   }).filter(({ intent, words, share }) => words && share >= leastShare(intent))
+  const order = [lang, ...Object.keys(rules).filter(other => other !== lang)]
+  // "What is in this food?" is a different question once a nutrient or an allergen is named.
+  const specific = nutrients.keys.length + allergens.keys.length > 0
+  const found = order.map(keywordsIn).map(matches => specific ? matches.filter(({ slots }) => !slots.about) : matches)
+    .find(matches => matches.length) ?? []
 
-  // The name of a language is enough: "Telugu", "say it in Telugu".
-  const rest = tokens.filter((token, index) => !languages.used.has(index) && !fillers.has(token) && !orWords.has(token))
-  const known = found.find(({ intent }) => intent === 'change_language')
-  if (languages.keys.length && !known && rest.length <= 2) {
-    found.push({ intent: 'change_language', slots: {}, words: 1, share: 1 / (1 + rest.length) })
+  // What is left of the sentence after the named slot. A long rest means it is about something else.
+  const rest = ({ used }) => tokens.filter((token, index) => !used.has(index) && !fillers.has(token) && !orWords.has(token))
+  const push = (intent, words, left) => found.push({ intent, slots: {}, words, share: words / (words + left) })
+  const has = wanted => found.some(({ intent }) => intent === wanted)
+  if (languages.keys.length && !has('change_language') && rest(languages).length <= 2) {
+    push('change_language', 1, rest(languages).length)
   }
+  if (nutrients.keys.length) {
+    const left = rest(nutrients).filter(token => !isAmount(token) && !isAbout(token)).length
+    if (left <= 1) push('ask_nutrient', 1 + tokens.filter(isAmount).length, left)
+  } else if (allergens.keys.length && !found.length) {
+    const left = rest(allergens).filter(token => !isAbout(token))
+    if (left.some(isAdd)) push('my_allergies', 1, 0)
+    else if (left.length <= 1) push('allergens', 1, left.length)
+  }
+
   return found.map(match => {
     if (match.intent === 'change_language' && languages.keys.length === 1) return { ...match, slots: { language: languages.keys[0] } }
-    if (match.intent !== 'my_allergies' || !allergens.keys.length) return match
-    return tokens.some(token => removeWords.some(word => wordMatches(token, word))) ? match : { ...match, slots: { allergens: allergens.keys } }
+    if (match.intent === 'ask_nutrient') return { ...match, slots: { nutrients: nutrients.keys } }
+    if (!allergens.keys.length || !['my_allergies', 'allergens'].includes(match.intent)) return match
+    return match.intent === 'my_allergies' && tokens.some(isRemove) ? match : { ...match, slots: { allergens: allergens.keys } }
   }).sort((a, b) => b.words - a.words)
 }
 
@@ -169,12 +212,9 @@ export function matchIntent(transcript, lang) {
     const sides = [tokens.slice(0, or), tokens.slice(or + 1)].map(side => matchIntent(side.join(' '), lang))
     if (sides.every(({ intent }) => choosable(intent)) && !same(...sides)) return { intent: 'unclear', options: sides.map(option) }
   }
-  for (const language of [lang, ...Object.keys(rules).filter(other => other !== lang)]) {
-    const [first, second] = matchIn(tokens, language)
-    if (!first) continue
-    if (first.words !== second?.words) return { ...option(first), confidence: first.share }
-    const options = [first, second].map(option)
-    return { intent: 'unclear', options: options.every(({ intent }) => choosable(intent)) ? options : [] }
-  }
-  return { intent: 'unclear', options: [] }
+  const [first, second] = findMatches(tokens, lang)
+  if (!first) return { intent: 'unclear', options: [] }
+  if (first.words !== second?.words) return { ...option(first), confidence: first.share }
+  const options = [first, second].map(option)
+  return { intent: 'unclear', options: options.every(({ intent }) => choosable(intent)) ? options : [] }
 }

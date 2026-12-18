@@ -11,7 +11,7 @@ import { modePath, useAssisted } from './mode.js'
 import { loadAllergies } from './personalCheck.js'
 import { Gallery, Notice, Steps } from './parts.jsx'
 import { createTextAnalysisSession, prepareTextRequest } from './textAnalysis.js'
-import { useVoiceActions } from './voice/VoiceProvider.jsx'
+import { useAnnounce, useVoiceActions } from './voice/VoiceProvider.jsx'
 
 const units = ['packets', 'servings', 'g', 'mL']
 const noPhotos = []
@@ -36,6 +36,7 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
   const resultHeading = useRef(null)
   const analyzed = useRef(null)
   const busy = state.type === 'loading'
+  const announce = useAnnounce()
   const error = state.type === 'error'
 
   useEffect(() => () => session.cancel(), [session])
@@ -61,7 +62,9 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
     setState({ type: 'loading' })
     analyzed.current = { body: prepared.body, locale: i18n.language }
     const next = await session.submit(prepared.body, i18n.language)
-    if (next) setState(named(next))
+    if (!next) return
+    setState(named(next))
+    if (next.type === 'result') announce({ say: 'resultReady', question: { intent: 'read_results', slots: {} }, forget: true })
   }
 
   // The name identifies the packet in a comparison.
@@ -88,6 +91,8 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
 
   // A barcode product opens on its result, so the step before that is the scan.
   useVoiceActions({
+    result: state.type === 'result' ? () => ({ result: state.data, allergies }) : undefined,
+    loading: busy || undefined,
     go_back: busy ? cancel : state.type === 'result' && !product ? () => setState({ type: 'editing' })
       : onBack && (() => onBack(product ? null : text)),
   })

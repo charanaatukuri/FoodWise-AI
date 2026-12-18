@@ -3,7 +3,7 @@ import Icon from './Icon.jsx'
 import NutritionTable, { NumberChecks } from './NutritionTable.jsx'
 import PrintedDates from './PrintedDates.jsx'
 import { Gallery } from './parts.jsx'
-import { countIngredients, countKey, familiarAmount, isEndDate, longDate } from './labelFacts.js'
+import { countIngredients, countKey, declaredAllergens, familiarAmount, isEndDate, longDate } from './labelFacts.js'
 import { useAssisted } from './mode.js'
 import { useCountUp } from './motion.js'
 import { safeEvidenceUrl } from './textAnalysis.js'
@@ -164,10 +164,9 @@ function ExplainedCount({ counts, t }) {
 }
 
 function Overview({ result, photos, t }) {
-  const { allergens, ingredients, nutrition } = result
+  const { ingredients, nutrition } = result
   const counts = countIngredients(ingredients?.data?.ingredients)
-  const declared = [...new Set(items(allergens?.data?.statements)
-    .filter(statement => statement.kind === 'explicit').flatMap(statement => items(statement.allergens)))]
+  const declared = declaredAllergens(result)
   const end = items(nutrition?.data?.printed_dates).find(item => isEndDate(item.kind))
   return <section className="panel overview">
     {photos?.length > 0 && <Gallery files={photos} />}

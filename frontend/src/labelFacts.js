@@ -18,6 +18,12 @@ export function longDate(iso, locale = globalThis.document?.documentElement.lang
   }).format(new Date(day * 86400000))
 }
 
+export function declaredAllergens(result) {
+  const statements = result.allergens?.data?.statements
+  return [...new Set((Array.isArray(statements) ? statements : []).filter(statement => statement.kind === 'explicit')
+    .flatMap(statement => statement.allergens ?? []))]
+}
+
 export const isEndDate = kind => endKinds.has(kind)
 
 export function localToday(now = new Date()) {

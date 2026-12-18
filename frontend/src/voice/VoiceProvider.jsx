@@ -15,13 +15,20 @@ export const useVoice = () => useContext(VoiceContext)
 // Screens call this with their own handlers, such as { go_back: () => … }.
 // A handler that is undefined does not apply at the moment.
 export function useVoiceActions(actions) {
-  const screens = useContext(VoiceActionsContext)
+  const { screens } = useContext(VoiceActionsContext)
   const latest = useRef(actions)
   useEffect(() => { latest.current = actions })
   useEffect(() => {
     screens.add(latest)
     return () => { screens.delete(latest) }
   }, [screens])
+}
+
+// Screens call the returned function to speak first, such as when a result is ready.
+// Nothing is said while voice is off or the user is talking.
+export function useAnnounce() {
+  const shared = useContext(VoiceActionsContext)
+  return reply => shared.announce(reply)
 }
 
 // Long enough to read "You said" before the screen changes.
@@ -38,7 +45,7 @@ export default function VoiceProvider({ select, children }) {
   const assisted = isAssisted(location.pathname)
   // The language on screen. Work that waited for speech reads i18n.language, because this one can be out of date by then.
   const lang = shown.language
-  const [screens] = useState(() => new Set())
+  const [shared] = useState(() => ({ screens: new Set(), announce() {} }))
   // Only read when something happens, so a change needs no new render.
   const [settings] = useState(() => ({ current: loadVoiceSettings() }))
   // Status: ready, listening, thinking, speaking or missed. silent means no voice was found for the reply.
@@ -52,12 +59,15 @@ export default function VoiceProvider({ select, children }) {
   const toldNoVoice = useRef(new Set())
   const keepMode = useRef(null)
   const changedByVoice = useRef(false)
+  const toldLimit = useRef(false)
+  const userTurn = useRef(false)
   // Work that waited for speech must see the current screen, not the one it started on.
   const latest = useRef(null)
   useEffect(() => { latest.current = { assisted, path: basePath(location.pathname), search: location.search, navigate, select } })
 
   function reset() {
     turn.current += 1
+    userTurn.current = false
     pending.current = { options: [], question: null }
     stop()
     setState(quiet)
@@ -92,6 +102,7 @@ export default function VoiceProvider({ select, children }) {
   async function respond(reply, heard) {
     const id = turn.current
     const resting = reply?.missed ? 'missed' : 'ready'
+    userTurn.current = false
     const aloud = settings.current.speak
     // A question stays open when the answer was not understood.
     if (!reply?.keep) pending.current = { options: reply?.options ?? [], question: reply?.question ?? null }
@@ -118,13 +129,18 @@ export default function VoiceProvider({ select, children }) {
         go(to, how)
       },
       setRate: rate => change({ rate }),
+      firstLimit() {
+        const first = !toldLimit.current
+        toldLimit.current = true
+        return first
+      },
       setLanguage: language => {
         changedByVoice.current = language !== i18n.language
         changed = choose(language)
       },
       // React Router numbers its own history entries from zero.
       canGoBack: window.history.state?.idx > 0,
-      screen: intent => [...screens].map(screen => screen.current[intent]).find(Boolean),
+      screen: intent => [...shared.screens].map(screen => screen.current[intent]).find(Boolean),
     })
     await changed
     if (turn.current === id) await respond(reply, heard)
@@ -132,6 +148,7 @@ export default function VoiceProvider({ select, children }) {
 
   async function hear() {
     const id = ++turn.current
+    userTurn.current = true
     setState({ ...quiet, status: 'listening' })
     const outcome = await listen({ lang })
     if (turn.current !== id) return
@@ -142,6 +159,14 @@ export default function VoiceProvider({ select, children }) {
     await pause()
     if (turn.current === id) await act(matchIntent(outcome.text, lang), outcome.text)
   }
+
+  useEffect(() => {
+    shared.announce = reply => {
+      if (!settings.current.speak || userTurn.current) return
+      turn.current += 1
+      respond(reply, '')
+    }
+  })
 
   const voice = {
     ...state, supported: isSupported().listen, explaining, t,
@@ -169,7 +194,7 @@ export default function VoiceProvider({ select, children }) {
     },
   }
 
-  return <VoiceActionsContext value={screens}>
+  return <VoiceActionsContext value={shared}>
     <VoiceContext value={voice}>{children}</VoiceContext>
   </VoiceActionsContext>
 }

@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import Icon from './Icon.jsx'
 import { meterParts } from './motion.js'
-import { dailySaltLimit, everydayAmounts, nutrientLevels, summaryLine } from './chooseWisely.js'
+import { dailySaltLimit, everydayAmounts, names, nutrientLevels, summaryLine } from './chooseWisely.js'
 
-export const names = { sugars: 'wiseSugar', salt: 'wiseSalt', fat: 'fat', saturated_fat: 'saturated_fat' }
+export { names }
 export const icons = { high: 'up', medium: 'equal', low: 'down', missing: 'minus', unclear: 'info' }
 
 // The words beside it give the level, so screen readers skip the meter.
