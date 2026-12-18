@@ -58,6 +58,25 @@ class WholePacketResult:
 
 
 @dataclass(frozen=True)
+class PerHundredValue:
+    """One printed per-serving value scaled to 100 g or 100 mL, with the range its rounding allows."""
+    source: NutritionValue
+    value: Decimal
+    lower: Decimal
+    upper: Decimal
+    unit: str
+    qualifier: str | None
+
+
+@dataclass(frozen=True)
+class PerHundredResult:
+    basis: Literal["per_100_g", "per_100_ml"]
+    serving_size: PackageMeasure
+    formula: str
+    values: tuple[PerHundredValue, ...]
+
+
+@dataclass(frozen=True)
 class _Interval:
     low: Bound
     high: Bound
@@ -296,6 +315,42 @@ def _group_nutrients(parsed: NutritionResult) -> dict[str, list[NutritionValue]]
         if row.kind == "nutrient":
             grouped.setdefault(row.nutrient, []).append(row)
     return grouped
+
+
+def calculate_per_hundred(parsed: NutritionResult) -> PerHundredResult | None:
+    """Scale per-serving values to 100 g or 100 mL.
+
+    Used only when the label prints no values per 100 and prints one serving weight or volume.
+    A per-container column is never used, and a serving weight is never assumed.
+    """
+    rows = [row for row in parsed.values if row.kind == "nutrient" and row.amount.status == "number"]
+    if any(row.basis in {"per_100_g", "per_100_ml"} for row in rows):
+        return None
+    with localcontext() as context:
+        context.prec = _PRECISION
+        context.rounding = ROUND_HALF_EVEN
+        serving = _measure([item for item in parsed.package_measures if item.name == "serving_size"], [])
+        if serving is None or serving.interval.low.value <= 0:
+            return None
+        values = []
+        for row in rows:
+            value, unit = row.amount.normalized_value, row.amount.normalized_unit
+            if row.basis != "per_serving" or value is None or not value.is_finite() or unit is None:
+                continue
+            printed = _reported_interval(row.amount, value)
+            values.append(PerHundredValue(
+                row, value * _HUNDRED / serving.value,
+                printed.low.value * _HUNDRED / serving.interval.high.value,
+                printed.high.value * _HUNDRED / serving.interval.low.value,
+                unit, row.amount.qualifier,
+            ))
+    if not values:
+        return None
+    mass = serving.source.amount.normalized_unit == "g"
+    return PerHundredResult(
+        "per_100_g" if mass else "per_100_ml", serving.source,
+        "nutrient × 100 ÷ serving size", tuple(values),
+    )
 
 
 def calculate_whole_packet(parsed: NutritionResult) -> WholePacketResult:

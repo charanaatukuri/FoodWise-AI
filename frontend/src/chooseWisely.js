@@ -64,11 +64,22 @@ function amountLevel(nutrient, amount, grams, basis) {
   }
 }
 
+// The service scales per-serving values to 100 g or 100 mL when the serving weight is printed.
+function derivedRows(per100) {
+  return (Array.isArray(per100?.values) ? per100.values : []).map(item => ({
+    nutrient: item.source.nutrient, basis: per100.basis,
+    amount: {
+      status: 'number', normalized_value: item.value, normalized_unit: item.unit, qualifier: item.qualifier,
+      lower: item.lower, upper: item.upper,
+    },
+  }))
+}
+
 function nutrientLevel(nutrient, printed, packet, basis) {
   const found = row => row.amount && row.amount.status !== 'missing'
   const name = printedNames(nutrient).find(key => printed.some(row => row.nutrient === key && found(row)))
   const rows = printed.filter(row => row.nutrient === name && found(row))
-  const without = level => ({ nutrient, level, grams: null, qualifier: null })
+  const without = level => ({ nutrient, level, grams: null, qualifier: null, range: null })
   if (!rows.length) return without('missing')
   const amounts = rows.filter(row => row.basis === basis).map(row => row.amount)
   const distinct = new Set(amounts.map(amount => `${amount.qualifier ?? ''}${Number(amount.normalized_value)}`))
@@ -76,16 +87,24 @@ function nutrientLevel(nutrient, printed, packet, basis) {
   const [amount] = amounts
   const grams = amount.status === 'number' ? gramsOf(name, amount.normalized_value, amount.normalized_unit) : null
   const level = amountLevel(nutrient, amount, grams, basis)
-  return level === 'unclear' ? without(level) : { nutrient, level, grams, qualifier: amount.qualifier || null }
+  const range = amount.upper === undefined || grams === null ? null
+    : [amount.lower, amount.upper].map(value => gramsOf(name, value, amount.normalized_unit))
+  // "0 g" in a small serving can hide a larger amount per 100 g, so Low must hold for the whole range.
+  if (level === 'unclear' || (level === 'low' && range && levelFor(nutrient, range[1], basis) !== 'low')) return without('unclear')
+  return { nutrient, level, grams, qualifier: amount.qualifier || null, range }
 }
 
 // Levels are high, medium, low, missing (nothing found) or unclear (found, but it cannot be judged).
 // Grams are null when there is no level.
-export function nutrientLevels(printed, packet) {
+// Printed values per 100 always win. `calculated` says the values were worked out from one serving.
+export function nutrientLevels(printed, packet, per100 = null) {
   const has = basis => printed.some(row => row.basis === basis && row.amount?.status === 'number'
     && nutrients.some(nutrient => printedNames(nutrient).includes(row.nutrient)))
-  const basis = !has('per_100_g') && has('per_100_ml') ? 'per_100_ml' : 'per_100_g'
-  return { basis, levels: nutrients.map(nutrient => nutrientLevel(nutrient, printed, packet, basis)) }
+  const derived = has('per_100_g') || has('per_100_ml') ? [] : derivedRows(per100)
+  const calculated = derived.some(row => nutrients.some(nutrient => printedNames(nutrient).includes(row.nutrient)))
+  const basis = calculated ? per100.basis : !has('per_100_g') && has('per_100_ml') ? 'per_100_ml' : 'per_100_g'
+  const rows = calculated ? [...printed, ...derived] : printed
+  return { basis, calculated, levels: nutrients.map(nutrient => nutrientLevel(nutrient, rows, packet, basis)) }
 }
 
 // One message and the nutrients it names. Missing values never count as low.

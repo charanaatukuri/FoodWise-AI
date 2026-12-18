@@ -5,6 +5,7 @@ import ComparePackets, { KeptPacket, useCompare } from './ComparePackets.jsx'
 import ForYou from './ForYou.jsx'
 import Icon from './Icon.jsx'
 import TextAnalysisResult from './TextAnalysisResult.jsx'
+import { hasLabelContent } from './labelContent.js'
 import { modePath, useAssisted } from './mode.js'
 import { loadAllergies } from './personalCheck.js'
 import { Gallery, Notice, Steps } from './parts.jsx'
@@ -76,6 +77,8 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
     setState({ type: 'cancelled' })
   }
 
+  // Advice only. The text can still be analysed.
+  const nothingFound = read && !hasLabelContent(text)
   const steps = onBack
     ? [app('ui.stepPhoto'), app('ui.stepCheck'), app('ui.stepResult')]
     : [app('ui.stepType'), app('ui.stepResult')]
@@ -103,7 +106,10 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
   return <div className="analysis-screen">
     {progress}
     <h1 ref={heading} tabIndex={-1}>{app(read ? 'ui.checkTitle' : 'ui.typeLabel')}</h1>
-    {needsRetake && <p role="status">{app('ui.unreadableText')}</p>}
+    <div role="status">
+      {nothingFound ? <Notice tone="warn"><p>{app('ui.nothingFound')}</p></Notice>
+        : needsRetake && <p>{app('ui.unreadableText')}</p>}
+    </div>
     <p className="intro">{read ? app('ui.checkHelp') : t('entryHelp')}</p>
     <KeptPacket />
     <div className={photos.length ? 'review-grid' : undefined}>

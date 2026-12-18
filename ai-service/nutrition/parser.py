@@ -89,6 +89,8 @@ _NUTRIENTS = {
     "salt": ("salt", "ఉప్పు", "नमक"),
     "cholesterol": ("cholesterol", "కొలెస్ట్రాల్", "कोलेस्ट्रॉल"),
 }
+# "Calories" on a food label always means kilocalories, and the unit is often left out.
+_CALORIES = {"calories", "కేలరీలు", "कैलोरी"}
 _NET_DIMENSIONS: dict[str, Dimension] = {
     "net weight": "mass", "నికర బరువు": "mass", "शुद्ध वजन": "mass", "शुद्ध वज़न": "mass",
     "net volume": "volume", "నికర ఘనపరిమాణం": "volume", "నికర ఘన పరిమాణం": "volume",
@@ -156,8 +158,53 @@ _UNITS = {
 }
 
 
+_UNIT_PATTERN = "|".join(re.escape(alias) for alias in sorted(_UNITS, key=len, reverse=True))
+# One printed quantity inside a row whose columns are separated only by spaces, as in "5g 6% 10g 13%".
+_ROW_AMOUNT = re.compile(
+    rf"(?:<=|>=|[<>≤≥~≈])?\s*\+?\d+(?:[.,]\d+)?(?:\s*(?P<unit>{_UNIT_PATTERN}))?(?=\s|$)", re.I,
+)
+_HEADER_PART = re.compile(
+    rf"(?:amount\s+)?(?:{'|'.join(pattern for _, pattern in _BASES)})(?!\w)|(?:{_DAILY.pattern})(?!\w)\**", re.I,
+)
+_SERVING_WEIGHT = re.compile(
+    rf"(?<![\w.,/])\d+(?:[.,]\d+)?\s*(?:{_MASS}|{_VOLUME}|కిలోగ్రాములు|kg|l)(?!\w)", re.I,
+)
+
+
+def _row_amounts(text: str, start: int, end: int) -> tuple[list[Span], list[Span]] | None:
+    """Split "5g 6% 10g 13%" into amounts and percentages. None means something else is printed there."""
+    amounts: list[Span] = []
+    percents: list[Span] = []
+    while start < end:
+        match = _ROW_AMOUNT.match(text, start, end)
+        if not match:
+            return None
+        (percents if match["unit"] == "%" else amounts).append(match.span())
+        start = _trim(text, match.end(), end)[0]
+    return amounts, percents
+
+
+def _header_parts(text: str, start: int, end: int) -> list[Span]:
+    """Split "Per serving Per container" into columns, only when nothing else is printed on the line."""
+    parts: list[Span] = []
+    while start < end:
+        match = _HEADER_PART.match(text, start, end)
+        if not match:
+            return []
+        parts.append(match.span())
+        start = _trim(text, match.end(), end)[0]
+    return parts
+
+
+def _serving_weight(text: str, span: Span) -> Span:
+    """The one weight or volume printed beside a household measure, as in "1 cup (255g)"."""
+    found = [match.span() for match in _SERVING_WEIGHT.finditer(text, *span)]
+    before = text[span[0]:found[0][0]].rstrip() if len(found) == 1 else ""
+    return found[0] if len(found) == 1 and not before.endswith(("<", ">", "=", "≤", "≥", "~", "≈", "-", "–", "+", "x", "×")) else span
+
+
 def _column(text: str, span: Span) -> _Column | None:
-    text = _normalize(text).casefold().strip(" :()")
+    text = _normalize(text).casefold().strip(" :()*")
     # Decimal digits may be printed in Telugu or Devanagari.
     text = "".join(str(int(ch)) if ch.isdecimal() else ch for ch in text)
     if _DAILY.fullmatch(text):
@@ -292,7 +339,17 @@ def parse_nutrition(text: str) -> NutritionResult:
             if not active:
                 continue
             header_cells = cells[1:] if _TABLE_LABEL.fullmatch(first) or (not first and len(cells) > 1) else cells
+            if len(header_cells) == 1 and len(parts := _header_parts(text, *header_cells[0])) > 1:
+                header_cells = parts
+                found = [_column(text[slice(*span)], span) for span in parts]
+                if sum(col is not None and col.kind == "daily_value" for col in found) > 1:
+                    # Each basis has its own percentage column. Only the amounts are read.
+                    header_cells = [span for span, col in zip(parts, found, strict=True)
+                                    if col is None or col.kind == "nutrient"] or parts[:1]
             candidates = [_column(text[slice(*span)], span) for span in header_cells]
+            if (all(col and col.kind == "daily_value" for col in candidates)
+                    and any(col.basis != "unknown" for col in columns)):
+                continue  # A "% Daily Value" line under "Per serving" adds no new basis.
             header_like = any(_COLUMN_CUE.match(_normalize(text[slice(*span)])) for span in header_cells)
             if any(candidates) or heading or _TABLE_LABEL.fullmatch(first) or header_like:
                 basis_keys = {(col.basis, col.kind) for col in candidates if col is not None}
@@ -323,6 +380,8 @@ def parse_nutrition(text: str) -> NutritionResult:
                 warnings.append(ParseWarning("ambiguous_package_measure", (start, end)))
                 continue
             expected = _NET_DIMENSIONS.get(original_name.casefold())
+            if name == "serving_size":
+                data[0] = _serving_weight(text, data[0])
             # Retain the recognized printed dimension so the evidence can show the mismatch.
             dimensions = {info[0] for info in _UNITS.values()} if expected else _dimensions(name)
             amount = _parse_amount(text, data[0], inherited_unit, dimensions, warnings)
@@ -331,10 +390,24 @@ def parse_nutrition(text: str) -> NutritionResult:
                 warnings.append(ParseWarning("contradictory_package_unit", amount.span))
             measures.append(measure)
             continue
-        if not columns or len(data) != len(columns):
+        row_columns = columns
+        if inherited_unit is None and original_name.casefold() in _CALORIES:
+            inherited_unit = "kcal"
+        plain = not any(separator in row for separator in "|;\t")
+        found = _row_amounts(text, *_trim(text, field_start, end)) if plain and columns else None
+        if found and len(found[0]) + len(found[1]) > 1:
+            # Amounts follow the printed column order. Percentages are never used as amounts.
+            amounts, percents = found
+            row_columns = tuple(col for col in columns if col.kind == "nutrient")
+            data = amounts
+            if len(percents) == 1 and len(amounts) == len(row_columns) == 1:
+                row_columns += (next((col for col in columns if col.kind == "daily_value"),
+                                     _Column("unknown", "daily_value")),)
+                data = amounts + percents
+        if not row_columns or len(data) != len(row_columns):
             warnings.append(ParseWarning("ambiguous_columns", (start, end)))
             continue
-        for index, (column, span) in enumerate(zip(columns, data, strict=True)):
+        for index, (column, span) in enumerate(zip(row_columns, data, strict=True)):
             units = {"percent"} if column.kind == "daily_value" else _dimensions(name)
             unit = "%" if column.kind == "daily_value" else inherited_unit
             if span[0] == span[1]:

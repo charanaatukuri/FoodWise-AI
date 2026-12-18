@@ -1,4 +1,4 @@
-"""Add explanations, ingredient-derived allergens and printed dates to an analysis.
+"""Add explanations, ingredient-derived allergens, per 100 values and printed dates to an analysis.
 
 The additions sit inside existing sections, so the public envelope and schema version
 stay compatible with the Spring gateway's checks.
@@ -8,6 +8,7 @@ from ingredients import recognised_tier
 from ingredients.allergen_inference import detect_ingredient_allergens
 from ingredients.health_knowledge import Locale, get_health_knowledge
 from label_dates import parse_label_dates
+from nutrition import calculate_per_hundred
 
 from .engine import AnalysisResult, JsonValue, _json_value
 
@@ -36,6 +37,8 @@ def analysis_payload(result: AnalysisResult, locale: Locale) -> dict[str, JsonVa
         _json_value(item) for item in detect_ingredient_allergens(text, recognised_tier()).ingredient_evidence
         if item.kind != "unknown"
     ]
+    per_hundred = calculate_per_hundred(result.nutrition.data) if result.nutrition.data else None
+    payload["nutrition"]["data"]["per_100"] = _json_value(per_hundred)
     printed = parse_label_dates(text)
     payload["nutrition"]["data"]["printed_dates"] = _json_value(printed.dates)
     payload["nutrition"]["data"]["date_warnings"] = _json_value(printed.warnings)

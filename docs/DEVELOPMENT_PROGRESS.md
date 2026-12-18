@@ -869,3 +869,11 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Added Indian label names as aliases of existing records, with no new records or health text. Catalog 1.3.1: jeera, haldi, kali mirch, kaju, badam, mungphali. Open Food Facts file: dhaniya, mirchi, saunf, methi, kasuri methi, til, dehydrated vegetables.
 - [ ] Only 372 source ingredients have Hindi names and 202 have Telugu. Some common Indian names, such as moth bean flour, are still unknown.
 - [ ] Have Telugu and Hindi readers check the new strings, and test real packets with all services running.
+
+### US nutrition panels and empty photo results (18 December 2026)
+
+- [x] The "Check the text" step says when photo text has no ingredient list or nutrition rows. The text can still be analysed.
+- [x] The nutrition parser reads US Nutrition Facts panels: two columns separated only by spaces, % daily values, "1 cup (255g)" and calories without a unit. These rows were rejected before.
+- [x] "Choose wisely" and compare use values per 100 g or 100 mL calculated from per-serving values, marked "Calculated from per serving". This needs one printed serving weight or volume, and no printed values per 100. The per-container column is never used.
+- [x] A calculated value is called low only when its rounding range stays low. Compare names a winner only when the ranges do not overlap.
+- [ ] Have Telugu and Hindi readers check the two new messages, and repeat the test with the original photo.
