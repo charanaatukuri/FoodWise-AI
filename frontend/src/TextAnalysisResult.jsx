@@ -208,7 +208,8 @@ function exposureNote(nodes) {
   return null
 }
 
-export default function TextAnalysisResult({ result, heading, t, photos }) {
+// forYou is the personal allergy panel. The caller supplies it because it links to other screens.
+export default function TextAnalysisResult({ result, heading, t, photos, forYou }) {
   const { allergens, ingredients, nutrition, whole_packet: packet, consumption } = result
   const statements = items(allergens?.data?.statements)
   const nodes = items(ingredients?.data?.ingredients)
@@ -219,6 +220,7 @@ export default function TextAnalysisResult({ result, heading, t, photos }) {
   const note = exposureNote(nodes)
   return <section className="analysis-result" aria-labelledby="analysis-result-heading">
     <h1 ref={heading} id="analysis-result-heading" tabIndex={-1}>{t('resultTitle')}</h1>
+    {forYou}
     <p className="intro">{t('manual')} {t('resultHelp')}</p>
     <Overview result={result} photos={photos} t={t} />
 

@@ -206,6 +206,30 @@ summary { min-height: var(--tap); padding-block: .6rem; font-weight: 650; }
 .nutrition td { font-variant-numeric: tabular-nums; font-weight: 650; }
 .nutrition .missing { color: var(--quiet); font-weight: 400; }
 .important { border-color: var(--green); background: var(--sage); }
+
+/* Personal allergy check */
+.for-you { border: 2px solid var(--control); }
+.for-you h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.2rem; }
+.for-you-match { border-color: var(--amber); background: var(--amber-soft); }
+.for-you-match h2 { color: var(--amber-ink); }
+.for-you-summary { font-weight: 650; }
+.for-you-list { display: grid; gap: .6rem; }
+.for-you-list li { display: flex; gap: .6rem; align-items: flex-start; }
+.for-you-list .icon { margin-top: .1em; color: var(--amber-ink); }
+.for-you-contains { padding: .6rem .8rem; border-inline-start: .35rem solid var(--red); background: var(--card); }
+.for-you-contains .icon, .for-you-contains strong { color: var(--red); }
+.for-you-yours { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
+.allergy-choices { margin: 0; padding: 0; border: 0; }
+.allergy-choices legend { margin-bottom: .75rem; color: var(--forest); font-size: 1.2rem; font-weight: 700; }
+.allergy-choices ul { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); }
+.allergy-choices li { position: relative; }
+.allergy-choices input { position: absolute; top: .9rem; inset-inline-start: .9rem; width: 1.5rem; height: 1.5rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--forest); }
+.allergy-choices label { min-height: var(--tap); height: 100%; padding: .75rem .9rem .75rem 3.1rem; border: 2px solid var(--line); border-radius: .7rem; background: var(--card); cursor: pointer; }
+.allergy-choices input:checked + label { border-color: var(--forest); background: var(--sage); }
+.allergy-choices input:focus-visible + label { outline: 3px solid var(--green); outline-offset: 3px; }
+.allergy-hint { display: block; color: var(--quiet); font-weight: 400; }
+.allergy-saved { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; color: var(--forest); font-weight: 600; }
+.allergy-saved:empty { margin: 0; }
 .important .analysis-details { background: var(--card); }
 
 @media (max-width: 43.99rem) {

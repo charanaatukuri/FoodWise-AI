@@ -660,3 +660,13 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Passed 21 frontend tests and a browser walk-through in an environment that used stand-ins for Vite, React Router and i18next.
 - [ ] Run `npm test` and `npm run build` on Windows, then check all screens with the three services running.
 - [ ] Have Telugu and Hindi readers check the new interface strings.
+
+### Personal allergy check (18 December 2026)
+
+- [x] Added a "My allergies" screen, linked from the home page and from the result. Users tick milk, egg, peanut, tree nuts, wheat, gluten, soy, fish, crustacean shellfish, sesame and mustard. The choice is stored in `localStorage` (`foodwise.allergies`) inside try/catch. If storage fails, it is kept for the open page only and the screen says so.
+- [x] Added a "For you" panel at the top of the analysis result. It lists every match: printed "contains" statements first, then precautionary, shared-facility and either/or statements ("the label says it may contain"), then ingredient-name evidence. Gluten also matches wheat, rye, barley, oats and spelt. Tree nuts also matches almond and cashew. A group match names both the allergen found and the one chosen. Absence claims never hide a match. With no match the panel says "No match found for your allergies. Always check the label." and never calls the food safe. If the allergen section is unavailable, it says the check did not finish.
+- [x] Each state has its own icon and words, so the meaning never depends on colour. All new strings are in English, Telugu and Hindi. Added Telugu and Hindi names for crustacean, rye, barley, oats and spelt. These five allergens previously showed as "Unknown" in the possible-allergens box.
+- [x] The header link was left out. In Telugu assisted mode at a 390 px viewport it added a third navigation row, making the header 474 px tall instead of 401 px. Measured in Chrome with device emulation. English and Hindi fit in two rows, and no language overflowed horizontally.
+- [x] `npm test` passed 33 tests, 12 of them new in `test/personalCheck.test.js`, and `npm run build` passed on Windows. No backend, Python or dependency changes.
+- [ ] Only shrimp and crab are detected as shellfish. Molluscs are not in the allergen data, and the screen says so.
+- [ ] Check the "For you" panel with all three services running and real labels, and have Telugu and Hindi readers check the new strings.

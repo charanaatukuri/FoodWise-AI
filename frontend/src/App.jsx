@@ -5,6 +5,7 @@ import Freshness from './Freshness.jsx'
 import Home from './Home.jsx'
 import Icon from './Icon.jsx'
 import LabelScan from './LabelScan.jsx'
+import MyAllergies from './MyAllergies.jsx'
 import TextAnalysis from './TextAnalysis.jsx'
 import { languages, queryLocale, savedLocale } from './locales.js'
 import { AssistedContext, basePath, isAssisted, modePath } from './mode.js'
@@ -55,6 +56,8 @@ function Header({ assisted, toggleMode, select }) {
         <NavLink end to={modePath('/', assisted)}>{t('home')}</NavLink>
         <NavLink to={modePath('/scan/ingredients', assisted)}>{t('ui.navScan')}</NavLink>
         <NavLink to={modePath('/scan/freshness', assisted)}>{t('ui.navFresh')}</NavLink>
+        {/* "My allergies" is linked from the home page and the result instead: in Telugu assisted mode
+            at 390 px it would add a third row to the header. */}
       </nav>
       <div className="preferences">
         <LanguageButtons select={select} />
@@ -122,6 +125,7 @@ export default function App() {
         <Route path="/analyze/text" element={<TextAnalysis />} />
         <Route path="/scan/ingredients" element={<LabelScan />} />
         <Route path="/scan/freshness" element={<Freshness />} />
+        <Route path="/my-allergies" element={<MyAllergies />} />
         <Route path="*" element={<Home />} />
       </Routes>
     </main>
