@@ -3,7 +3,7 @@ import Icon from './Icon.jsx'
 import NutritionTable from './NutritionTable.jsx'
 import PrintedDates from './PrintedDates.jsx'
 import { Gallery } from './parts.jsx'
-import { countIngredients, familiarAmount, isEndDate, longDate } from './labelFacts.js'
+import { countIngredients, countKey, familiarAmount, isEndDate, longDate } from './labelFacts.js'
 import { useAssisted } from './mode.js'
 import { useCountUp } from './motion.js'
 import { safeEvidenceUrl } from './textAnalysis.js'
@@ -90,12 +90,28 @@ function PossibleAllergens({ evidence, t }) {
   </div>
 }
 
-function IngredientList({ nodes, t }) {
+// Tier 2 shows what an ingredient is. It never shows health information.
+const tierTwoKind = (entry, t) => entry.additive_classes.length
+  ? entry.additive_classes.map(key => translated(t, key)).join(', ')
+  : translated(t, `category_${entry.category}`)
+
+export function OpenFoodFactsCredit({ t }) {
+  return <p className="analysis-note">{t('offCredit')}{' '}
+    <a href="https://world.openfoodfacts.org" rel="noreferrer">Open Food Facts</a>{' · '}
+    <a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noreferrer">ODbL</a></p>
+}
+
+const tags = {
+  confirmed: 'explained', recognised: 'recognised', spelling: 'checkSpelling', conflict: 'conflict', ambiguous: 'ambiguous',
+}
+
+function IngredientList({ nodes, t, language }) {
   if (!items(nodes).length) return null
   return <ol className="ingredients">{nodes.map((node, index) => {
     const original = node.ingredient ?? node
     const candidates = items(node.candidates)
     const confirmed = node.status === 'confirmed' && candidates[0]
+    const entry = node.status === 'recognised' ? node.recognised : null
     const codes = items(original.additive_codes).map(code => code.original_text)
     const purpose = items(node.health?.findings).find(finding => finding.topic === 'purpose')?.explanation
       ?? (confirmed && items(confirmed.functional_categories).map(key => translated(t, key)).join(', '))
@@ -105,15 +121,21 @@ function IngredientList({ nodes, t }) {
           <span className="ingredient-name">
             <strong dir="auto">{original.name || original.original_text}</strong>
             {confirmed && <span lang="en">{[confirmed.canonical_name, ...codes].join(' · ')}</span>}
+            {entry && <span lang={entry.names[language] ? language : 'en'}>{[entry.names[language] ?? entry.names.en, ...codes].join(' · ')}</span>}
           </span>
-          <span className={confirmed ? 'tag' : 'tag tag-unsure'}>
-            {t(confirmed ? 'explained' : node.status === 'conflict' ? 'conflict' : node.status === 'ambiguous' ? 'ambiguous' : 'notInList')}</span>
-          <span className="ingredient-purpose">{purpose || t('unknownIngredient')}</span>
+          <span className={confirmed ? 'tag' : entry ? 'tag tag-recognised' : 'tag tag-unsure'}>
+            {t(tags[confirmed || node.status !== 'confirmed' ? node.status : 'ambiguous'] ?? 'notInList')}</span>
+          <span className="ingredient-purpose">{
+            entry ? `${tierTwoKind(entry, t)}. ${t('noCheckedHealth')}`
+              : node.suggestion ? t('probably', { name: node.suggestion })
+                : purpose || t('unknownIngredient')}</span>
         </summary>
         <div className="ingredient-body">
           {items(original.percentages).length > 0 && <p>{t('printedShare')}{' '}
             {original.percentages.map(value => value + '%').join(', ')}</p>}
-          {items(node.spelling_hints).length > 0 && <p>{t('spellingHint')} <span lang="en">{node.spelling_hints.join(', ')}</span></p>}
+          {entry && <><p>{tierTwoKind(entry, t)}. {t('noCheckedHealth')}</p><OpenFoodFactsCredit t={t} /></>}
+          {node.suggestion && <p>{t('probably', { name: node.suggestion })}</p>}
+          {!node.suggestion && items(node.spelling_hints).length > 0 && <p>{t('spellingHint')} <span lang="en">{node.spelling_hints.join(', ')}</span></p>}
           <Health health={node.health} t={t} />
           {candidates.length > 0 && <details className="analysis-details">
             <summary>{t(confirmed ? 'evidence' : 'candidates')}</summary>
@@ -127,23 +149,23 @@ function IngredientList({ nodes, t }) {
           <p>{t('label')}: <span dir="auto">{original.original_text}</span></p>
         </div>
       </details>
-      <IngredientList nodes={node.children} t={t} />
+      <IngredientList nodes={node.children} t={t} language={language} />
     </li>
   })}</ol>
 }
 
 // Screen readers get the final count at once. Only the visible number runs up.
-function ExplainedCount({ explained, total, t }) {
-  const shown = useCountUp(explained, useAssisted())
+function ExplainedCount({ counts, t }) {
+  const shown = useCountUp(counts.explained, useAssisted())
   return <>
-    <span className="sr-only">{t('overviewCount', { explained, total })}</span>
-    <span aria-hidden="true">{t('overviewCount', { explained: shown, total })}</span>
+    <span className="sr-only">{t(countKey(counts), counts)}</span>
+    <span aria-hidden="true">{t(countKey(counts), { ...counts, explained: shown })}</span>
   </>
 }
 
 function Overview({ result, photos, t }) {
   const { allergens, ingredients, nutrition } = result
-  const { explained, total } = countIngredients(ingredients?.data?.ingredients)
+  const counts = countIngredients(ingredients?.data?.ingredients)
   const declared = [...new Set(items(allergens?.data?.statements)
     .filter(statement => statement.kind === 'explicit').flatMap(statement => items(statement.allergens)))]
   const end = items(nutrition?.data?.printed_dates).find(item => isEndDate(item.kind))
@@ -151,7 +173,7 @@ function Overview({ result, photos, t }) {
     {photos?.length > 0 && <Gallery files={photos} />}
     <dl>
       <div><dt>{t('overviewIngredients')}</dt>
-        <dd>{total ? <ExplainedCount explained={explained} total={total} t={t} /> : t('notFound')}</dd></div>
+        <dd>{counts.total ? <ExplainedCount counts={counts} t={t} /> : t('notFound')}</dd></div>
       <div><dt>{t('overviewAllergens')}</dt>
         <dd>{declared.length ? declared.map(key => translated(t, key)).join(', ') : t('notFound')}</dd></div>
       <div><dt>{end ? t(`date_${end.kind}`) : t('overviewDate')}</dt>
@@ -221,7 +243,7 @@ function exposureNote(nodes) {
 }
 
 // forYou is the personal allergy panel. The caller supplies it because it links to other screens.
-export default function TextAnalysisResult({ result, heading, t, photos, comparison, forYou }) {
+export default function TextAnalysisResult({ result, heading, t, photos, comparison, forYou, language = 'en' }) {
   const { allergens, ingredients, nutrition, whole_packet: packet, consumption } = result
   const statements = items(allergens?.data?.statements)
   const nodes = items(ingredients?.data?.ingredients)
@@ -268,7 +290,8 @@ export default function TextAnalysisResult({ result, heading, t, photos, compari
     <Section title="ingredients" section={ingredients} t={t}>
       {nodes.length === 0 && <p>{t('noIngredients')}</p>}
       {nodes.length > 0 && <p>{t('tapIngredient')}</p>}
-      <IngredientList nodes={nodes} t={t} />
+      <IngredientList nodes={nodes} t={t} language={language} />
+      {countIngredients(nodes).recognised > 0 && <OpenFoodFactsCredit t={t} />}
       {note && <p className="analysis-note">{t('healthNotice')} {note}</p>}
       {ingredients?.data?.catalog_version && <p className="analysis-note">
         {t('catalogVersion')} {ingredients.data.catalog_version}. {t('catalogAliases')}</p>}

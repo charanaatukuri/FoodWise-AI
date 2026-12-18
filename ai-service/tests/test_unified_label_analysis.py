@@ -88,7 +88,7 @@ def test_mixed_allergen_connectives_do_not_imply_definite_presence():
 
 def test_json_precision_references_nested_evidence_formulas_bounds_and_provenance():
     text = (
-        "Ingredients: spice (Citric acid 1.25%, baking soda)\nMay contain soy.\n"
+        "Ingredients: zorbax mix (Citric acid 1.25%, baking soda)\nMay contain soy.\n"
         "Nutrition Facts | Per serving | %DV\nSodium | ≤0.250 mg | 2%\nServings per packet: 2"
     )
     catalog = load_catalog()

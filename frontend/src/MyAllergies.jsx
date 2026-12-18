@@ -6,7 +6,8 @@ import { modePath, useAssisted } from './mode.js'
 import { allergyChoices, loadAllergies, saveAllergies } from './personalCheck.js'
 
 // What each choice also finds, or cannot find, in the allergen data.
-const hints = { gluten: 'ui.allergyHintGluten', tree_nuts: 'ui.allergyHintNuts', crustacean: 'ui.allergyHintCrustacean' }
+const hints = { gluten: 'ui.allergyHintGluten', tree_nuts: 'ui.allergyHintNuts', crustacean: 'ui.allergyHintCrustacean',
+  mollusc: 'ui.allergyHintMollusc' }
 
 export default function MyAllergies() {
   const { t } = useTranslation()

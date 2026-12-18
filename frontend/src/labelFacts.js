@@ -59,7 +59,19 @@ export function flattenIngredients(nodes) {
 
 export function countIngredients(nodes) {
   const all = flattenIngredients(nodes)
-  return { explained: all.filter(node => node.status === 'confirmed').length, total: all.length }
+  const having = (...states) => all.filter(node => states.includes(node.status)).length
+  const explained = having('confirmed')
+  const recognised = having('recognised')
+  // Guesses and unclear matches are never counted as recognised.
+  const check = having('spelling', 'ambiguous', 'conflict')
+  return { explained, recognised, check, unknown: all.length - explained - recognised - check, total: all.length }
+}
+
+export const countKey = ({ check }) => check ? 'overviewCountCheck' : 'overviewCount'
+
+// Any name that is only a close spelling could hide an allergen.
+export function hasUnclearNames(nodes) {
+  return flattenIngredients(nodes).some(node => node.status === 'spelling')
 }
 
 const coreNutrients = ['energy', 'protein', 'carbohydrates', 'sugars', 'fat', 'saturated_fat', 'fibre', 'sodium']

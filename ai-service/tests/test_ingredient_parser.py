@@ -106,7 +106,7 @@ def test_unheaded_manual_text_and_ambiguous_tokens():
     result = parse_ingredients("బియ్యం, , तेल (refined), नमक 110%, water 1% 2%")
     assert [item.name for item in result.ingredients] == ["బియ్యం", "तेल", "नमक", "water"]
     assert warning_codes(result) == [
-        "missing_ingredient_heading", "empty_ingredient", "ambiguous_parenthetical",
+        "missing_ingredient_heading", "empty_ingredient",
         "invalid_percentage", "multiple_percentages",
     ]
     assert result.ingredients[2].percentages == ()

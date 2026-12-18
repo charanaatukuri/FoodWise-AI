@@ -32,7 +32,7 @@ def test_confirmed_exact_names_and_suffix_specific_codes(catalog, label, identit
     assert item.ingredient.original_text == label
     assert item.record.functional_categories
     assert all(reference.url and reference.evidence_limitations for reference in item.record.sources)
-    assert result.catalog_version == "1.3.0"
+    assert result.catalog_version == "1.3.1"
     assert result.catalog_schema_version == 1
     assert result.catalog_reviewed_on == catalog.reviewed_on
 

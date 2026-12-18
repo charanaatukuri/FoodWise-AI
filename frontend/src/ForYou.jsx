@@ -15,6 +15,7 @@ const summaries = {
   noMatch: 'ui.forYouNoMatch',
   notChecked: 'ui.forYouNotChecked',
   uncertain: 'ui.forYouUncertain',
+  unclearNames: 'ui.forYouUnclear',
 }
 
 const sentences = {
@@ -67,6 +68,7 @@ export default function ForYou({ result, chosen, t, language }) {
         </p>
       </li>
     })}</ul>
+    {check.unclear && <p>{t('ui.forYouUnclear')}</p>}
     {yours}
   </section>
 }

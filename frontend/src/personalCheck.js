@@ -1,15 +1,20 @@
+import { hasUnclearNames } from './labelFacts.js'
+
 // Personal allergy check: which allergens the user avoids, and where a result mentions them.
 // Keys are the ones the allergen service already returns. Nothing here can prove a food is free from an allergen.
 
 export const allergyChoices = [
   'milk', 'egg', 'peanut', 'tree_nuts', 'wheat', 'gluten', 'soy', 'fish', 'crustacean', 'sesame', 'mustard',
-  'sulphite',
+  'sulphite', 'mollusc', 'celery', 'lupin',
 ]
 
 // A chosen group also matches the narrower keys the service reports.
 const groups = {
   tree_nuts: ['tree_nuts', 'almond', 'cashew'],
   gluten: ['gluten', 'wheat', 'rye', 'barley', 'oats', 'spelt'],
+  // A printed "shellfish" may mean either group.
+  crustacean: ['crustacean', 'shellfish'],
+  mollusc: ['mollusc', 'shellfish'],
 }
 
 // Strongest evidence first. The panel lists matches in this order.
@@ -59,7 +64,8 @@ const chosenFor = (allergen, chosen) =>
 
 /**
  * Compares one analysis result with the chosen allergens.
- * status: 'noChoice' | 'notChecked' | 'uncertain' | 'noMatch' | 'match'
+ * status: 'noChoice' | 'notChecked' | 'uncertain' | 'unclearNames' | 'noMatch' | 'match'
+ * unclear: some ingredient name is only a close spelling, so it was not checked for allergens.
  * matches: [{ level, allergen, chosen: [...] }], with "contains" first. Each allergen appears once,
  * at its strongest level. An absence claim ("milk-free") never removes or reduces a match.
  * Without a match, a free-from claim gives 'uncertain', never 'noMatch'.
@@ -93,8 +99,10 @@ export function matchAllergies(result, chosenKeys) {
     if (avoided.length) matches.push({ level, allergen, chosen: avoided })
   }
   matches.sort((a, b) => matchLevels.indexOf(a.level) - matchLevels.indexOf(b.level))
-  if (matches.length) return { status: 'match', chosen, matches }
+  const unclear = hasUnclearNames(result.ingredients?.data?.ingredients)
+  if (matches.length) return { status: 'match', chosen, matches, unclear }
   if (hasFreeFromClaim(result, items(section.data.statements))) return { status: 'uncertain', chosen, matches }
+  if (unclear) return { status: 'unclearNames', chosen, matches }
   // "unavailable" only means no allergen statement was printed. The check still ran if ingredients were read.
   const checked = section.status !== 'unavailable' || items(result.ingredients?.data?.ingredients).length > 0
   return { status: checked ? 'noMatch' : 'notChecked', chosen, matches }

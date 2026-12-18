@@ -8,6 +8,7 @@ from .allergens import AllergenStatement, parse_allergen_declarations
 from .catalog import _normalize_name
 from .enrichment import _name_query
 from .parser import Ingredient, ParseWarning, Span, parse_ingredients
+from .recognised import RecognisedTier, strip_descriptors
 
 
 @dataclass(frozen=True)
@@ -29,26 +30,47 @@ _FDA = AllergenReference(
     "source-qualified ingredients. U.S. declaration rules do not determine Indian requirements.",
 )
 
+_FDA_MALT = AllergenReference(
+    "FDA", "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/"
+    "questions-and-answers-gluten-free-food-labeling-final-rule", "United States",
+    "States that malt extract and malt syrup are made from barley, a gluten-containing grain. "
+    "U.S. labelling rules do not determine Indian requirements.",
+)
+_FSSAI_HING = AllergenReference(
+    "FSSAI", "https://fssai.gov.in/faqs/?p=1751", "India",
+    "Compounded asafoetida is blended with gum arabic, edible starches or edible cereal flour. "
+    "The cereal is not named, so wheat is possible and not confirmed.",
+)
+_OFF = AllergenReference(
+    "Open Food Facts", "https://world.openfoodfacts.org/data", "International",
+    "Community allergen tag for this ingredient name, licensed under ODbL. FoodWise has not checked it.",
+)
+
 # The multilingual names are FoodWise aliases. References support the food-source
 # relationship without verifying the composition, concentration or safety of a product.
 _RULES: dict[str, tuple[str, AllergenReference]] = {}
 for _allergen, _reference, _names in (
     ("milk", _FSSAI, ("milk", "పాలు", "दूध")),
     ("egg", _FSSAI, ("egg", "eggs", "గుడ్డు", "గుడ్లు", "अंडा", "अंडे")),
-    ("peanut", _FSSAI, ("peanut", "peanuts", "groundnut", "groundnuts", "వేరుశెనగ", "వేరుశెనగలు", "मूंगफली", "मूँगफली")),
+    ("peanut", _FSSAI, ("peanut", "peanuts", "groundnut", "groundnuts", "mungphali", "వేరుశెనగ", "వేరుశెనగలు", "मूंगफली", "मूँगफली")),
     ("tree_nuts", _FSSAI, ("tree nuts", "చెట్టు కాయలు", "पेड़ के मेवे")),
     ("wheat", _FSSAI, ("wheat", "గోధుమ", "గోధుమలు", "गेहूं", "गेहूँ")),
     ("rye", _FSSAI, ("rye",)),
     ("barley", _FSSAI, ("barley", "బార్లీ", "जौ")),
-    ("oats", _FSSAI, ("oats", "ఓట్స్", "ओट्स")),
+    ("oats", _FSSAI, ("oats", "oat", "oat flour", "oat fibre", "oat fiber", "oat bran", "oat flakes", "rolled oats",
+                     "oatmeal", "ఓట్స్", "ఓట్స్ పిండి", "ओट्स", "जई", "ओट्स का आटा", "जई का आटा")),
+    ("barley", _FDA_MALT, ("barley malt", "malted barley", "barley malt extract", "barley malt flour")),
+    ("gluten", _FDA_MALT, ("malt", "malt extract", "malt syrup", "malt flour", "మాల్ట్", "माल्ट")),
+    ("wheat", _FSSAI_HING, ("hing", "asafoetida", "asafetida", "compounded asafoetida", "compounded hing",
+                            "hing powder", "asafoetida powder", "ఇంగువ", "हींग")),
     ("spelt", _FSSAI, ("spelt",)),
     ("soy", _FSSAI, ("soy", "soya", "soybean", "soybeans", "సోయా", "सोया", "सोयाबीन")),
     ("fish", _FSSAI, ("fish", "చేప", "చేపలు", "मछली")),
     ("crustacean", _FSSAI, ("crustacean", "crustaceans")),
     ("crustacean", _FDA, ("shrimp", "crab")),
-    ("almond", _FSSAI, ("almond", "almonds", "బాదం", "बादाम")),
-    ("cashew", _FSSAI, ("cashew", "cashews", "జీడిపప్పు", "काजू")),
-    ("sesame", _FDA, ("sesame", "sesame seeds", "నువ్వులు", "तिल")),
+    ("almond", _FSSAI, ("almond", "almonds", "badam", "బాదం", "बादाम")),
+    ("cashew", _FSSAI, ("cashew", "cashews", "kaju", "జీడిపప్పు", "काजू")),
+    ("sesame", _FDA, ("sesame", "sesame seeds", "til", "నువ్వులు", "तिल")),
     ("milk", _FDA, ("casein", "sodium caseinate", "whey", "whey powder", "whey protein",
                     "కేసిన్", "వే ప్రోటీన్", "केसीन", "व्हे प्रोटीन")),
     ("wheat", _FDA, ("wheat flour", "గోధుమ పిండి", "गेहूं का आटा", "गेहूँ का आटा")),
@@ -109,6 +131,14 @@ _OTHER_GRAIN_WORDS = {_normalize_name(name) for name in (
     "బియ్యం", "వరి", "మొక్కజొన్న", "సజ్జ", "సజ్జలు", "జొన్న", "జొన్నలు", "రాగి", "రాగులు", "శనగ",
     "चावल", "मक्का", "मक्के", "बाजरा", "बाजरे", "ज्वार", "रागी", "बेसन", "जौ", "कुट्टू", "सिंघाड़ा",
 )}
+# Malt usually means barley malt, unless the label names a grain without gluten, as in "malt (ragi)".
+_MALT = {_normalize_name(name) for name in ("malt", "malt extract", "malt syrup", "malt flour", "మాల్ట్", "माल्ट")}
+_GLUTEN_GRAIN_WORDS = _WHEAT_WORDS | {"barley", "rye", "oat", "oats", "spelt", "బార్లీ", "जौ"}
+# Often mixed with wheat flour, so the evidence always asks for a check.
+_POSSIBLE_ONLY = {_normalize_name(name) for name in (
+    "hing", "asafoetida", "asafetida", "compounded asafoetida", "compounded hing",
+    "hing powder", "asafoetida powder", "ఇంగువ", "हींग",
+)}
 _NUTS = {"almond", "cashew", "tree_nuts"}
 _SOURCE_QUALIFIERS = {"lecithin": "soy", "flour": "wheat", "whey": "milk"}
 
@@ -142,9 +172,9 @@ def _overlaps(first: Span, second: Span) -> bool:
     return first[0] < second[1] and second[0] < first[1]
 
 
-def _names_only_another_grain(children: tuple[Ingredient, ...]) -> bool:
+def _names_only_another_grain(children: tuple[Ingredient, ...], expected: set[str]) -> bool:
     words = {word for child in children for word in re.split(r"[\s\-]+", _normalize_name(child.name))}
-    return bool(words & _OTHER_GRAIN_WORDS) and not words & _WHEAT_WORDS
+    return bool(words & _OTHER_GRAIN_WORDS) and not words & expected
 
 
 def _conflicts(allergen: str, claims: set[str]) -> bool:
@@ -153,7 +183,15 @@ def _conflicts(allergen: str, claims: set[str]) -> bool:
     )
 
 
-def detect_ingredient_allergens(text: str) -> IngredientAllergenResult:
+def _sources(term: str, tier: RecognisedTier | None) -> tuple[tuple[str, AllergenReference], ...]:
+    """Reviewed rules first, then Open Food Facts tags. Close spellings are never used here."""
+    if rule := _RULES.get(term) or _RULES.get(strip_descriptors(term)):
+        return (rule,)
+    entry = tier.lookup_name(term) if tier and term else None
+    return tuple((allergen, _OFF) for allergen in entry.allergens) if entry else ()
+
+
+def detect_ingredient_allergens(text: str, tier: RecognisedTier | None = None) -> IngredientAllergenResult:
     """Analyze bounded label text. Unknown evidence never represents absence."""
     parsed = parse_ingredients(text)
     printed = parse_allergen_declarations(text)
@@ -175,7 +213,8 @@ def detect_ingredient_allergens(text: str) -> IngredientAllergenResult:
         options = _ALTERNATIVES.split(name)
         terms = [term for option in options for term in _CONJUNCTIONS.split(option)]
         sulphite_codes = [code for code in node.additive_codes if code.number in _SULPHITE_CODES]
-        matched = {_RULES[term][0] for term in terms if term in _RULES}
+        found = {term: _sources(term, tier) for term in terms}
+        matched = {allergen for sources in found.values() for allergen, _ in sources}
         # A code that agrees with the printed name, such as "soya lecithin (INS 322)", adds no doubt.
         unexplained_code = any(
             not (code.number in _SULPHITE_CODES and matched <= {"sulphite"})
@@ -185,13 +224,14 @@ def detect_ingredient_allergens(text: str) -> IngredientAllergenResult:
         ambiguous_context = (
             parent_uncertain or len(options) > 1 or unexplained_code
             or bool(_NEGATED_CONTEXT.search(name))
-            or (len(terms) > 1 and any(term not in _RULES for term in terms))
+            or (len(terms) > 1 and any(not found[term] for term in terms))
             or any(start < node.span[0] and node.span[1] < end for start, end in parenthetical_warnings)
         )
         candidates = tuple(
-            AllergenCandidate(match[0], term, match[1]) for term in dict.fromkeys(terms)
-            if (match := _RULES.get(term)) is not None
-            and not (term in _GRAIN_NEUTRAL_WHEAT and _names_only_another_grain(node.children))
+            AllergenCandidate(allergen, term, reference) for term, sources in found.items()
+            for allergen, reference in sources
+            if not (term in _GRAIN_NEUTRAL_WHEAT and _names_only_another_grain(node.children, _WHEAT_WORDS))
+            and not (term in _MALT and _names_only_another_grain(node.children, _GLUTEN_GRAIN_WORDS))
         )
         if sulphite_codes and "sulphite" not in matched:
             candidates += (AllergenCandidate("sulphite", sulphite_codes[0].original_text, _FSSAI),)
@@ -214,7 +254,7 @@ def detect_ingredient_allergens(text: str) -> IngredientAllergenResult:
             warnings.append(ParseWarning("ingredient_allergen_conflicts_with_absence_claim", node.span))
         if not candidates:
             kind = "unknown"
-        elif ambiguous_context or conflict:
+        elif ambiguous_context or conflict or any(strip_descriptors(term) in _POSSIBLE_ONLY for term in terms):
             kind = "ambiguous"
             warnings.append(ParseWarning("ambiguous_ingredient_allergen", node.span))
         else:

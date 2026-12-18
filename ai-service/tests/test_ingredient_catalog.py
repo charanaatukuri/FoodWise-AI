@@ -121,7 +121,7 @@ def test_synthetic_letter_suffixes_are_distinct(tmp_path, data):
 
 
 def test_version_and_source_evidence_are_exposed(catalog):
-    assert (catalog.schema_version, catalog.catalog_version) == (1, "1.3.0")
+    assert (catalog.schema_version, catalog.catalog_version) == (1, "1.3.1")
     assert catalog.reviewed_on.isoformat() == "2026-12-18"
     record = catalog.lookup_code("INS 500(ii)").record
     assert {source.jurisdiction for source in record.sources} == {"India", "European Union", "International"}

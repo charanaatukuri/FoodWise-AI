@@ -4,6 +4,7 @@ The additions sit inside existing sections, so the public envelope and schema ve
 stay compatible with the Spring gateway's checks.
 """
 
+from ingredients import recognised_tier
 from ingredients.allergen_inference import detect_ingredient_allergens
 from ingredients.health_knowledge import Locale, get_health_knowledge
 from label_dates import parse_label_dates
@@ -13,7 +14,8 @@ from .engine import AnalysisResult, JsonValue, _json_value
 
 def _explain(nodes: list, locale: Locale) -> None:
     for node in nodes:
-        # Only a single confirmed identity may carry health information.
+        # Only a single identity from the checked catalog may carry health information.
+        # Recognised names (Tier 2) and spelling suggestions never do.
         node["health"] = (
             _json_value(get_health_knowledge(node["candidates"][0]["id"], locale))
             if node.get("status") == "confirmed" else None
@@ -31,7 +33,7 @@ def analysis_payload(result: AnalysisResult, locale: Locale) -> dict[str, JsonVa
     if "catalog_version" in ingredients:
         _explain(ingredients["ingredients"], locale)
     payload["allergens"]["data"]["ingredient_evidence"] = [
-        _json_value(item) for item in detect_ingredient_allergens(text).ingredient_evidence
+        _json_value(item) for item in detect_ingredient_allergens(text, recognised_tier()).ingredient_evidence
         if item.kind != "unknown"
     ]
     printed = parse_label_dates(text)
