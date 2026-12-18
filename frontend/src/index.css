@@ -370,3 +370,17 @@ summary { min-height: var(--tap); padding-block: .6rem; font-weight: 650; }
 .barcode .actions { margin-top: 0; }
 .barcode form { display: grid; gap: .5rem; max-width: 34rem; }
 .or-photo { margin-top: 2rem; }
+
+/* Voice. The button floats above the page, so the page keeps free space below it. */
+html { scroll-padding-bottom: 7rem; }
+.voice { position: fixed; inset: auto 0 0; z-index: 5; display: grid; justify-items: center; gap: .6rem; padding: .6rem 1rem max(.6rem, env(safe-area-inset-bottom)); pointer-events: none; }
+.voice > * { pointer-events: auto; }
+.voice ~ .footer { padding-bottom: 7rem; }
+.voice-panel { width: min(100%, 36rem); max-height: 55vh; overflow-y: auto; padding: 1rem 1.25rem; border: 2px solid var(--forest); border-radius: 1rem; background: var(--card); box-shadow: var(--shadow); }
+.voice-panel p + p { margin-top: .4rem; }
+.voice-reply { font-size: 1.15rem; font-weight: 650; }
+.voice-button { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-width: 64px; min-height: max(64px, 4rem); padding: .6rem 1.5rem; border: 3px solid #fff; border-radius: 2rem; background: var(--forest); color: #fff; font-size: 1.15rem; font-weight: 700; box-shadow: 0 0 0 2px var(--forest), 0 .4rem 1.2rem rgb(62 52 20 / .3); }
+.voice-button:focus-visible { outline-offset: 5px; }
+.voice-listening { background: var(--red); }
+.voice-missed { background: var(--amber-ink); }
+.voice-note { display: flex; align-items: center; gap: .5rem; margin-block: .75rem 0; color: var(--quiet); }

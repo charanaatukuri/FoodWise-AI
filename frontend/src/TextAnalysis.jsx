@@ -11,6 +11,7 @@ import { modePath, useAssisted } from './mode.js'
 import { loadAllergies } from './personalCheck.js'
 import { Gallery, Notice, Steps } from './parts.jsx'
 import { createTextAnalysisSession, prepareTextRequest } from './textAnalysis.js'
+import { useVoiceActions } from './voice/VoiceProvider.jsx'
 
 const units = ['packets', 'servings', 'g', 'mL']
 const noPhotos = []
@@ -84,6 +85,12 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
     submitButton.current?.focus()
     setState({ type: 'cancelled' })
   }
+
+  // A barcode product opens on its result, so the step before that is the scan.
+  useVoiceActions({
+    go_back: busy ? cancel : state.type === 'result' && !product ? () => setState({ type: 'editing' })
+      : onBack && (() => onBack(product ? null : text)),
+  })
 
   // Advice only. The text can still be analysed.
   const nothingFound = read && !hasLabelContent(text)

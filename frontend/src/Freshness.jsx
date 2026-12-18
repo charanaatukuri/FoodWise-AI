@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from './Icon.jsx'
 import { Gallery, ImageUploader, Notice, Steps } from './parts.jsx'
 import { maxFreshnessPhotos, minFreshnessPhotos } from './upload.js'
+import { useVoiceActions } from './voice/VoiceProvider.jsx'
 
 // Invented example data. It never comes from a model and never describes the chosen photos.
 const samplePhotos = ['sampleGood', 'sampleSpot', 'sampleUnclear']
@@ -37,6 +38,8 @@ export default function Freshness() {
     moved.current = true
     setStage(next)
   }
+
+  useVoiceActions({ go_back: stage === 'result' ? () => go('photos') : undefined })
 
   function submit(event) {
     event.preventDefault()

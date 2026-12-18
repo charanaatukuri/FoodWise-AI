@@ -116,6 +116,18 @@ FoodWise looks in its own checked catalog first, then in these names. A name fou
 .\.venv\Scripts\python.exe ai-service\scripts\build_off_taxonomy.py
 ```
 
+## Voice
+
+Press the voice button and speak in the app language. English, Telugu and Hindi each have their own commands. Ask "What can I say?" for examples. Every action also works by touch and keyboard.
+
+Phase 1 supports home, back, help, stop and repeat. Other screens and spoken results follow in later phases.
+
+- Listening uses the browser's Web Speech API. A browser without it shows a short note in place of the button.
+- FoodWise never records, stores or receives audio. The browser may send it to its maker to turn it into text. Chrome normally does this, so listening there needs the internet.
+- The microphone needs `localhost` or HTTPS.
+- Spoken replies need a voice for the language on the device. Without one, replies appear as text only.
+- Real Telugu, Hindi and English speech has not been tested on a phone yet. Recognition and voices depend on the device and browser.
+
 ## Current limits
 
 Manual analysis uses the text you provide and a small identity catalog. The result can be incomplete or ambiguous. Printed allergen claims and ingredient identities do not establish food safety. "My allergies" keeps the chosen allergens in this browser only and compares them with each result. If nothing matches but the label has a "free from" claim, it says the check is uncertain. Physical-phone and screen-reader testing, representative real-label evaluation and teammate reproduction remain open. Public deployment is blocked pending the controls below. See the [development progress](docs/DEVELOPMENT_PROGRESS.md) for verification results.
@@ -126,7 +138,7 @@ Public deployment requires additional ingress controls. Enforce upload size, bod
 
 The current embedded Tomcat defaults allow 50 multipart parts, 512 bytes of headers per part, and 2 MiB of rejected-body draining. An oversized fixed-length request that keeps writing after rejection can see a connection reset. Verify a client-readable HTTP 413 at the deployment ingress.
 
-The label gateway decodes supported images in memory and caps uploads before forwarding. Spring sends bounded RGB rasters to the private Windows OCR worker. Freshness prediction, voice, NFC/QR/PWA, accounts and weather remain future work. The prototype and CI use synthetic test data and run without trained weights or a heavyweight ML runtime.
+The label gateway decodes supported images in memory and caps uploads before forwarding. Spring sends bounded RGB rasters to the private Windows OCR worker. Freshness prediction, NFC/QR/PWA, accounts and weather remain future work. The prototype and CI use synthetic test data and run without trained weights or a heavyweight ML runtime.
 
 ## Standalone Windows label OCR
 

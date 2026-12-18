@@ -6,6 +6,7 @@ import Icon from './Icon.jsx'
 import TextAnalysis from './TextAnalysis.jsx'
 import { ImageUploader, Notice, Steps } from './parts.jsx'
 import { errorMessage, maxLabelPhotos, preparePhoto, scanOutcome, validFiles } from './upload.js'
+import { useVoiceActions } from './voice/VoiceProvider.jsx'
 
 export default function LabelScan() {
   const { t, i18n } = useTranslation()
@@ -75,6 +76,8 @@ export default function LabelScan() {
     active.current = null
     setState({ type: 'idle' })
   }
+
+  useVoiceActions({ go_back: loading ? cancel : undefined })
 
   if (product) return <TextAnalysis initialText={product.labelText} product={product} onBack={() => setProduct(null)} />
 

@@ -18,6 +18,8 @@ const paths = {
   next: 'M5 12h14M13 6l6 6-6 6',
   turnLeft: 'M4 4v5h5M4.6 9A8 8 0 1 1 4 13',
   turnRight: 'M20 4v5h-5M19.4 9A8 8 0 1 0 20 13',
+  mic: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM6 11.5a6 6 0 0 0 12 0M12 17.5V21M9 21h6',
+  speaker: 'M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10',
   pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
 }
 

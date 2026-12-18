@@ -1,0 +1,52 @@
+// Copy for voice, in English, Telugu and Hindi. Every reply is both shown and spoken.
+const copy = [
+  ['title', 'Voice help', 'వాయిస్ సహాయం', 'आवाज़ से मदद'],
+  ['ready', 'Press and speak', 'నొక్కి మాట్లాడండి', 'दबाकर बोलें'],
+  ['listening', 'Listening. Speak now', 'వింటున్నాను. ఇప్పుడు మాట్లాడండి', 'सुन रहे हैं। अब बोलें'],
+  ['thinking', 'One moment…', 'ఒక్క క్షణం…', 'एक पल…'],
+  ['speaking', 'Speaking. Press to talk', 'చెబుతున్నాను. మాట్లాడాలంటే నొక్కండి', 'बता रहे हैं। बोलने के लिए दबाएँ'],
+  ['missed', 'Didn’t catch that. Press and try again', 'అర్థం కాలేదు. నొక్కి మళ్లీ చెప్పండి', 'समझ नहीं आया। दबाकर फिर बोलें'],
+  ['youSaid', 'You said: {{text}}', 'మీరు అన్నది: {{text}}', 'आपने कहा: {{text}}'],
+  ['close', 'Close', 'మూసివేయండి', 'बंद करें'],
+  ['explainTitle', 'Use your voice', 'మీ గొంతుతో వాడండి', 'अपनी आवाज़ से इस्तेमाल करें'],
+  ['explain', 'FoodWise needs the microphone to hear you. It listens only after you press the button.', 'మీ మాట వినడానికి ఫుడ్‌వైజ్‌కు మైక్రోఫోన్ కావాలి. మీరు బటన్ నొక్కిన తర్వాత మాత్రమే వింటుంది.', 'आपकी बात सुनने के लिए फ़ूडवाइज़ को माइक्रोफ़ोन चाहिए। यह बटन दबाने के बाद ही सुनता है।'],
+  ['explainPrivacy', 'Your browser may send your voice to its maker to turn it into text. FoodWise does not store it.', 'మీ మాటను అక్షరాలుగా మార్చడానికి మీ బ్రౌజర్ దాన్ని తయారు చేసిన సంస్థకు పంపవచ్చు. ఫుడ్‌వైజ్ దాన్ని దాచుకోదు.', 'आपकी बात को अक्षरों में बदलने के लिए आपका ब्राउज़र उसे अपनी निर्माता कंपनी को भेज सकता है। फ़ूडवाइज़ उसे सहेजकर नहीं रखता।'],
+  ['start', 'Start speaking', 'మాట్లాడటం మొదలుపెట్టండి', 'बोलना शुरू करें'],
+  ['notNow', 'Not now', 'ఇప్పుడు వద్దు', 'अभी नहीं'],
+  ['unsupported', 'This browser cannot listen to speech. Please use the buttons on the screen.', 'ఈ బ్రౌజర్ మాటలను వినలేదు. దయచేసి తెరపై ఉన్న బటన్లను వాడండి.', 'यह ब्राउज़र आवाज़ नहीं सुन सकता। कृपया स्क्रीन के बटन इस्तेमाल करें।'],
+  ['noVoice', 'This device cannot speak this language. Replies will appear here as text.', 'ఈ పరికరం ఈ భాషలో మాట్లాడలేదు. సమాధానాలు ఇక్కడ అక్షరాలలో కనిపిస్తాయి.', 'यह डिवाइस इस भाषा में बोल नहीं सकता। जवाब यहाँ लिखे हुए दिखेंगे।'],
+  ['silent', 'I did not hear anything. Press the button and speak.', 'నాకు ఏమీ వినిపించలేదు. బటన్ నొక్కి మాట్లాడండి.', 'कुछ सुनाई नहीं दिया। बटन दबाकर बोलें।'],
+  ['blocked', 'The microphone is not available. Allow it in your browser settings, or use the buttons on the screen.', 'మైక్రోఫోన్ అందుబాటులో లేదు. బ్రౌజర్ సెట్టింగ్‌లలో అనుమతించండి లేదా తెరపై ఉన్న బటన్లను వాడండి.', 'माइक्रोफ़ोन उपलब्ध नहीं है। ब्राउज़र सेटिंग में अनुमति दें या स्क्रीन के बटन इस्तेमाल करें।'],
+  ['offline', 'Listening needs the internet. Check your connection, or use the buttons on the screen.', 'వినడానికి ఇంటర్నెట్ కావాలి. కనెక్షన్‌ను చూడండి లేదా తెరపై ఉన్న బటన్లను వాడండి.', 'सुनने के लिए इंटरनेट चाहिए। कनेक्शन जाँचें या स्क्रीन के बटन इस्तेमाल करें।'],
+  ['language', 'This browser cannot understand speech in this language. Please use the buttons on the screen.', 'ఈ బ్రౌజర్‌కు ఈ భాషలో మాటలు అర్థం కావు. దయచేసి తెరపై ఉన్న బటన్లను వాడండి.', 'यह ब्राउज़र इस भाषा में बोली गई बात नहीं समझता। कृपया स्क्रीन के बटन इस्तेमाल करें।'],
+  ['failed', 'Listening did not work. Press the button to try again.', 'వినడం కుదరలేదు. మళ్లీ ప్రయత్నించడానికి బటన్ నొక్కండి.', 'सुनना नहीं हो सका। फिर कोशिश करने के लिए बटन दबाएँ।'],
+  ['notCaught', 'I did not understand. Please say it another way, or ask “what can I say”.', 'నాకు అర్థం కాలేదు. మరోలా చెప్పండి, లేదా “నేను ఏమి చెప్పగలను” అని అడగండి.', 'समझ नहीं आया। दूसरे तरीके से कहें, या पूछें “मैं क्या बोल सकता हूँ”।'],
+  ['choose', 'Say one for “{{one}}”, or two for “{{two}}”.', '“{{one}}” కోసం ఒకటి అని, “{{two}}” కోసం రెండు అని చెప్పండి.', '“{{one}}” के लिए एक बोलें, “{{two}}” के लिए दो बोलें।'],
+  ['help', 'You can say: {{list}}.', 'మీరు ఇలా చెప్పవచ్చు: {{list}}.', 'आप यह बोल सकते हैं: {{list}}।'],
+  ['openedHome', 'This is the home page.', 'ఇది హోమ్ పేజీ.', 'यह होम पेज है।'],
+  ['alreadyHome', 'You are already on the home page.', 'మీరు ఇప్పటికే హోమ్ పేజీలో ఉన్నారు.', 'आप पहले से होम पेज पर हैं।'],
+  ['wentBack', 'I went back one step.', 'ఒక అడుగు వెనక్కి వెళ్లాను.', 'एक कदम पीछे आ गए।'],
+  ['continuing', 'Going to the next step.', 'తర్వాతి దశకు వెళ్తున్నాను.', 'अगले चरण पर जा रहे हैं।'],
+  ['nothingToRepeat', 'There is nothing to repeat yet.', 'మళ్లీ చెప్పడానికి ఇంకా ఏమీ లేదు.', 'दोहराने के लिए अभी कुछ नहीं है।'],
+  ['notHere', 'That does not work on this screen. Ask “what can I say” for help.', 'ఈ తెరపై అది పనిచేయదు. సహాయం కోసం “నేను ఏమి చెప్పగలను” అని అడగండి.', 'यह इस स्क्रीन पर काम नहीं करता। मदद के लिए पूछें “मैं क्या बोल सकता हूँ”।'],
+  ['noQuestion', 'There is no question to answer right now.', 'ఇప్పుడు సమాధానం చెప్పాల్సిన ప్రశ్న ఏదీ లేదు.', 'अभी जवाब देने के लिए कोई सवाल नहीं है।'],
+  ['okay', 'Okay.', 'సరే.', 'ठीक है।'],
+  ['freshnessLimit', 'FoodWise cannot tell yet if food is fresh. Look at the food, smell it and check the date before you eat.', 'ఆహారం తాజాగా ఉందో లేదో ఫుడ్‌వైజ్ ప్రస్తుతం చెప్పలేకపోతోంది. తినే ముందు ఆహారాన్ని చూడండి, వాసన చూడండి, తేదీని సరిచూడండి.', 'खाना ताज़ा है या नहीं, यह फ़ूडवाइज़ अभी नहीं बता सकता। खाने से पहले उसे देखें, सूँघें और तारीख जाँचें।'],
+  ['expiryLimit', 'I cannot read the date aloud yet. If the date is found on the label, it is shown with the result. Check it on the packet too.', 'తేదీని నేను ఇంకా చదివి వినిపించలేను. లేబుల్‌పై తేదీ దొరికితే, అది ఫలితంతో పాటు కనిపిస్తుంది. ప్యాకెట్‌పై కూడా చూడండి.', 'तारीख अभी पढ़कर नहीं सुनाई जा सकती। लेबल पर तारीख मिलने पर वह परिणाम के साथ दिखती है। पैकेट पर भी जाँचें।'],
+  ['alternativesLimit', 'FoodWise cannot suggest other foods yet. After you see a result, you can compare it with another packet.', 'వేరే ఆహారాలను ఫుడ్‌వైజ్ ప్రస్తుతం సూచించలేకపోతోంది. ఫలితం వచ్చిన తర్వాత దాన్ని మరో ప్యాకెట్‌తో పోల్చవచ్చు.', 'फ़ूडवाइज़ अभी दूसरे खाने नहीं सुझा सकता। परिणाम आने के बाद आप उसकी तुलना दूसरे पैकेट से कर सकते हैं।'],
+  // Names of the intents. They are button text and examples to say, so each must match its own intent.
+  ['say_go_home', 'go home', 'హోమ్‌కు వెళ్లు', 'होम पर जाओ'],
+  ['say_go_back', 'go back', 'వెనక్కి వెళ్లు', 'पीछे जाओ'],
+  ['say_help', 'what can I say', 'నేను ఏమి చెప్పగలను', 'मैं क्या बोल सकता हूँ'],
+  ['say_stop', 'stop', 'ఆపు', 'रुको'],
+  ['say_repeat', 'say that again', 'మళ్లీ చెప్పు', 'फिर से बोलो'],
+  ['say_continue', 'continue', 'కొనసాగించు', 'आगे बढ़ो'],
+  ['say_check_freshness', 'is this food fresh', 'ఇది తాజాగా ఉందా', 'क्या यह खाना ताज़ा है'],
+  ['say_expiry_date', 'expiry date', 'గడువు తేదీ', 'समाप्ति तिथि'],
+  ['say_alternatives', 'what can I eat instead', 'దీనికి బదులుగా ఏమి తినాలి', 'इसके बदले क्या खाऊँ'],
+]
+
+export function voiceLocale(language) {
+  const column = { en: 1, te: 2, hi: 3 }[language]
+  return Object.fromEntries(copy.map(row => [row[0], row[column]]))
+}

@@ -10,6 +10,8 @@ import MyAllergies from './MyAllergies.jsx'
 import TextAnalysis from './TextAnalysis.jsx'
 import { languages, queryLocale, savedLocale } from './locales.js'
 import { AssistedContext, basePath, isAssisted, modePath } from './mode.js'
+import VoiceButton from './voice/VoiceButton.jsx'
+import VoiceProvider from './voice/VoiceProvider.jsx'
 
 function ServiceStatus() {
   const { t, i18n } = useTranslation()
@@ -129,9 +131,11 @@ export default function App() {
     </main>
   }
 
-  return <AssistedContext value={assisted}>
+  return <AssistedContext value={assisted}><VoiceProvider>
     <a className="skip" href="#main">{t('skip')}</a>
     <Header assisted={assisted} toggleMode={toggleMode} select={select} />
+    {/* Before the page content, so one Shift+Tab from a new heading reaches it. */}
+    <VoiceButton />
     <main ref={main} id="main" tabIndex={-1} className="wrap">
       <CompareContext value={{ kept, setKept, startScan }}>
         <div key={path} className="page"><Routes location={{ ...location, pathname: path }}>
@@ -152,5 +156,5 @@ export default function App() {
       </div>
       <ServiceStatus />
     </div></footer>
-  </AssistedContext>
+  </VoiceProvider></AssistedContext>
 }
