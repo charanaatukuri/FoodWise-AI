@@ -92,3 +92,9 @@ def test_empty_and_oversized_inputs(text, warning):
     assert result.warnings[0].code == warning
     if warning == "input_too_long":
         assert result.original_text is None
+
+
+@pytest.mark.parametrize("name", ["groundnut", "Groundnuts"])
+def test_groundnut_is_a_printed_name_for_peanut(name):
+    statement, = parse_allergen_declarations(f"Contains {name}").statements
+    assert (statement.kind, statement.allergens) == ("explicit", ("peanut",))

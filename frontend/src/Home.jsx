@@ -23,6 +23,8 @@ function Features({ assisted }) {
     </div>
     <p className="aside-link">{t('ui.noPhoto')}{' '}
       <Link to={modePath('/analyze/text', assisted)}>{t('ui.typeInstead')}</Link></p>
+    <p className="aside-link">{t('ui.allergyPrompt')}{' '}
+      <Link to={modePath('/my-allergies', assisted)}>{t('ui.forYouSetup')}</Link></p>
   </>
 }
 

@@ -57,7 +57,7 @@ _ALIASES = {
     for allergen, variants in {
         "milk": ("milk", "పాలు", "పాలను", "दूध"),
         "egg": ("egg", "eggs", "గుడ్డు", "గుడ్లు", "अंडा", "अंडे"),
-        "peanut": ("peanut", "peanuts", "వేరుశెనగ", "వేరుశెనగలు", "मूंगफली", "मूँगफली"),
+        "peanut": ("peanut", "peanuts", "groundnut", "groundnuts", "వేరుశెనగ", "వేరుశెనగలు", "मूंगफली", "मूँगफली"),
         "tree_nuts": ("tree nuts", "చెట్టు కాయలు", "पेड़ के मेवे"),
         "wheat": ("wheat", "గోధుమ", "గోధుమలు", "गेहूं", "गेहूँ"),
         "gluten": ("gluten", "గ్లూటెన్", "ग्लूटेन"),

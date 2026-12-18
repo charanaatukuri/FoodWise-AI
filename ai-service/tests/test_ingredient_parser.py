@@ -122,3 +122,23 @@ def test_does_not_infer_codes_or_percentages_from_plain_numbers():
     result = parse_ingredients("Ingredients: powder grade 500, XE123, E12345, INS 123abc, salt −3%")
     assert all(not item.additive_codes and not item.percentages for item in result.ingredients)
     assert warning_codes(result) == ["invalid_percentage"]
+
+
+@pytest.mark.parametrize(("text", "names"), [
+    ("Ingredients: Sugar, whey. No milk.", ["Sugar", "whey"]),
+    ("Ingredients: Sugar, whey\nMilk-free", ["Sugar", "whey"]),
+    ("Ingredients: Sugar, whey. No milk. No egg.", ["Sugar", "whey"]),
+    ("Ingredients: Sugar, whey. Free from gluten", ["Sugar", "whey"]),
+    ("Ingredients: Sugar, whey. Does not contain egg", ["Sugar", "whey"]),
+    ("Ingredients: Sugar, whey\nపాలు లేదు", ["Sugar", "whey"]),
+    ("सामग्री: चीनी, मट्ठा। दूध नहीं है।", ["चीनी", "मट्ठा"]),
+    # Nothing printed after the claim is lost.
+    ("Ingredients: Sugar, whey\nNo added colour\nPeanuts, salt", ["Sugar", "whey", "Peanuts", "salt"]),
+    ("Ingredients: Sugar, whey\nGluten-free, peanuts", ["Sugar", "whey", "peanuts"]),
+    ("Ingredients: Mix (whey. No milk), salt", ["Mix", "salt"]),
+    # These are ingredients, not claims.
+    ("Ingredients: Sugar,\ngluten-free oats, whey", ["Sugar", "gluten-free oats", "whey"]),
+    ("Ingredients: Gluten-free oats, whey", ["Gluten-free oats", "whey"]),
+])
+def test_free_from_claim_after_the_list_does_not_swallow_an_ingredient(text, names):
+    assert [item.name for item in parse_ingredients(text).ingredients] == names

@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import ComparePackets, { KeptPacket, useCompare } from './ComparePackets.jsx'
+import ForYou from './ForYou.jsx'
 import Icon from './Icon.jsx'
 import TextAnalysisResult from './TextAnalysisResult.jsx'
 import { modePath, useAssisted } from './mode.js'
+import { loadAllergies } from './personalCheck.js'
 import { Gallery, Notice, Steps } from './parts.jsx'
 import { createTextAnalysisSession, prepareTextRequest } from './textAnalysis.js'
 
@@ -22,6 +24,7 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
   const [unit, setUnit] = useState('servings')
   const [state, setState] = useState({ type: 'idle' })
   const [session] = useState(() => createTextAnalysisSession())
+  const [allergies] = useState(() => loadAllergies())
   const textField = useRef(null)
   const amountField = useRef(null)
   const submitButton = useRef(null)
@@ -85,6 +88,7 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
     return <div className="analysis-screen">
       {progress}
       <TextAnalysisResult result={state.data} heading={resultHeading} t={t} photos={photos}
+        forYou={<ForYou result={state.data} chosen={allergies} t={app} language={i18n.language} />}
         comparison={comparing && <ComparePackets first={kept} second={state.data} t={t} />} />
       <div className="actions">
         <button type="button" className="secondary" onClick={() => setState({ type: 'editing' })}>

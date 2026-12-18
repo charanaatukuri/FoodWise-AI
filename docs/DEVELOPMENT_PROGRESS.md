@@ -661,6 +661,16 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [ ] Run `npm test` and `npm run build` on Windows, then check all screens with the three services running.
 - [ ] Have Telugu and Hindi readers check the new interface strings.
 
+### Personal allergy check (18 December 2026)
+
+- [x] Added a "My allergies" screen, linked from the home page and from the result. Users tick milk, egg, peanut, tree nuts, wheat, gluten, soy, fish, crustacean shellfish, sesame and mustard. The choice is stored in `localStorage` (`foodwise.allergies`) inside try/catch. If storage fails, it is kept for the open page only and the screen says so.
+- [x] Added a "For you" panel at the top of the analysis result. It lists every match: printed "contains" statements first, then precautionary, shared-facility and either/or statements ("the label says it may contain"), then ingredient-name evidence. Gluten also matches wheat, rye, barley, oats and spelt. Tree nuts also matches almond and cashew. A group match names both the allergen found and the one chosen. Absence claims never hide a match. With no match the panel says "No match found for your allergies. Always check the label." and never calls the food safe. If the allergen section is unavailable, it says the check did not finish.
+- [x] Each state has its own icon and words, so the meaning never depends on colour. All new strings are in English, Telugu and Hindi. Added Telugu and Hindi names for crustacean, rye, barley, oats and spelt. These five allergens previously showed as "Unknown" in the possible-allergens box.
+- [x] The header link was left out. In Telugu assisted mode at a 390 px viewport it added a third navigation row, making the header 474 px tall instead of 401 px. Measured in Chrome with device emulation. English and Hindi fit in two rows, and no language overflowed horizontally.
+- [x] `npm test` passed 33 tests, 12 of them new in `test/personalCheck.test.js`, and `npm run build` passed on Windows. No backend, Python or dependency changes.
+- [ ] Only shrimp and crab are detected as shellfish. Molluscs are not in the allergen data, and the screen says so.
+- [ ] Check the "For you" panel with all three services running and real labels, and have Telugu and Hindi readers check the new strings.
+
 ### Choose wisely summary (18 December 2026)
 
 - [x] Added a summary at the top of the analysis result in English, Telugu and Hindi, shared by standard and assisted mode. It rates sugar, salt, fat and saturated fat, and shows exact packet totals as teaspoons of sugar and a share of the daily salt limit.
@@ -704,7 +714,7 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] "Nature identical flavouring substances" and "added flavours" are identity only, with no explanation.
 - [ ] Database seed is behind the app catalog (1.1.0 vs 1.2.0); add a new migration after the hackathon.
 - [ ] FSSAI lists INS 225 but not 226. The EU lists E 226 but not 225. The catalog therefore has INS 225 and E 226 only. Both are detected as sulphites under INS or E.
-- [ ] An absence claim printed straight after the list, such as "whey. No milk.", hides the last ingredient from the allergen check. This parser behaviour is older than this change.
+- [x] An absence claim printed straight after the list, such as "whey. No milk.", hid the last ingredient from the allergen check. Fixed in "Personal allergy check merged with Compare" below.
 - [ ] "Multigrain atta" is not reported as wheat unless the label also names wheat.
 - [ ] Have native Telugu and Hindi readers review the new result labels: Salt (ఉప్పు, नमक) and Sulphites (సల్ఫైట్‌లు, सल्फाइट).
 - [ ] Have native Telugu and Hindi readers review these new names:
@@ -820,3 +830,19 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
   | The ingredient list shows that a sulphite was used. It does not show how much is in the food. | సల్ఫైట్ వాడారని పదార్థాల జాబితా చూపిస్తుంది. ఆహారంలో ఎంత ఉందో చూపించదు. | सामग्री सूची बताती है कि सल्फाइट डाला गया। वह यह नहीं बताती कि खाने में कितना है। |
   | Lecithins help oil and water remain mixed. INS 322 alone does not say which food they come from. | లెసిథిన్లు నూనె, నీరు కలిసేలా ఉంచటానికి సహాయపడతాయి. అవి ఏ ఆహారం నుంచి వచ్చాయో INS 322 మాత్రమే చెప్పదు. | लेसिथिन तेल और पानी को मिला हुआ रखने में मदद करते हैं। केवल INS 322 से पता नहीं चलता कि वे किस खाद्य से आए हैं। |
   | EFSA found no safety concern above one year of age at the exposure it assessed for reported food-additive uses. | నివేదించిన ఉపయోగాలకు పరిశీలించిన మోతాదుల్లో ఒక సంవత్సరం పైబడినవారికి భద్రతాపరమైన ఆందోళన కనిపించలేదని EFSA తెలిపింది. | EFSA को बताए गए खाद्य योजक उपयोगों के आकलित सेवन पर एक वर्ष से अधिक उम्र वालों में सुरक्षा संबंधी चिंता नहीं मिली। |
+
+### Personal allergy check merged with Compare (18 December 2026)
+
+- [x] Merged the latest `main` into `feature/personal-check`. The result order is now "For you", Compare (if used), Choose wisely, then the overview.
+- [x] Added Sulphites to "My allergies". It matches printed sulphite statements, sulphite names and INS/E 220 to 228.
+- [x] Fixed missed matches on labels with no printed allergen statement. The service marks that section "unavailable" but still returns ingredient evidence, which the panel ignored. "Sugar, whey" now shows a possible milk match.
+- [x] A free-from claim after the ingredient list no longer hides the last ingredient. The parser treats the claim as a separator and keeps anything printed after it.
+- [x] If nothing matches but the label has a free-from claim, the panel says the check is uncertain. It never says "No match found" in that case. This includes wording the service cannot classify, such as "Contains no milk" or "Dairy-free".
+- [x] "Groundnut" and "groundnuts" in a printed statement now count as peanut.
+- [x] The AI service suite passed 707 tests and the frontend suite passed 47. `npm run build` passed. No dependency or database changes.
+- [ ] The free-from word search is wide on purpose, so "No added sugar" also makes the result uncertain when nothing matches.
+- [ ] Have native Telugu and Hindi readers review the new "uncertain" sentence, and check the grammar of the "For you" sentences with plural names such as Sulphites:
+
+  | English | Telugu | Hindi |
+  | --- | --- | --- |
+  | This check is uncertain, because the label has a “free from” claim. Check the label. | లేబుల్‌పై “ఇది లేదు” అనే ప్రకటన ఉంది, అందుకే ఈ తనిఖీ కచ్చితం కాదు. లేబుల్‌ను చూడండి. | लेबल पर “यह नहीं है” जैसा दावा है, इसलिए यह जाँच पक्की नहीं है। लेबल जाँचें। |

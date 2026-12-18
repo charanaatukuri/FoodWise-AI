@@ -172,3 +172,9 @@ def test_sulphite_names_claims_and_neighbouring_codes():
     assert result.declared[0].allergens == ("sulphite",)
     conflict = detect_ingredient_allergens("No sulphites.\nIngredients: potato, INS 223")
     assert conflict.ingredient_evidence[-1].kind == "ambiguous"
+
+
+@pytest.mark.parametrize("claim", [". No milk.", "\nMilk-free", "\nపాలు లేదు", "। दूध नहीं है"])
+def test_free_from_claim_after_the_list_does_not_hide_the_last_ingredient(claim):
+    result = detect_ingredient_allergens(f"Ingredients: Sugar, whey{claim}")
+    assert [item.allergen for row in result.ingredient_evidence for item in row.candidates] == ["milk"]
