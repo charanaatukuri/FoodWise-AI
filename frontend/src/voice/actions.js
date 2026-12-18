@@ -1,3 +1,4 @@
+import { limitNutrients } from '../dailyLimits.js'
 import { modePath } from '../mode.js'
 import { nextRate } from './settings.js'
 import { allergenAnswer, compareAnswer, dateAnswer, namesLimit, nutrientAnswers, resultDetails, resultSummary, tooMuch } from './summaries.js'
@@ -131,7 +132,8 @@ const actions = {
   read_details: app => withResult(app, ({ result }) => ({ tell: (t, lang) => resultDetails(result, t, lang) })),
   ask_nutrient: (app, { nutrients }) => withResult(app, ({ result }) =>
     withNote(namesLimit(result, nutrients), app, (t, lang) => nutrientAnswers(result, nutrients, t, lang))),
-  too_much: app => withResult(app, ({ result }) => withNote(namesLimit(result), app, (t, lang) => tooMuch(result, t, lang))),
+  // This answer names every limit, also when the packet has none of a nutrient.
+  too_much: app => withResult(app, ({ result }) => withNote(namesLimit(result, [...limitNutrients, 'sugars']), app, (t, lang) => tooMuch(result, t, lang))),
   allergens: (app, { allergens }) => withResult(app, ({ result }) => ({ tell: (t, lang) => allergenAnswer(result, allergens, t, lang) })),
   expiry_date: app => withResult(app, ({ result }) => ({ tell: (t, lang) => dateAnswer(result, t, lang) })),
   type_label(app) {

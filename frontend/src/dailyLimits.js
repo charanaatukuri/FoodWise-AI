@@ -6,6 +6,7 @@ import { saltPerSodium } from './chooseWisely.js'
 // % contribution to RDA "calculated on the basis of 2000 kcal energy, 67 g total fat, 22 g saturated fat,
 // 2 g trans-fat, 50 g added sugar and 2000 mg of sodium (5 g salt)" for an average adult per day.
 // https://www.fssai.gov.in/docs/food-law/regulations/Comp_Labelling_Display_Version_IX_04_12_2026.pdf
+// The same figures are repeated in: https://www.fssai.gov.in/upload/media/FSSAI_NEws_RDA_17_02_2022.pdf
 // Energy is stored in kJ because the service normalizes energy to kJ (1 kcal = 4.184 kJ).
 export const kjPerKcal = 4.184
 export const dailyLimits = {

@@ -64,7 +64,7 @@ test('values that cannot be judged are said to be unclear', () => {
 test('a nutrient question gives the packet total, then the printed value, then says it is unclear', () => {
   const ask = (result, ...nutrients) => nutrientAnswers(result, nutrients, translate.en, 'en')
   assert.equal(ask(complete, 'sugars'), 'Sugars in the whole packet: about 36 g. This packet has about 9 teaspoons of sugar. One packet has 72% of the daily limit for sugar. '
-    + 'Added sugar is not on the label, so this uses total sugar, which also counts natural sugar. Sugar is high, per 100 g.')
+    + 'Added sugar is not printed on the label, so this uses total sugar. That includes natural sugar, so the real share may be lower. Sugar is high, per 100 g.')
   assert.match(ask(complete, 'salt'), /^Sodium in the whole packet: about 480 mg\. One packet has 24% of the daily limit for salt\./)
   assert.equal(ask(complete, 'energy'), 'Energy in the whole packet: about 576 kcal. One packet has 29% of the daily limit for energy.')
   assert.equal(ask(unclear, 'sugars'), 'Sugars, per serving: 4 g.')
@@ -85,8 +85,8 @@ test('daily limits use the numbers of the panel for every nutrient', () => {
   const packet = (...nutrients) => ({ whole_packet: { data: { nutrients } } })
   const say = (result, language = 'en') => tooMuch(result, translate[language], language)
   const text = say(complete)
-  for (const part of ['72% of the daily limit for sugar', '24% of the daily limit for salt', '29% of the daily limit for energy', 'also counts natural sugar',
-    'does not make this clear: saturated fat, trans fat and fat.', 'Other food and drink today']) assert.ok(text.includes(part), `${part} in ${text}`)
+  for (const part of ['72% of the daily limit for sugar', '24% of the daily limit for salt', '29% of the daily limit for energy', 'includes natural sugar',
+    'does not make this clear: saturated fat, trans fat and fat.', 'Everything else you eat that day']) assert.ok(text.includes(part), `${part} in ${text}`)
   assert.match(say(packet(total('fat', '25'))), /fat with about 2 and a half packets\./)
   assert.match(say(packet(total('fat', '25')), 'te'), /రెండున్నర ప్యాకెట్లు/)
   assert.match(say(packet(total('fat', '25')), 'hi'), /ढाई पैकेट/)

@@ -948,7 +948,7 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Total sugar is used only when added sugar is missing, and the panel says so. Missing and unclear values never get a percentage.
 - [x] The bands at 20%, 50% and 100% are FoodWise display choices, not official figures.
 - [ ] The original patch arrived without its strings, styles and tests. They were written again here, so compare them with the original.
-- [ ] Open the FSSAI link by hand. The site answered with an error when it was checked on 19 December 2026.
+- [x] Both FSSAI documents were opened on 19 December 2026, and both give these six limits. The second source is cited on `www.fssai.gov.in`, because its copy on `mail.fssai.gov.in` answered 404.
 - [ ] Have Telugu and Hindi readers check the `limit…` strings in `textAnalysisLocales.js`.
 
 ### Voice navigation, Phase 3 (19 December 2026)

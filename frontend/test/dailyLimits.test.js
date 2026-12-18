@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bandFor, dailyLimitShares, kcal } from '../src/dailyLimits.js'
+import { bandFor, bands, dailyLimitShares, dailyLimits, kcal } from '../src/dailyLimits.js'
 import { textAnalysisLocale } from '../src/textAnalysisLocales.js'
 
 const total = (nutrient, value, extra = {}) => ({ nutrient, status: 'value', value, unit: nutrient === 'energy' ? 'kJ' : 'g', conflicted: false, ...extra })
@@ -61,5 +61,22 @@ test('panel copy is complete and keeps its placeholders in every language', () =
     const text = textAnalysisLocale(language)[key]
     assert.ok(text && text !== english[key], `${language} ${key}`)
     assert.deepEqual(names(text), names(english[key]), `${language} ${key}`)
+  }
+})
+
+test('the limits are the FSSAI figures and the bands are 20, 50 and 100 percent', () => {
+  const amounts = Object.fromEntries(Object.entries(dailyLimits).map(([name, { amount, unit }]) => [name, `${amount} ${unit}`]))
+  assert.deepEqual(amounts, { energy: '8368 kJ', added_sugars: '50 g', salt: '5 g', fat: '67 g', saturated_fat: '22 g', trans_fat: '2 g' })
+  assert.deepEqual(bands, { over: 100, half: 50, notable: 20 })
+  assert.equal(share('salt', [total('sodium', '0.6')]).packets, 3.3)
+})
+
+test('the notes name every limit and send people with a condition to a doctor', () => {
+  const english = textAnalysisLocale('en')
+  assert.equal(english.limitOtherFood, 'This counts only this food. Everything else you eat that day adds to the same limit.')
+  assert.match(english.limitWho, /diabetes, high blood pressure, heart or kidney disease, may need lower limits\. Ask your doctor\.$/)
+  for (const language of ['en', 'te', 'hi']) {
+    const { limitSource } = textAnalysisLocale(language)
+    for (const figure of ['2000 kcal', '67 g', '22 g', '2 g', '50 g', '5 g']) assert.ok(limitSource.includes(figure), `${language} ${figure}`)
   }
 })

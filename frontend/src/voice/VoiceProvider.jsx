@@ -132,7 +132,8 @@ export default function VoiceProvider({ select, children }) {
       setRate: rate => change({ rate }),
       firstLimit() {
         const first = !toldLimit.current
-        toldLimit.current = true
+        // A note that was only shown still has to be spoken once.
+        toldLimit.current = settings.current.speak
         return first
       },
       setLanguage: language => {
