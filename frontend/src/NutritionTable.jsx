@@ -1,6 +1,12 @@
-import { familiarAmount, nutritionTable } from './labelFacts.js'
+import Icon from './Icon.jsx'
+import { familiarAmount, nutritionTable, numberWarnings } from './labelFacts.js'
 
-export default function NutritionTable({ printed, packet, printedAmount, t }) {
+export function NumberChecks({ rows, warnings, t }) {
+  return numberWarnings(rows, warnings).map(code => <span key={code} className="number-check">
+    <Icon name="alert" />{t(code)}</span>)
+}
+
+export default function NutritionTable({ printed, packet, warnings, printedAmount, t }) {
   const table = nutritionTable(printed, packet)
   if (!table) return <p>{t('noNutrition')}</p>
 
@@ -20,7 +26,8 @@ export default function NutritionTable({ printed, packet, printedAmount, t }) {
         {table.columns.map(column => <th key={column} role="columnheader" scope="col">{t(column === 'packet' ? 'packetColumn' : column)}</th>)}
       </tr></thead>
       <tbody role="rowgroup">{table.rows.map(row => <tr key={row.nutrient} role="row">
-        <th role="rowheader" scope="row">{t(row.nutrient, { defaultValue: row.nutrient })}</th>
+        <th role="rowheader" scope="row">{t(row.nutrient, { defaultValue: row.nutrient })}
+          <NumberChecks rows={printed.filter(item => item.nutrient === row.nutrient)} warnings={warnings} t={t} /></th>
         {row.cells.map((cell, index) => {
           const text = cellText(cell, row.nutrient)
           return <td key={index} role="cell" className={text ? undefined : 'missing'}>{text ?? t('notPrinted')}</td>

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { countdown, daysLeft, familiarAmount, isEndDate, localToday, longDate } from '../src/labelFacts.js'
+import { countdown, daysLeft, familiarAmount, isEndDate, localToday, longDate, numberWarnings } from '../src/labelFacts.js'
 
 test('counts calendar days for future, current and past dates', () => {
   assert.equal(daysLeft('2027-04-09', '2026-12-17'), 113)
@@ -25,4 +25,14 @@ test('shows energy in kcal and sodium in mg', () => {
   assert.deepEqual(familiarAmount('sodium', '0.465', 'g'), { value: '465', unit: 'mg' })
   assert.equal(familiarAmount('protein', '10.5', 'g'), null)
   assert.equal(familiarAmount('energy', 'unknown', 'kJ'), null)
+})
+
+test('a number warning is shown only with the value it belongs to', () => {
+  const row = (...span) => ({ amount: { span } })
+  const warnings = [{ code: 'check_this_number', span: [10, 15] }, { code: 'check_number_on_pack', span: [30, 35] },
+    { code: 'unknown_basis', span: [40, 45] }]
+  assert.deepEqual(numberWarnings([row(10, 15)], warnings), ['check_this_number'])
+  assert.deepEqual(numberWarnings([row(1, 2), row(30, 35)], warnings), ['check_number_on_pack'])
+  assert.deepEqual(numberWarnings([row(40, 45)], warnings), [])
+  assert.deepEqual(numberWarnings([row(10, 15), {}], undefined), [])
 })

@@ -89,7 +89,7 @@ export default function LabelScan() {
     <KeptPacket />
     <form onSubmit={submit} aria-busy={loading}>
       <ImageUploader files={files} max={maxLabelPhotos} title={t('ui.dropLabel')} help={t('ui.fileTypes')}
-        disabled={loading} scanning={loading} onFiles={next => { setFiles(next); setState({ type: 'idle' }) }} />
+        disabled={loading} scanning={loading} rotatable onFiles={next => { setFiles(next); setState({ type: 'idle' }) }} />
       <div className="actions">
         <button className="primary" type="submit" disabled={loading}>
           {t(loading ? 'ui.reading' : 'ui.readLabel')}{!loading && <Icon name="next" />}
@@ -104,7 +104,7 @@ export default function LabelScan() {
       <p>{t('ui.ocrText')}</p>{typeText}
     </Notice>}
     {state.type === 'unreadable' && <Notice tone="warn" title={t('ui.unreadableTitle')} headingRef={notice}>
-      <p>{t('ui.unreadableText')}</p>{typeText}
+      <p>{t('ui.unreadableRotate')}</p><p>{t('ui.unreadableText')}</p>{typeText}
     </Notice>}
     {state.type === 'error' && <Notice tone="warn" title={t('ui.problem')} headingRef={notice}>
       <p>{t(state.message)}</p>{state.message !== 'ui.choosePhoto' && typeText}

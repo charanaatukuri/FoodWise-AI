@@ -1,3 +1,2 @@
-# Partial preprocessing dependencies. Image decoding and OCR are separate.
+# Preprocessing needs only NumPy, which is now pinned in requirements.txt because OCR uses it as well.
 -r requirements.txt
-numpy==2.2.6

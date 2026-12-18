@@ -1,0 +1,11 @@
+{
+  "note": "Lines read from a photo of a drink carton. The pack prints 14.8 g, 13.5 g, 0 g, 0 g and 22.6 mg.",
+  "lines": ["-TOTALSUGARS | 14.89", "-ADDED SUGARS | 13.59 t", "TOTALEAT 0g", "PROTEIN 0g q", "SODIUM 226mg"],
+  "expected": [
+    {"nutrient": "sugars", "value": "14.8", "unit": "g", "needs_check": true},
+    {"nutrient": "added_sugars", "value": "13.5", "unit": "g", "needs_check": true},
+    {"nutrient": "fat", "value": "0", "unit": "g", "needs_check": false},
+    {"nutrient": "protein", "value": "0", "unit": "g", "needs_check": false},
+    {"nutrient": "sodium", "value": "226", "unit": "mg", "needs_check": false}
+  ]
+}

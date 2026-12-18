@@ -104,3 +104,23 @@ test('a zero rounded down in a tiny serving is never called low', () => {
   const found = nutrientLevels([row('sugars', '0', 'per_serving')], [], perServing('per_100_g', ['sugars', '0', '0', '100']))
   assert.equal(found.levels.find(item => item.nutrient === 'sugars').level, 'unclear')
 })
+
+test('a rating built on a flagged number is marked and keeps its level', () => {
+  const warnings = [{ code: 'check_number_on_pack', span: [1, 5] }, { code: 'unknown_basis', span: [7, 9] }]
+  const printed = [row('sodium', '0.226', 'per_100_ml', { span: [1, 5] }), row('fat', '0', 'per_100_ml', { span: [7, 9] })]
+  const { levels } = nutrientLevels(printed, [], null, warnings)
+  const found = nutrient => levels.find(item => item.nutrient === nutrient)
+  assert.deepEqual([found('salt').level, found('salt').check], ['medium', true])
+  assert.deepEqual([found('fat').level, found('fat').check], ['low', false])
+  assert.equal(found('sugars').check, false)
+  assert.equal(nutrientLevels(printed, []).levels.some(item => item.check), false)
+})
+
+test('a value calculated from a flagged serving number is marked too', () => {
+  const per100 = perServing('per_100_g', ['sugars', '29.6'])
+  per100.values[0].source.amount = { span: [3, 8] }
+  const { levels } = nutrientLevels([row('sugars', '14.8', 'per_serving', { span: [3, 8] })], [], per100,
+    [{ code: 'check_this_number', span: [3, 8] }])
+  const sugars = levels.find(item => item.nutrient === 'sugars')
+  assert.deepEqual([sugars.level, sugars.check], ['high', true])
+})
