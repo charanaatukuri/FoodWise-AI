@@ -40,7 +40,7 @@ const empty = { original_text: '' }
 
 test('a complete label is read as short facts from the screen', () => {
   const text = resultSummary(complete, [], translate.en, 'en')
-  for (const part of ['High in sugar. Have it occasionally.', '1.2 g salt, 24% of the 5 g adult daily limit', 'The label says it contains wheat.',
+  for (const part of ['High in sugar. Have it occasionally.', 'An adult reaches the daily limit for sugar with about 1 packet.', 'The label says it contains wheat.',
     'it may contain milk.', 'Best before: 5 March 2027.']) assert.ok(text.includes(part), `${part} in ${text}`)
   assert.doesNotMatch(text, /does not make this clear/)
 })
@@ -63,9 +63,10 @@ test('values that cannot be judged are said to be unclear', () => {
 
 test('a nutrient question gives the packet total, then the printed value, then says it is unclear', () => {
   const ask = (result, ...nutrients) => nutrientAnswers(result, nutrients, translate.en, 'en')
-  assert.equal(ask(complete, 'sugars'), 'Sugars in the whole packet: about 36 g. This packet has about 9 teaspoons of sugar. Sugar is high, per 100 g.')
-  assert.match(ask(complete, 'salt'), /^This packet has about 1\.2 g salt/)
-  assert.equal(ask(complete, 'energy'), 'Energy in the whole packet: about 576 kcal.')
+  assert.equal(ask(complete, 'sugars'), 'Sugars in the whole packet: about 36 g. This packet has about 9 teaspoons of sugar. One packet has 72% of the daily limit for sugar. '
+    + 'Added sugar is not on the label, so this uses total sugar, which also counts natural sugar. Sugar is high, per 100 g.')
+  assert.match(ask(complete, 'salt'), /^Sodium in the whole packet: about 480 mg\. One packet has 24% of the daily limit for salt\./)
+  assert.equal(ask(complete, 'energy'), 'Energy in the whole packet: about 576 kcal. One packet has 29% of the daily limit for energy.')
   assert.equal(ask(unclear, 'sugars'), 'Sugars, per serving: 4 g.')
   assert.equal(ask(complete, 'trans_fat'), 'Trans fat: the packet does not make the amount clear.')
   assert.match(ask(complete, 'fat', 'energy'), /Fat, per 100 g: 2 g\. Fat is low, per 100 g\. Energy/)
@@ -78,6 +79,23 @@ test('different or limited values are never made exact', () => {
   const bounded = extra => nutrientAnswers({ whole_packet: { data: { nutrients: [{ nutrient: 'fat', status: 'bounded', unit: 'g', ...extra }] } } }, ['fat'], translate.en, 'en')
   assert.match(bounded({ upper: { value: '3', inclusive: true } }), /about 3 g or less/)
   assert.match(bounded({ lower: { value: '1' }, upper: { value: '3' } }), /about 1 g to 3 g/)
+})
+
+test('daily limits use the numbers of the panel for every nutrient', () => {
+  const packet = (...nutrients) => ({ whole_packet: { data: { nutrients } } })
+  const say = (result, language = 'en') => tooMuch(result, translate[language], language)
+  const text = say(complete)
+  for (const part of ['72% of the daily limit for sugar', '24% of the daily limit for salt', '29% of the daily limit for energy', 'also counts natural sugar',
+    'does not make this clear: saturated fat, trans fat and fat.', 'Other food and drink today']) assert.ok(text.includes(part), `${part} in ${text}`)
+  assert.match(say(packet(total('fat', '25'))), /fat with about 2 and a half packets\./)
+  assert.match(say(packet(total('fat', '25')), 'te'), /రెండున్నర ప్యాకెట్లు/)
+  assert.match(say(packet(total('fat', '25')), 'hi'), /ढाई पैकेट/)
+  assert.match(say(packet(total('fat', '23'))), /about 2 and a half packets/)
+  assert.match(say(packet(total('fat', '30'))), /about 2 packets/)
+  assert.match(say(packet(total('added_sugars', '60'))), /^One packet alone reaches an adult’s daily limit for added sugars\./)
+  assert.match(say({ ...packet(total('fat', '20')), consumption: { data: { nutrients: [total('fat', '67')] } } }), /The amount you entered reaches the daily limit: 100%/)
+  assert.match(say(empty), /^The packet does not give enough information/)
+  assert.match(nutrientAnswers(complete, ['added_sugars'], translate.en, 'en'), /does not make the amount clear/)
 })
 
 test('allergen answers never say that a food is free of something', () => {
@@ -102,7 +120,7 @@ test('spoken text is complete and stays in its language', () => {
   for (const language of languages) for (const result of [complete, unclear, empty]) {
     const t = translate[language]
     const texts = [
-      resultSummary(result, ['wheat', 'milk', 'tree_nuts'], t, language), resultDetails(result, t, language), tooMuch(result, t),
+      resultSummary(result, ['wheat', 'milk', 'tree_nuts'], t, language), resultDetails(result, t, language), tooMuch(result, t, language),
       nutrientAnswers(result, ['sugars', 'added_sugars', 'salt', 'fat', 'saturated_fat', 'trans_fat', 'energy'], t, language),
       allergenAnswer(result, undefined, t, language), allergenAnswer(result, ['wheat', 'egg'], t, language), dateAnswer(result, t, language),
     ]

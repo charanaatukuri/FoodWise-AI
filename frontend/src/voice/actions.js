@@ -1,6 +1,6 @@
 import { modePath } from '../mode.js'
 import { nextRate } from './settings.js'
-import { allergenAnswer, dateAnswer, hasLimit, nutrientAnswers, resultDetails, resultSummary, tooMuch } from './summaries.js'
+import { allergenAnswer, dateAnswer, namesLimit, nutrientAnswers, resultDetails, resultSummary, tooMuch } from './summaries.js'
 
 // Maps each intent to an app action and returns the reply. say is a key in voiceLocales.js.
 // An answer about a result has tell(t, lang) instead, so it can be shown again in another language.
@@ -77,13 +77,13 @@ const actions = {
     return packetOpen(app) ? { say: 'packetOpen' } : open('/scan/ingredients', 'openedScan', app)
   },
   read_results: app => withResult(app, ({ result, allergies }) => ({
-    ...withNote(hasLimit(result), app, (t, lang) => resultSummary(result, allergies, t, lang)),
+    ...withNote(namesLimit(result), app, (t, lang) => resultSummary(result, allergies, t, lang)),
     ask: 'askDetails', question: { intent: 'read_details', slots: {} },
   })),
   read_details: app => withResult(app, ({ result }) => ({ tell: (t, lang) => resultDetails(result, t, lang) })),
   ask_nutrient: (app, { nutrients }) => withResult(app, ({ result }) =>
-    withNote(nutrients.includes('salt') && hasLimit(result), app, (t, lang) => nutrientAnswers(result, nutrients, t, lang))),
-  too_much: app => withResult(app, ({ result }) => withNote(hasLimit(result), app, t => tooMuch(result, t))),
+    withNote(namesLimit(result, nutrients), app, (t, lang) => nutrientAnswers(result, nutrients, t, lang))),
+  too_much: app => withResult(app, ({ result }) => withNote(namesLimit(result), app, (t, lang) => tooMuch(result, t, lang))),
   allergens: (app, { allergens }) => withResult(app, ({ result }) => ({ tell: (t, lang) => allergenAnswer(result, allergens, t, lang) })),
   expiry_date: app => withResult(app, ({ result }) => ({ tell: (t, lang) => dateAnswer(result, t, lang) })),
   type_label(app) {

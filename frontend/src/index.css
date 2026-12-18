@@ -191,7 +191,8 @@ summary { min-height: var(--tap); padding-block: .6rem; font-weight: 650; }
 .wise-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(11rem, 34%)), 1fr)); gap: .75rem; }
 .wise-levels > div { padding: .75rem 1rem; border: 2px solid var(--control); border-radius: .8rem; }
 .wise-levels dd { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
-.wise-levels .limit-detail { margin-top: .4rem; color: var(--ink); font-size: 1rem; font-weight: 400; }
+[aria-labelledby=limit-heading] dd { flex-wrap: nowrap; }
+.wise-levels dd.limit-detail { margin-top: .4rem; color: var(--ink); font-size: 1rem; font-weight: 400; }
 .wise-levels .number-check { flex-wrap: nowrap; margin-top: .4rem; font-size: 1rem; font-weight: 600; }
 .meter { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; margin-top: .35rem; }
 .meter > span { height: .55rem; border: 1px solid currentColor; border-radius: 1rem; overflow: hidden; background: var(--card); }

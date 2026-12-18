@@ -1,4 +1,5 @@
-import { everydayAmounts, dailySaltLimit, names, nutrientLevels, summaryLine } from '../chooseWisely.js'
+import { everydayAmounts, names, nutrientLevels, summaryLine } from '../chooseWisely.js'
+import { dailyLimitShares } from '../dailyLimits.js'
 import { countIngredients, countKey, declaredAllergens, familiarAmount, isEndDate, longDate } from '../labelFacts.js'
 import { allergyChoices, matchAllergies } from '../personalCheck.js'
 
@@ -20,12 +21,37 @@ function facts(result) {
   return { printed, packet, ...nutrientLevels(printed, packet, nutrition?.per_100, nutrition?.warnings) }
 }
 
-// Daily limits. Salt is the only one so far. The "How much is too much?" panel replaces this function.
-export const hasLimit = result => everydayAmounts(facts(result).packet).salt !== null
-function limitLine(result, t) {
-  const { salt } = everydayAmounts(facts(result).packet)
-  return salt && t('text.wiseSaltTotal', { ...salt, limit: dailySaltLimit })
+function limits(result) {
+  return dailyLimitShares(facts(result).packet, result.consumption?.data?.nutrients)
 }
+
+// The share that answers a question about one nutrient. Total sugar never answers a question about added sugar.
+const shareFor = (result, nutrient) => limits(result).shares.find(item => item.status === 'ok'
+  && (item.from === nutrient || item.nutrient === (nutrient === 'sugars' ? 'added_sugars' : nutrient))
+  && !(nutrient === 'added_sugars' && item.totalSugars))
+
+// True when an answer names a daily limit, so the doctor note can follow the first one.
+export const namesLimit = (result, nutrients) => nutrients
+  ? nutrients.some(nutrient => shareFor(result, nutrient)) : limits(result).first !== null
+
+const limitName = ({ nutrient, totalSugars }, t, lang) =>
+  t(`text.${totalSugars ? 'wiseSugar' : names[nutrient] ?? nutrient}`).toLocaleLowerCase(lang)
+
+// "2 and a half packets". Rounded down, as on the screen, so it never sounds like more than the limit.
+function spokenPackets(packets, t) {
+  const whole = Math.floor(packets)
+  return packets < 10 && packets - whole >= 0.5 ? t(`voice.half${whole}`) : t('voice.packets', { count: whole })
+}
+
+// The nutrient that reaches its limit first.
+function limitLine(result, t, lang) {
+  const { first } = limits(result)
+  if (!first) return null
+  const name = limitName(first, t, lang)
+  return first.band === 'over' ? t('text.limitLineOver', { name }) : t('voice.limitLine', { name, packets: spokenPackets(first.packets, t) })
+}
+
+const shareLine = (item, t, lang) => t('voice.share', { name: limitName(item, t, lang), percent: item.percent })
 
 function teaspoonLine(result, t) {
   const { sugar } = everydayAmounts(facts(result).packet)
@@ -67,7 +93,7 @@ export function resultSummary(result, allergies, t, lang) {
     t(`text.${line.key}`, { list: join(line.nutrients.map(nutrient => nutrientName(nutrient, t).toLocaleLowerCase(lang)), lang) }),
     levels.some(({ check }) => check) && t('text.wiseCheckNumbers'),
     unclear.length > 0 && t('voice.unclear', { list: join(unclear, lang) }),
-    limitLine(result, t),
+    limitLine(result, t, lang),
     ...labelAllergens(result, t, lang),
     end ? dateLine(end, t, lang) : t('voice.noDate'),
   ])
@@ -127,11 +153,13 @@ function nutrientAnswer(result, nutrient, t, lang) {
   const found = levels.find(item => item.nutrient === nutrient)
   const level = found && rated.includes(found.level) && t('voice.level', { name: nutrientName(nutrient, t),
     level: t(`text.wise_${found.level}`).toLocaleLowerCase(lang), basis: t(`text.${basis}`).toLocaleLowerCase(lang) })
+  const share = shareFor(result, nutrient)
   const lines = [
-    (nutrient === 'salt' && limitLine(result, t))
-      || (amount && t('voice.packetTotal', { name: t(`text.${total.nutrient}`), amount }))
+    (amount && t('voice.packetTotal', { name: t(`text.${total.nutrient}`), amount }))
       || printedLine(keys.map(key => printed.filter(row => row.nutrient === key)).find(list => list.length) ?? [], t, lang),
     nutrient === 'sugars' && teaspoonLine(result, t),
+    share && shareLine(share, t, lang),
+    share?.totalSugars && t('text.limitTotalSugars'),
     level,
     found?.check && t('text.wiseCheckNumbers'),
   ].filter(Boolean)
@@ -141,7 +169,21 @@ function nutrientAnswer(result, nutrient, t, lang) {
 export const nutrientAnswers = (result, nutrients, t, lang) =>
   nutrients.map(nutrient => nutrientAnswer(result, nutrient, t, lang)).join(' ')
 
-export const tooMuch = (result, t) => sentences([limitLine(result, t) ?? t('voice.saltUnknown'), t('voice.onlySalt')])
+// The headline, then every nutrient, then what could not be compared.
+export function tooMuch(result, t, lang) {
+  const { shares, first } = limits(result)
+  const known = shares.filter(item => item.status === 'ok')
+  const unknown = shares.filter(item => item.status !== 'ok').map(item => limitName(item, t, lang))
+  const eaten = first?.eatenPercent ?? null
+  return sentences([
+    limitLine(result, t, lang) ?? t('text.limitUnknownLine'),
+    eaten !== null && t(first.eatenOver ? 'text.limitEatenOver' : 'text.limitEaten', { percent: eaten }),
+    ...known.map(item => shareLine(item, t, lang)),
+    known.some(item => item.totalSugars) && t('text.limitTotalSugars'),
+    known.length > 0 && unknown.length > 0 && t('voice.unclear', { list: join(unknown, lang) }),
+    known.length > 0 && t('text.limitOtherFood'),
+  ])
+}
 
 // asked holds allergen keys that the user named. Without them the answer lists what the label declares.
 export function allergenAnswer(result, asked, t, lang) {

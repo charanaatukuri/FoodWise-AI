@@ -167,7 +167,7 @@ test('the doctor note follows only the first daily limit', () => {
   assert.match(spoken(read), /details\?$/)
   assert.doesNotMatch(spoken(run('too_much', app)), /average adult/)
   assert.equal(spoken(read), spoken(read))
-  assert.match(spoken(run('scan_label', app, { about: true })), /2 g salt/)
+  assert.match(spoken(run('scan_label', app, { about: true })), /daily limit for salt with about 2 and a half packets/)
   assert.equal(run('scan_label', { ...app, screen: name => app.screen(name) ?? (name === 'go_back' ? () => {} : undefined) }).say, 'packetOpen')
 })
 

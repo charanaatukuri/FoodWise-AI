@@ -959,7 +959,7 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Saved allergies are read first. Every allergen answer ends with the notice that a missing match proves nothing.
 - [x] The doctor note follows the first daily limit only.
 - [x] Checked in desktop Chrome against the running local backend, with a fake microphone and fake voices.
-- [ ] "How many can I eat?" compares only salt with a daily limit. The "How much is too much?" patch was not available. Once it is applied, replace `limitLine` and `tooMuch` in `frontend/src/voice/summaries.js`.
+- [x] "How many can I eat?" uses `dailyLimitShares` for every nutrient, with packets rounded down to a half.
 
 All voice strings for review, Phases 1 to 3:
 
