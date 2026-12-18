@@ -1,3 +1,4 @@
+import ChooseWisely from './ChooseWisely.jsx'
 import Icon from './Icon.jsx'
 import NutritionTable from './NutritionTable.jsx'
 import PrintedDates from './PrintedDates.jsx'
@@ -220,6 +221,7 @@ export default function TextAnalysisResult({ result, heading, t, photos }) {
   return <section className="analysis-result" aria-labelledby="analysis-result-heading">
     <h1 ref={heading} id="analysis-result-heading" tabIndex={-1}>{t('resultTitle')}</h1>
     <p className="intro">{t('manual')} {t('resultHelp')}</p>
+    <ChooseWisely printed={printed} packet={items(packet?.data?.nutrients)} t={t} />
     <Overview result={result} photos={photos} t={t} />
 
     <Section title="allergenTitle" section={allergens} t={t}>

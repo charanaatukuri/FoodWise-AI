@@ -660,3 +660,11 @@ Confirm Temurin 17.0.21.1+2 and the exact runtime directory in Wrapper output. F
 - [x] Passed 21 frontend tests and a browser walk-through in an environment that used stand-ins for Vite, React Router and i18next.
 - [ ] Run `npm test` and `npm run build` on Windows, then check all screens with the three services running.
 - [ ] Have Telugu and Hindi readers check the new interface strings.
+
+### Choose wisely summary (18 December 2026)
+
+- [x] Added a summary at the top of the analysis result in English, Telugu and Hindi, shared by standard and assisted mode. It rates sugar, salt, fat and saturated fat, and shows exact packet totals as teaspoons of sugar and a share of the daily salt limit.
+- [x] Kept the UK front-of-pack and WHO limits, with sources, in `frontend/src/chooseWisely.js`. Labels printed per 100 mL use the UK drinks limits and say "Judged as a drink". The UK large-portion limits are not applied.
+- [x] Passed 26 frontend tests and the production build on Windows. Rendered the result screen from real parser output in all three languages.
+- [ ] The parser reads "Sodium" but not a printed "Salt" row, so those labels show "Not found on the label" for salt.
+- [ ] Have Telugu and Hindi readers check the new strings.
