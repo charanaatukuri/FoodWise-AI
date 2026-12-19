@@ -5,7 +5,7 @@ import { textAnalysisLocale } from '../src/textAnalysisLocales.js'
 import { uiLocale } from '../src/uiLocales.js'
 import { choicesOf, replyText, runIntent, tellAll } from '../src/voice/actions.js'
 import { matchIntent } from '../src/voice/intents.js'
-import { loadVoiceSettings, nextRate, saveVoiceSettings } from '../src/voice/settings.js'
+import { loadVoiceSettings, mayListenForAnswer, nextRate, saveVoiceSettings } from '../src/voice/settings.js'
 import { pickVoice } from '../src/voice/speech.js'
 import { voiceLocale } from '../src/voiceLocales.js'
 
@@ -293,12 +293,12 @@ test('a voice always matches the language, and one on the device is preferred', 
 })
 
 test('voice starts off and survives broken or missing storage', () => {
-  const off = { enabled: true, explained: false, speak: false, autoRead: false, rate: 1 }
+  const off = { enabled: true, explained: false, speak: false, autoRead: false, autoAnswer: true, rate: 1 }
   const store = new Map()
   const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) }
   assert.deepEqual(loadVoiceSettings(storage), off)
-  assert.equal(saveVoiceSettings({ enabled: false, explained: true, speak: true, autoRead: true, rate: 0.85 }, storage), true)
-  assert.deepEqual(loadVoiceSettings(storage), { enabled: false, explained: true, speak: true, autoRead: true, rate: 0.85 })
+  assert.equal(saveVoiceSettings({ enabled: false, explained: true, speak: true, autoRead: true, autoAnswer: false, rate: 0.85 }, storage), true)
+  assert.deepEqual(loadVoiceSettings(storage), { enabled: false, explained: true, speak: true, autoRead: true, autoAnswer: false, rate: 0.85 })
   assert.deepEqual(loadVoiceSettings({ getItem: () => '{broken' }), off)
   assert.equal(loadVoiceSettings({ getItem: () => '{"rate":9}' }).rate, 1)
   const blocked = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('blocked') } }
@@ -306,7 +306,7 @@ test('voice starts off and survives broken or missing storage', () => {
   assert.doesNotThrow(() => saveVoiceSettings(off, blocked))
 })
 
-test('after two failed tries every screen offers three or four actions that work there', () => {
+test('a half-heard command and a second silence both offer three or four actions that work on the screen', () => {
   const on = (path, ...names) => screen({ path, screen: name => names.includes(name) ? () => {} : undefined })
   const screens = {
     home: on('/'), scan: on('/scan/ingredients', 'scan_barcode', 'take_photo', 'type_label', 'continue'),
@@ -317,6 +317,7 @@ test('after two failed tries every screen offers three or four actions that work
   }
   for (const [name, app] of Object.entries(screens)) {
     const reply = run('stuck', app)
+    assert.deepEqual(run('partly', app).options, reply.options, name)
     assert.ok(reply.options.length >= 3 && reply.options.length <= 4, name)
     assert.ok(reply.missed && reply.guess, name)
     assert.deepEqual(choicesOf(reply).map(({ number }) => number), reply.options.map((_, index) => index + 1))
@@ -333,4 +334,41 @@ test('two failed tries keep what was asked, but never old guesses', () => {
   const home = run('stuck', screen({ path: '/' }))
   assert.notDeepEqual(run('stuck', screen({ path: '/my-allergies', options: home.options, guess: true })).options, home.options)
   assert.equal(runIntent({ intent: 'number', slots: { number: 2 } }, screen({ path: '/', options: home.options })).say, 'openedType')
+})
+
+test('a half-heard command is never met with silence', () => {
+  const heard = { intent: 'unclear', options: [], guesses: [{ intent: 'go_home', slots: {} }, { intent: 'go_back', slots: {} }] }
+  const reply = runIntent(heard, screen({ path: '/my-allergies' }))
+  assert.equal(reply.say, 'partly')
+  assert.deepEqual(choicesOf(reply).map(({ number, label }) => [number, label]), [[1, 'say_go_home'], [2, 'say_go_back'], [3, 'say_scan_label'], [4, 'say_change_language']])
+  for (const language of languages) assert.ok(replyText(reply, translators[languages.indexOf(language)], language, true).startsWith({ en: 'I didn’t catch that fully', te: 'నాకు పూర్తిగా అర్థం కాలేదు', hi: 'पूरी बात समझ नहीं आई' }[language]))
+  // An open question keeps its yes and no buttons.
+  const question = { intent: 'read_results', slots: {} }
+  const kept = runIntent(heard, screen({ question }))
+  assert.deepEqual([kept.say, kept.keep], ['pressAnswer', true])
+})
+
+test('the microphone opens by itself only after a spoken question, and only once it has been pressed', () => {
+  const settings = { enabled: true, explained: true, speak: true, autoRead: false, autoAnswer: true, rate: 1 }
+  const now = { reply: { say: 'noResult', question: { intent: 'scan_label', slots: {} } }, spoken: true, pressed: true, visible: true, tries: 0 }
+  const may = (change = {}, preferences = {}) => mayListenForAnswer({ ...settings, ...preferences }, { ...now, ...change })
+  assert.equal(may(), true)
+  // Each of these alone keeps it closed.
+  for (const change of [{ pressed: false }, { spoken: false }, { visible: false }, { tries: 2 }]) assert.equal(may(change), false, JSON.stringify(change))
+  for (const off of [{ autoAnswer: false }, { enabled: false }, { explained: false }]) assert.equal(may({}, off), false, JSON.stringify(off))
+  // Numbered choices and a repeated question count. Plain replies do not.
+  const question = { intent: 'read_results', slots: {} }
+  for (const reply of [run('change_language', screen()), run('partly', screen()), run('partly', screen({ question })), run('scan_label', screen({ path: '/' }))]) assert.equal(may({ reply }), true, reply.say)
+  for (const reply of [run('go_home', screen()), run('help', screen()), run('no', screen({ question })), { say: 'silent', forget: true, keep: true, missed: true }, null]) {
+    assert.equal(may({ reply }), false, reply?.say)
+  }
+})
+
+test('someone who accepted the old microphone message sees the new one first', () => {
+  const stored = value => loadVoiceSettings({ getItem: () => JSON.stringify(value) })
+  const old = { enabled: true, explained: true, speak: true, autoRead: false, rate: 1 }
+  assert.deepEqual([stored(old).explained, stored(old).autoAnswer], [false, true])
+  assert.deepEqual([stored({ ...old, autoAnswer: true }).explained, stored({ ...old, autoAnswer: false }).autoAnswer], [true, false])
+  assert.ok(voiceLocale('en').explain.includes('After FoodWise asks you a question, it will listen for a few seconds for your answer.'))
+  for (const language of ['te', 'hi']) assert.match(voiceLocale(language).explain, { te: /ప్రశ్న అడిగిన తర్వాత, మీ సమాధానం కోసం కొన్ని సెకన్లు/, hi: /सवाल पूछेगा, तो आपके जवाब के लिए कुछ सेकंड/ }[language])
 })

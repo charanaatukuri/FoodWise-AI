@@ -11,6 +11,7 @@ import { allergenAnswer, compareAnswer, dateAnswer, namesLimit, nutrientAnswers,
 //   ask                a question added after the text
 //   options, question  matches to choose from by number, or the match that a yes runs
 //   forget             "say that again" skips it
+//   asks               it repeats an open question
 //   missed, keep       nothing was understood, so an open question stays open
 //   guess              the options are only likely actions, not an answer to a question
 //
@@ -87,10 +88,17 @@ function likely({ path, screen }) {
 }
 
 const actions = {
-  // Two tries in a row were not understood, so the user chooses by number instead.
+  // Something was heard, but not enough to act on. guesses are the actions that fit some of the words.
+  partly(app, { guesses = [] }) {
+    if (app.question) return { say: 'pressAnswer', asks: true, forget: true, keep: true, missed: true }
+    const asked = app.options.length > 0 && !app.guess
+    const all = [...guesses, ...likely(app)].filter((one, index, list) => list.findIndex(({ intent }) => intent === one.intent) === index)
+    return { say: 'partly', options: asked ? app.options : all.slice(0, 4), guess: !asked, forget: true, missed: true }
+  },
+  // Two tries in a row were silent, so the user chooses by number instead.
   // A question that is still open comes first.
   stuck(app) {
-    if (app.question) return { say: 'pressAnswer', forget: true, keep: true, missed: true }
+    if (app.question) return { say: 'pressAnswer', asks: true, forget: true, keep: true, missed: true }
     const asked = app.options.length > 0 && !app.guess
     return { say: 'stuck', options: asked ? app.options : likely(app), guess: !asked, forget: true, missed: true }
   },
@@ -221,8 +229,8 @@ const actions = {
 }
 
 // Returns null when there is nothing to say.
-export function runIntent({ intent, slots, options }, app) {
-  if (intent === 'unclear') return options.length ? offer(options) : { say: 'notCaught', forget: true, keep: true, missed: true }
+export function runIntent({ intent, slots, options, guesses }, app) {
+  if (intent === 'unclear') return options.length ? offer(options) : actions.partly(app, { guesses })
   if (intent === 'number') {
     const chosen = app.options[slots.number - 1]
     return chosen ? runIntent(chosen, app) : answer('noQuestion')

@@ -1280,3 +1280,43 @@ Small QR images, and QR images saved with a see-through background, were never r
 | Key | English | Telugu | Hindi |
 |---|---|---|---|
 | `barcodeUnread` | No code was found in this photo. Try a closer, sharper photo or type the number. | ఈ ఫోటోలో ఏ కోడ్ కనిపించలేదు. దగ్గరగా, స్పష్టంగా తీసిన ఫోటోను ఇవ్వండి లేదా సంఖ్యను టైప్ చేయండి. | इस फ़ोटो में कोई कोड नहीं मिला। पास से साफ़ फ़ोटो लें या नंबर लिखें। |
+
+### Voice listening in Edge, and Telugu and Hindi in English letters (19 December 2026)
+
+In Edge, "హోమ్ కి వెళ్ళు" was heard as "కి వెళ్ళు" and did nothing.
+
+- [x] The button said "Speak now" at once, but Edge opened the microphone 0.3 to 1.3 seconds later, so the first word could be lost. The button now says "Opening the microphone" until the browser reports that it is open.
+- [x] One-shot listening ended at the first pause, and Edge sometimes sends a final result with no words. FoodWise now listens without a break, ends after 1.5 seconds without new words or 10 seconds in all, and never lets an empty result or late error remove what was heard.
+- [x] The words appear as "You said: …" while the user speaks. Each transcript goes to the browser console as `[FoodWise voice]`, with its language and confidence. Nothing is stored or sent by FoodWise.
+- [x] In a short check, Edge 159 returned Telugu in Telugu script with punctuation. Confidence was always 0.5 for unfinished words and 1 for finished ones, and one guess came back although five were asked for. FoodWise therefore does not use the confidence.
+- [x] All guesses are tried, best first. Telugu and Hindi in English letters are compared by sound (`frontend/src/voice/sounds.js`), with extra spellings in `intents.js` and `words.js`. Joined words such as "homekivellu" are taken apart.
+- [x] After a question, a longer answer such as "అవును చెప్పు" is a yes. Yes and no together are never a yes. The button says "Press, then say yes or no".
+- [x] Anything heard but not understood gets numbered choices at once. An open question keeps its yes and no buttons.
+- [x] Passed: 212 frontend tests and the build. They cover over 300 phrases in four spellings, and unrelated sentences that must do nothing.
+- [x] Checked in headless Edge with a stand-in recognizer, in Telugu and Hindi.
+- [ ] Say the commands aloud in Edge and Chrome, in Telugu and Hindi. Read the console lines and add any spelling that is missed.
+- [ ] Have Telugu and Hindi readers check these strings and the new spellings in `frontend/test/voiceSpellings.test.js`:
+
+| Key | English | Telugu | Hindi |
+|---|---|---|---|
+| `opening` | Opening the microphone. Please wait | మైక్రోఫోన్ తెరుస్తున్నాను. కొంచెం ఆగండి | माइक्रोफ़ोन खुल रहा है। ज़रा रुकें |
+| `readyAnswer` | Press, then say yes or no | నొక్కి, అవును లేదా వద్దు అని చెప్పండి | दबाकर हाँ या नहीं बोलें |
+| `partly` | I didn’t catch that fully. Press a number, or say it. | నాకు పూర్తిగా అర్థం కాలేదు. ఒక అంకెను నొక్కండి లేదా చెప్పండి. | पूरी बात समझ नहीं आई। कोई नंबर दबाएँ या बोलें। |
+| `pressAnswer` | I didn’t catch that fully. Press yes or no on the screen. | నాకు పూర్తిగా అర్థం కాలేదు. తెరపై అవును లేదా వద్దు నొక్కండి. | पूरी बात समझ नहीं आई। स्क्रीन पर हाँ या नहीं दबाएँ। |
+
+### Listening for an answer without a press (19 December 2026)
+
+- [x] After FoodWise asks a yes or no question or offers numbered choices aloud, the microphone opens by itself for 6 seconds at most. A short, soft chime and "Listening… Say your answer" show it. The question and its buttons stay on screen.
+- [x] It never opens by itself before the user has pressed the microphone once since the page was opened, while speech is off, or in a hidden tab. It closes when the user presses the button, changes page or goes to another tab.
+- [x] After two answers in a row that were not understood, it waits for a press, because other people may be talking. No answer is not treated as a mistake.
+- [x] Voice settings has "Listen for my answer automatically", on by default. The first-press message explains it. Users who accepted the old message see the new one once before the microphone is used again.
+- [x] Passed: 217 frontend tests and the build. Checked in headless Edge with a stand-in recognizer. The real microphone was not used.
+- [ ] Try it aloud. Check that the chime is easy to hear and that 6 seconds is long enough.
+- [ ] Have Telugu and Hindi readers check these strings:
+
+| Key | English | Telugu | Hindi |
+|---|---|---|---|
+| `explain` | FoodWise needs the microphone to hear you. It listens after you press the button. After FoodWise asks you a question, it will listen for a few seconds for your answer. | మీ మాట వినడానికి ఫుడ్‌వైజ్‌కు మైక్రోఫోన్ కావాలి. మీరు బటన్ నొక్కిన తర్వాత వింటుంది. ఫుడ్‌వైజ్ మిమ్మల్ని ఒక ప్రశ్న అడిగిన తర్వాత, మీ సమాధానం కోసం కొన్ని సెకన్లు వింటుంది. | आपकी बात सुनने के लिए फ़ूडवाइज़ को माइक्रोफ़ोन चाहिए। यह बटन दबाने के बाद सुनता है। जब फ़ूडवाइज़ आपसे कोई सवाल पूछेगा, तो आपके जवाब के लिए कुछ सेकंड तक सुनेगा। |
+| `listeningAnswer` | Listening… Say your answer | వింటున్నాను… మీ సమాధానం చెప్పండి | सुन रहे हैं… अपना जवाब बोलें |
+| `settingAnswer` | Listen for my answer automatically | నా సమాధానాన్ని ఆటోమేటిక్‌గా వినండి | मेरा जवाब अपने आप सुनें |
+| `settingAnswerHelp` | After FoodWise asks you a question aloud, you hear a soft sound and it listens for up to 6 seconds. This starts only after you have pressed the microphone once. When this is off, it listens only after you press. | ఫుడ్‌వైజ్ మిమ్మల్ని ప్రశ్న అడిగిన తర్వాత ఒక మెల్లని శబ్దం వినిపిస్తుంది, అప్పుడు 6 సెకన్ల వరకు వింటుంది. మీరు ఒకసారి మైక్రోఫోన్ నొక్కిన తర్వాతే ఇది మొదలవుతుంది. ఇది ఆఫ్‌లో ఉంటే, మీరు నొక్కినప్పుడు మాత్రమే వింటుంది. | फ़ूडवाइज़ के बोलकर सवाल पूछने के बाद एक धीमी आवाज़ आती है और वह 6 सेकंड तक सुनता है। यह तभी शुरू होता है जब आप एक बार माइक्रोफ़ोन दबा चुके हों। यह बंद होने पर वह केवल दबाने के बाद सुनता है। |
