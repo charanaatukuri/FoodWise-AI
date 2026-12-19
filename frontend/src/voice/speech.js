@@ -34,29 +34,90 @@ async function loadVoices() {
   return synth.getVoices()
 }
 
-// Listens for one utterance. Resolves to { type: 'heard', text } or to
+// Edge and Chrome end one-shot listening at the first short pause, so FoodWise decides when the user has finished.
+export const silenceAfter = 1500
+export const longestTurn = 10000
+// The last words can come a moment after listening stops.
+const lastWords = 1000
+
+// The parts of a result as one sentence. Android repeats what it already sent at the start of the next part.
+function joined(parts) {
+  return parts.reduce((text, part) => {
+    const next = part.replace(/\s+/g, ' ').trim()
+    return !next || text.endsWith(next) ? text : next.startsWith(text) ? next : `${text} ${next}`
+  }, '')
+}
+
+// Every way to read the result: the best guess of each part first, then the second guess, and so on.
+export function readingsOf(results) {
+  const parts = Array.from(results, result => Array.from(result, ({ transcript, confidence }) => ({ text: transcript ?? '', confidence })))
+    .filter(guesses => guesses.some(({ text }) => text.trim()))
+  const most = Math.max(0, ...parts.map(guesses => guesses.length))
+  const texts = Array.from({ length: most }, (_, index) => joined(parts.map(guesses => (guesses[index] ?? guesses[0]).text)))
+  return { texts: [...new Set(texts)].filter(Boolean), confidence: parts.at(-1)?.[0].confidence ?? null }
+}
+
+// Listens for one turn. onOpen is called when the microphone is really open: words before that are lost.
+// onText gets the words so far. Resolves to { type: 'heard', text, texts } or to
 // { type: 'silent' | 'blocked' | 'offline' | 'language' | 'failed' | 'stopped' }.
-export function listen({ lang }) {
+export function listen({ lang, onOpen = () => {}, onText = () => {} }) {
   stop()
   return new Promise(resolve => {
     const recognition = new (Recognition())()
     let outcome = { type: 'silent' }
+    let opened = false
+    let quiet = null
+    let end = null
     const finish = value => {
+      clearTimeout(quiet)
+      clearTimeout(end)
       if (endListening === cancel) endListening = null
       resolve(value)
     }
     const cancel = () => { finish({ type: 'stopped' }); recognition.abort() }
+    const complete = () => {
+      clearTimeout(quiet)
+      clearTimeout(end)
+      end = setTimeout(() => { finish(outcome); recognition.abort() }, lastWords)
+      recognition.stop()
+    }
+    const open = () => {
+      if (opened) return
+      opened = true
+      clearTimeout(end)
+      end = setTimeout(complete, longestTurn)
+      onOpen()
+    }
     endListening = cancel
     recognition.lang = tags[lang]
-    recognition.continuous = false
-    recognition.interimResults = false
-    recognition.maxAlternatives = 1
+    recognition.continuous = true
+    recognition.interimResults = true
+    recognition.maxAlternatives = 5
+    recognition.onaudiostart = open
     recognition.onresult = event => {
-      const text = Array.from(event.results, result => result[0].transcript).join(' ').trim()
-      if (text) outcome = { type: 'heard', text }
+      if (endListening !== cancel) return
+      open()
+      const { texts, confidence } = readingsOf(event.results)
+      // Edge also sends results without any words. They must not remove what was heard.
+      if (!texts.length) return
+      const isFinal = Boolean(event.results[event.results.length - 1]?.isFinal)
+      // Only for checking in the browser's own console. Nothing is stored or sent.
+      console.info('[FoodWise voice]', { heard: texts[0], others: texts.slice(1), language: recognition.lang, confidence, final: isFinal })
+      if (texts[0] !== outcome.text) {
+        clearTimeout(quiet)
+        quiet = setTimeout(complete, silenceAfter)
+        onText(texts[0])
+      }
+      outcome = { type: 'heard', text: texts[0], texts }
     }
-    recognition.onerror = event => { outcome = { type: errors[event.error] ?? 'failed' } }
+    recognition.onerror = event => {
+      console.info('[FoodWise voice]', { error: event.error, language: recognition.lang })
+      // A connection that fails at the end must not lose what was heard.
+      if (outcome.type !== 'heard') outcome = { type: errors[event.error] ?? 'failed' }
+    }
     recognition.onend = () => finish(outcome)
+    // A browser that never reports an open microphone is still stopped.
+    end = setTimeout(complete, longestTurn)
     try {
       recognition.start()
     } catch {

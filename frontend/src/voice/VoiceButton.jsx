@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react'
 import Icon from '../Icon.jsx'
 import { useVoice } from './VoiceProvider.jsx'
 
-const icons = { ready: 'mic', listening: 'mic', thinking: 'info', speaking: 'speaker', missed: 'alert' }
+const icons = { ready: 'mic', opening: 'info', listening: 'mic', thinking: 'info', speaking: 'speaker', missed: 'alert' }
 
 // Always on screen unless voice is turned off. The words on the button give its state, so nothing depends on colour.
 export default function VoiceButton() {
-  const { supported, preferences, status, heard, text, choices, silent, explaining, t, press, start, choose, close } = useVoice()
+  const { supported, preferences, status, asking, heard, text, choices, silent, explaining, t, press, start, choose, close } = useVoice()
   const section = useRef(null)
   const panel = useRef(null)
   const button = useRef(null)
@@ -50,7 +50,7 @@ export default function VoiceButton() {
     <section ref={section} className="voice" aria-label={t('title')}>
       {/* First here and last on screen, so Tab goes from the button to the choices above it. */}
       {supported && <button ref={button} type="button" className={`voice-button voice-${status}`} onClick={press}>
-        <span className="voice-mic"><Icon name={icons[status]} /></span>{t(status)}</button>}
+        <span className="voice-mic"><Icon name={icons[status]} /></span>{t(asking && status === 'ready' ? 'readyAnswer' : status)}</button>}
       <div ref={panel} className={open ? 'voice-panel' : undefined}>
         {explaining && <>
           <h2 ref={explanation} tabIndex={-1}>{t('explainTitle')}</h2>
@@ -61,8 +61,10 @@ export default function VoiceButton() {
             <button type="button" className="secondary" onClick={leave(close)}>{t('notNow')}</button>
           </div>
         </>}
+        {/* The words so far change many times, so a screen reader hears only the finished sentence below. */}
+        {heard && status === 'listening' && <p className="voice-live">{t('youSaid', { text: heard })}</p>}
         <div aria-live="polite">
-          {heard && <p>{t('youSaid', { text: heard })}</p>}
+          {heard && status !== 'listening' && <p>{t('youSaid', { text: heard })}</p>}
           {text && <p className="voice-reply">{text}</p>}
           {silent && <p>{t('noVoice')}</p>}
         </div>

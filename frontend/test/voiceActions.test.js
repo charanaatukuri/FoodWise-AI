@@ -306,7 +306,7 @@ test('voice starts off and survives broken or missing storage', () => {
   assert.doesNotThrow(() => saveVoiceSettings(off, blocked))
 })
 
-test('after two failed tries every screen offers three or four actions that work there', () => {
+test('a half-heard command and a second silence both offer three or four actions that work on the screen', () => {
   const on = (path, ...names) => screen({ path, screen: name => names.includes(name) ? () => {} : undefined })
   const screens = {
     home: on('/'), scan: on('/scan/ingredients', 'scan_barcode', 'take_photo', 'type_label', 'continue'),
@@ -317,6 +317,7 @@ test('after two failed tries every screen offers three or four actions that work
   }
   for (const [name, app] of Object.entries(screens)) {
     const reply = run('stuck', app)
+    assert.deepEqual(run('partly', app).options, reply.options, name)
     assert.ok(reply.options.length >= 3 && reply.options.length <= 4, name)
     assert.ok(reply.missed && reply.guess, name)
     assert.deepEqual(choicesOf(reply).map(({ number }) => number), reply.options.map((_, index) => index + 1))
@@ -333,4 +334,16 @@ test('two failed tries keep what was asked, but never old guesses', () => {
   const home = run('stuck', screen({ path: '/' }))
   assert.notDeepEqual(run('stuck', screen({ path: '/my-allergies', options: home.options, guess: true })).options, home.options)
   assert.equal(runIntent({ intent: 'number', slots: { number: 2 } }, screen({ path: '/', options: home.options })).say, 'openedType')
+})
+
+test('a half-heard command is never met with silence', () => {
+  const heard = { intent: 'unclear', options: [], guesses: [{ intent: 'go_home', slots: {} }, { intent: 'go_back', slots: {} }] }
+  const reply = runIntent(heard, screen({ path: '/my-allergies' }))
+  assert.equal(reply.say, 'partly')
+  assert.deepEqual(choicesOf(reply).map(({ number, label }) => [number, label]), [[1, 'say_go_home'], [2, 'say_go_back'], [3, 'say_scan_label'], [4, 'say_change_language']])
+  for (const language of languages) assert.ok(replyText(reply, translators[languages.indexOf(language)], language, true).startsWith({ en: 'I didn’t catch that fully', te: 'నాకు పూర్తిగా అర్థం కాలేదు', hi: 'पूरी बात समझ नहीं आई' }[language]))
+  // An open question keeps its yes and no buttons.
+  const question = { intent: 'read_results', slots: {} }
+  const kept = runIntent(heard, screen({ question }))
+  assert.deepEqual([kept.say, kept.keep], ['pressAnswer', true])
 })

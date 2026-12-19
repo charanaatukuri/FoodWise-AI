@@ -122,7 +122,7 @@ Every result starts with one plain answer: do not eat this, harmful if you eat t
 
 ## Voice
 
-Press the voice button and speak in the app language. English, Telugu and Hindi each have their own commands. Ask "What can I say?" for examples. Every action also works by touch and keyboard. After two tries in a row that FoodWise cannot understand, it offers up to four numbered buttons. Press one or say its number.
+Press the voice button and speak in the app language. English, Telugu and Hindi each have their own commands. Ask "What can I say?" for examples. Every action also works by touch and keyboard. Wait for "Speak now", because the browser needs a moment to open the microphone. Your words appear as you speak, and FoodWise acts after a short silence. Telugu and Hindi also work in English letters, such as "homeki vellu". If FoodWise understands only part of a command, it offers up to four numbered buttons. Press one or say its number.
 
 Open "Voice settings" from the bottom of any page to turn voice off, to have results read without being asked, or to choose the speaking speed. The choices stay on the device.
 
@@ -131,6 +131,7 @@ Voice can open every screen, go home or back, add an allergy after you confirm i
 - Listening uses the browser's Web Speech API. A browser without it shows a short note in place of the button.
 - FoodWise never records, stores or receives audio. The browser may send it to its maker to turn it into text. Chrome normally does this, so listening there needs the internet.
 - The microphone needs `localhost` or HTTPS.
+- To check what was heard, open the browser console (F12). Each transcript is shown as `[FoodWise voice]`. It stays on the device.
 - Spoken replies need a voice for the language on the device. Without one, replies appear as text only.
 - Real Telugu, Hindi and English speech has not been tested on a phone yet. Recognition and voices depend on the device and browser.
 

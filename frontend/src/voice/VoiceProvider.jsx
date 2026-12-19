@@ -4,7 +4,7 @@ import i18n from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { basePath, isAssisted, modePath } from '../mode.js'
 import { choicesOf, replyText, runIntent } from './actions.js'
-import { matchIntent } from './intents.js'
+import { matchHeard } from './intents.js'
 import { loadVoiceSettings, saveVoiceSettings } from './settings.js'
 import { isSupported, listen, speak, stop } from './speech.js'
 
@@ -51,7 +51,7 @@ export default function VoiceProvider({ select, children }) {
   // preferences is what the settings screen shows. Work that waited for speech reads the ref, which is never out of date.
   const [preferences, setPreferences] = useState(() => loadVoiceSettings())
   const settings = useRef(preferences)
-  // Status: ready, listening, thinking, speaking or missed. silent means no voice was found for the reply.
+  // Status: ready, opening, listening, thinking, speaking or missed. silent means no voice was found for the reply.
   const [state, setState] = useState(quiet)
   const [explaining, setExplaining] = useState(false)
   // A new number makes every answer still on its way harmless.
@@ -155,11 +155,14 @@ export default function VoiceProvider({ select, children }) {
   async function hear() {
     const id = ++turn.current
     userTurn.current = true
-    setState({ ...quiet, status: 'listening' })
-    const outcome = await listen({ lang })
+    // "Speak now" is shown only when the microphone is open. Edge needs up to a second, and words before that are lost.
+    setState({ ...quiet, status: 'opening' })
+    const show = heard => { if (turn.current === id) setState({ ...quiet, status: 'listening', heard }) }
+    const outcome = await listen({ lang, onOpen: () => show(''), onText: show })
     if (turn.current !== id) return
-    const match = outcome.type === 'heard' ? matchIntent(outcome.text, lang) : null
-    const missed = match ? match.intent === 'unclear' && !match.options.length : outcome.type === 'silent'
+    const match = outcome.type === 'heard' ? matchHeard(outcome.texts, lang, Boolean(pending.current.question)) : null
+    // Words that were not understood get choices at once. Only silence needs a second try.
+    const missed = outcome.type === 'silent'
     misses.current = missed ? misses.current + 1 : 0
     const stuck = misses.current > 1 && { intent: 'stuck', slots: {} }
     if (!match) {
@@ -168,7 +171,7 @@ export default function VoiceProvider({ select, children }) {
     }
     setState({ ...quiet, status: 'thinking', heard: outcome.text })
     await pause()
-    if (turn.current === id) await act(stuck || match, outcome.text)
+    if (turn.current === id) await act(match, outcome.text)
   }
 
   useEffect(() => {
@@ -184,6 +187,7 @@ export default function VoiceProvider({ select, children }) {
 
   const voice = {
     ...state, supported: isSupported().listen, explaining, t,
+    asking: Boolean(state.reply && (state.reply.question || (state.reply.keep && pending.current.question))),
     text: state.reply && replyText(state.reply, app, lang, true),
     choices: state.reply ? choicesOf({ ...state.reply, ...(state.reply.keep && pending.current) }) : [],
     preferences,
@@ -202,7 +206,7 @@ export default function VoiceProvider({ select, children }) {
     },
     press() {
       if (!settings.current.explained) setExplaining(true)
-      else if (state.status === 'listening') reset()
+      else if (['opening', 'listening'].includes(state.status)) reset()
       else hear()
     },
     // Accepting the message is the first use of the microphone, so spoken replies turn on with it.
