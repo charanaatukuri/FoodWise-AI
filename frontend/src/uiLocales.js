@@ -42,7 +42,7 @@ const copy = [
   ['cameraBlocked', 'The camera could not be opened. Use a photo of the barcode or type the number.', 'కెమెరా తెరవలేకపోయాం. బార్‌కోడ్ ఫోటోను ఇవ్వండి లేదా సంఖ్యను టైప్ చేయండి.', 'कैमरा नहीं खुल सका। बारकोड की फ़ोटो दें या नंबर लिखें।'],
   ['useCamera', 'Use the camera', 'కెమెరా వాడండి', 'कैमरा इस्तेमाल करें'],
   ['barcodePhoto', 'Choose a barcode photo', 'బార్‌కోడ్ ఫోటోను ఎంచుకోండి', 'बारकोड की फ़ोटो चुनें'],
-  ['barcodeUnread', 'No barcode could be read in this photo. Try a closer, sharper photo or type the number.', 'ఈ ఫోటోలో బార్‌కోడ్ చదవలేకపోయాం. దగ్గరగా, స్పష్టంగా తీసిన ఫోటోను ఇవ్వండి లేదా సంఖ్యను టైప్ చేయండి.', 'इस फ़ोटो में बारकोड नहीं पढ़ा जा सका। पास से साफ़ फ़ोटो लें या नंबर लिखें।'],
+  ['barcodeUnread', 'No code was found in this photo. Try a closer, sharper photo or type the number.', 'ఈ ఫోటోలో ఏ కోడ్ కనిపించలేదు. దగ్గరగా, స్పష్టంగా తీసిన ఫోటోను ఇవ్వండి లేదా సంఖ్యను టైప్ చేయండి.', 'इस फ़ोटो में कोई कोड नहीं मिला। पास से साफ़ फ़ोटो लें या नंबर लिखें।'],
   ['barcodeNumber', 'Or type the number under the barcode', 'లేదా బార్‌కోడ్ కింద ఉన్న సంఖ్యను టైప్ చేయండి', 'या बारकोड के नीचे का नंबर लिखें'],
   ['badBarcode', 'Check the number. It has 8, 12 or 13 digits.', 'సంఖ్యను సరిచూడండి. అందులో 8, 12 లేదా 13 అంకెలు ఉంటాయి.', 'नंबर जाँचें। इसमें 8, 12 या 13 अंक होते हैं।'],
   ['findProduct', 'Find product', 'ఉత్పత్తిని వెతకండి', 'उत्पाद खोजें'],
