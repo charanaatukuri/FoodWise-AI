@@ -125,8 +125,8 @@ export default function App() {
         <span lang="te">మీ భాషను ఎంచుకోండి</span>
         <span lang="hi">अपनी भाषा चुनें</span>
       </h1>
-      <div className="actions">{Object.entries(languages).map(([code, name]) =>
-        <button key={code} type="button" className="secondary" lang={code} onClick={() => select(code)}>{name}</button>)}
+      <div className="choices">{Object.entries(languages).map(([code, name]) =>
+        <button key={code} type="button" className="secondary" lang={code} onClick={() => select(code)}>{name}<Icon name="next" /></button>)}
       </div>
     </main>
   }

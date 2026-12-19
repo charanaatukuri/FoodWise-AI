@@ -1218,3 +1218,17 @@ A barcode scan of "Maaza Refresh Mango Drink" (8901764175022, 150 ml) said "We c
 - [x] An allergy check that did not finish rules out only the green answer. A red or amber answer stays and gets the allergy line as an extra reason. With no saved allergies, the check is never mentioned.
 - [x] Barcode products already used their values per 100 ml and the pack size. Tests now cover this: 10.7 g of sugar per 100 ml is Medium, and 150 ml holds 16 g, which is 32% of the daily limit.
 - [x] Restart the AI service to see the change.
+
+### Visual redesign (19 December 2026)
+
+Every screen uses one design. Wording, routes, voice commands and test expectations are unchanged.
+
+- [x] All colours, sizes, corners, shadows and spacing are CSS variables at the top of `frontend/src/index.css`, with matching Tailwind theme tokens.
+- [x] Noto Sans covers English, Telugu and Hindi. The three `@fontsource-variable` packages (OFL-1.1) are served with the app, without a CDN. Installed with the user's approval.
+- [x] Home has one main card, "Scan Packaged Food". The result opens with the verdict, and its reasons link to the panels. All panels share one card style, and "How much is too much?" has bars where a full bar is one day's limit.
+- [x] The microphone is a large circle on a solid bar at the bottom of the screen. Rings show that it is listening. They pulse in normal mode and stay still in assisted mode and with reduced motion.
+- [x] Windows high contrast themes and the "more contrast" setting are supported.
+- [x] Checked in headless desktop Chrome at 390 and 1280 px: 20 screens and states in English, Telugu and Hindi. Assisted mode was checked in all three languages at 390 px and in Telugu at 1280 px. High contrast was checked in English at 390 px and Telugu at 1280 px.
+- [x] No screen scrolls sideways. The lowest text contrast measured is 5.7 to 1, and 4.5 to 1 is needed. Every Tab stop has a visible focus ring and stays clear of the voice bar.
+- [ ] Check on a real Android phone, with a screen reader and with a Windows high contrast theme.
+
