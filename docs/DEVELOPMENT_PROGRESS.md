@@ -1303,3 +1303,20 @@ In Edge, "హోమ్ కి వెళ్ళు" was heard as "కి వెళ
 | `readyAnswer` | Press, then say yes or no | నొక్కి, అవును లేదా వద్దు అని చెప్పండి | दबाकर हाँ या नहीं बोलें |
 | `partly` | I didn’t catch that fully. Press a number, or say it. | నాకు పూర్తిగా అర్థం కాలేదు. ఒక అంకెను నొక్కండి లేదా చెప్పండి. | पूरी बात समझ नहीं आई। कोई नंबर दबाएँ या बोलें। |
 | `pressAnswer` | I didn’t catch that fully. Press yes or no on the screen. | నాకు పూర్తిగా అర్థం కాలేదు. తెరపై అవును లేదా వద్దు నొక్కండి. | पूरी बात समझ नहीं आई। स्क्रीन पर हाँ या नहीं दबाएँ। |
+
+### Listening for an answer without a press (19 December 2026)
+
+- [x] After FoodWise asks a yes or no question or offers numbered choices aloud, the microphone opens by itself for 6 seconds at most. A short, soft chime and "Listening… Say your answer" show it. The question and its buttons stay on screen.
+- [x] It never opens by itself before the user has pressed the microphone once since the page was opened, while speech is off, or in a hidden tab. It closes when the user presses the button, changes page or goes to another tab.
+- [x] After two answers in a row that were not understood, it waits for a press, because other people may be talking. No answer is not treated as a mistake.
+- [x] Voice settings has "Listen for my answer automatically", on by default. The first-press message explains it. Users who accepted the old message see the new one once before the microphone is used again.
+- [x] Passed: 217 frontend tests and the build. Checked in headless Edge with a stand-in recognizer. The real microphone was not used.
+- [ ] Try it aloud. Check that the chime is easy to hear and that 6 seconds is long enough.
+- [ ] Have Telugu and Hindi readers check these strings:
+
+| Key | English | Telugu | Hindi |
+|---|---|---|---|
+| `explain` | FoodWise needs the microphone to hear you. It listens after you press the button. After FoodWise asks you a question, it will listen for a few seconds for your answer. | మీ మాట వినడానికి ఫుడ్‌వైజ్‌కు మైక్రోఫోన్ కావాలి. మీరు బటన్ నొక్కిన తర్వాత వింటుంది. ఫుడ్‌వైజ్ మిమ్మల్ని ఒక ప్రశ్న అడిగిన తర్వాత, మీ సమాధానం కోసం కొన్ని సెకన్లు వింటుంది. | आपकी बात सुनने के लिए फ़ूडवाइज़ को माइक्रोफ़ोन चाहिए। यह बटन दबाने के बाद सुनता है। जब फ़ूडवाइज़ आपसे कोई सवाल पूछेगा, तो आपके जवाब के लिए कुछ सेकंड तक सुनेगा। |
+| `listeningAnswer` | Listening… Say your answer | వింటున్నాను… మీ సమాధానం చెప్పండి | सुन रहे हैं… अपना जवाब बोलें |
+| `settingAnswer` | Listen for my answer automatically | నా సమాధానాన్ని ఆటోమేటిక్‌గా వినండి | मेरा जवाब अपने आप सुनें |
+| `settingAnswerHelp` | After FoodWise asks you a question aloud, you hear a soft sound and it listens for up to 6 seconds. This starts only after you have pressed the microphone once. When this is off, it listens only after you press. | ఫుడ్‌వైజ్ మిమ్మల్ని ప్రశ్న అడిగిన తర్వాత ఒక మెల్లని శబ్దం వినిపిస్తుంది, అప్పుడు 6 సెకన్ల వరకు వింటుంది. మీరు ఒకసారి మైక్రోఫోన్ నొక్కిన తర్వాతే ఇది మొదలవుతుంది. ఇది ఆఫ్‌లో ఉంటే, మీరు నొక్కినప్పుడు మాత్రమే వింటుంది. | फ़ूडवाइज़ के बोलकर सवाल पूछने के बाद एक धीमी आवाज़ आती है और वह 6 सेकंड तक सुनता है। यह तभी शुरू होता है जब आप एक बार माइक्रोफ़ोन दबा चुके हों। यह बंद होने पर वह केवल दबाने के बाद सुनता है। |

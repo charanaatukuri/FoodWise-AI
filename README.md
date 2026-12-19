@@ -124,12 +124,13 @@ Every result starts with one plain answer: do not eat this, harmful if you eat t
 
 Press the voice button and speak in the app language. English, Telugu and Hindi each have their own commands. Ask "What can I say?" for examples. Every action also works by touch and keyboard. Wait for "Speak now", because the browser needs a moment to open the microphone. Your words appear as you speak, and FoodWise acts after a short silence. Telugu and Hindi also work in English letters, such as "homeki vellu". If FoodWise understands only part of a command, it offers up to four numbered buttons. Press one or say its number.
 
-Open "Voice settings" from the bottom of any page to turn voice off, to have results read without being asked, or to choose the speaking speed. The choices stay on the device.
+Open "Voice settings" from the bottom of any page to turn voice off, to have results read without being asked, to choose whether FoodWise listens for your answer by itself, or to choose the speaking speed. The choices stay on the device.
 
 Voice can open every screen, go home or back, add an allergy after you confirm it, change the language, turn simple mode on or off, and speak slower or faster. It can also read a result and answer questions about nutrients, allergens and dates. On the scan page it can open the barcode camera, turn or replace the last photo, read the label, analyze it and compare two packets. A label photo still needs one press: voice moves to the photo button and says its name.
 
 - Listening uses the browser's Web Speech API. A browser without it shows a short note in place of the button.
 - FoodWise never records, stores or receives audio. The browser may send it to its maker to turn it into text. Chrome normally does this, so listening there needs the internet.
+- After FoodWise asks a question aloud, it listens for your answer for up to 6 seconds, after a soft chime. This starts only once you have pressed the microphone since opening the page, and can be turned off.
 - The microphone needs `localhost` or HTTPS.
 - To check what was heard, open the browser console (F12). Each transcript is shown as `[FoodWise voice]`. It stays on the device.
 - Spoken replies need a voice for the language on the device. Without one, replies appear as text only.

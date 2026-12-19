@@ -37,6 +37,8 @@ async function loadVoices() {
 // Edge and Chrome end one-shot listening at the first short pause, so FoodWise decides when the user has finished.
 export const silenceAfter = 1500
 export const longestTurn = 10000
+// How long the microphone stays open for an answer that the user did not press for.
+export const longestAnswer = 6000
 // The last words can come a moment after listening stops.
 const lastWords = 1000
 
@@ -57,10 +59,29 @@ export function readingsOf(results) {
   return { texts: [...new Set(texts)].filter(Boolean), confidence: parts.at(-1)?.[0].confidence ?? null }
 }
 
+// Two short, soft notes that say "I am listening". Without sound, the words on screen still say it.
+export function chime() {
+  try {
+    const audio = new (globalThis.AudioContext ?? globalThis.webkitAudioContext)()
+    const notes = [[660, 0], [880, .11]].map(([pitch, start]) => {
+      const [note, volume] = [audio.createOscillator(), audio.createGain()]
+      note.frequency.value = pitch
+      volume.gain.setValueAtTime(0, audio.currentTime + start)
+      volume.gain.linearRampToValueAtTime(.07, audio.currentTime + start + .02)
+      volume.gain.linearRampToValueAtTime(0, audio.currentTime + start + .14)
+      note.connect(volume).connect(audio.destination)
+      note.start(audio.currentTime + start)
+      note.stop(audio.currentTime + start + .15)
+      return note
+    })
+    notes.at(-1).onended = () => audio.close()
+  } catch { /* No sound on this device. */ }
+}
+
 // Listens for one turn. onOpen is called when the microphone is really open: words before that are lost.
-// onText gets the words so far. Resolves to { type: 'heard', text, texts } or to
+// longest is the most time that the microphone stays open. onText gets the words so far. Resolves to { type: 'heard', text, texts } or to
 // { type: 'silent' | 'blocked' | 'offline' | 'language' | 'failed' | 'stopped' }.
-export function listen({ lang, onOpen = () => {}, onText = () => {} }) {
+export function listen({ lang, longest = longestTurn, onOpen = () => {}, onText = () => {} }) {
   stop()
   return new Promise(resolve => {
     const recognition = new (Recognition())()
@@ -84,8 +105,6 @@ export function listen({ lang, onOpen = () => {}, onText = () => {} }) {
     const open = () => {
       if (opened) return
       opened = true
-      clearTimeout(end)
-      end = setTimeout(complete, longestTurn)
       onOpen()
     }
     endListening = cancel
@@ -93,7 +112,12 @@ export function listen({ lang, onOpen = () => {}, onText = () => {} }) {
     recognition.continuous = true
     recognition.interimResults = true
     recognition.maxAlternatives = 5
-    recognition.onaudiostart = open
+    recognition.onaudiostart = () => {
+      if (opened || endListening !== cancel) return
+      clearTimeout(end)
+      end = setTimeout(complete, longest)
+      open()
+    }
     recognition.onresult = event => {
       if (endListening !== cancel) return
       open()
@@ -117,7 +141,7 @@ export function listen({ lang, onOpen = () => {}, onText = () => {} }) {
     }
     recognition.onend = () => finish(outcome)
     // A browser that never reports an open microphone is still stopped.
-    end = setTimeout(complete, longestTurn)
+    end = setTimeout(complete, longest)
     try {
       recognition.start()
     } catch {

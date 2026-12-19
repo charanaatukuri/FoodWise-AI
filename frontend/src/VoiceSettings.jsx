@@ -29,6 +29,7 @@ export default function VoiceSettings() {
     {/* Reading aloud without being asked is itself a request for speech. */}
     <Switch name="settingAuto" on={preferences.autoRead} disabled={off}
       onChange={autoRead => set(autoRead ? { autoRead, speak: true } : { autoRead })} t={t} />
+    <Switch name="settingAnswer" on={preferences.autoAnswer} disabled={off} onChange={autoAnswer => set({ autoAnswer })} t={t} />
     <fieldset className="setting speeds" disabled={off}>
       <legend>{t('settingSpeed')}</legend>
       <div>{rates.map((rate, index) => <label key={rate}>

@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { basePath, isAssisted, modePath } from '../mode.js'
 import { choicesOf, replyText, runIntent } from './actions.js'
 import { matchHeard } from './intents.js'
-import { loadVoiceSettings, saveVoiceSettings } from './settings.js'
-import { isSupported, listen, speak, stop } from './speech.js'
+import { loadVoiceSettings, mayListenForAnswer, saveVoiceSettings } from './settings.js'
+import { chime, isSupported, listen, longestAnswer, speak, stop } from './speech.js'
 
 // The default lets a screen be shown on its own, without voice.
 const VoiceActionsContext = createContext({ screens: new Set(), announce() {} })
@@ -51,7 +51,7 @@ export default function VoiceProvider({ select, children }) {
   // preferences is what the settings screen shows. Work that waited for speech reads the ref, which is never out of date.
   const [preferences, setPreferences] = useState(() => loadVoiceSettings())
   const settings = useRef(preferences)
-  // Status: ready, opening, listening, thinking, speaking or missed. silent means no voice was found for the reply.
+  // Status: ready, opening, listening, thinking, speaking or missed. answering: the microphone opened by itself. silent means no voice was found for the reply.
   const [state, setState] = useState(quiet)
   const [explaining, setExplaining] = useState(false)
   // A new number makes every answer still on its way harmless.
@@ -60,6 +60,12 @@ export default function VoiceProvider({ select, children }) {
   const pending = useRef({ options: [], question: null })
   // Tries in a row that were not understood.
   const misses = useRef(0)
+  // The microphone never opens by itself before the user has pressed it once on this page.
+  const pressed = useRef(false)
+  // True while the microphone is open without a press.
+  const answerOpen = useRef(false)
+  // Answers in a row that were heard without a press and not understood.
+  const tries = useRef(0)
   const last = useRef(null)
   const toldNoVoice = useRef(new Set())
   const keepMode = useRef(null)
@@ -96,6 +102,14 @@ export default function VoiceProvider({ select, children }) {
     return () => window.removeEventListener('pagehide', stop)
   }, [])
 
+  // A microphone that opened by itself closes when the user goes to another tab or page.
+  useEffect(() => {
+    const leave = () => { if (document.hidden && answerOpen.current) stop() }
+    document.addEventListener('visibilitychange', leave)
+    return () => document.removeEventListener('visibilitychange', leave)
+  }, [])
+  useEffect(() => { if (answerOpen.current) stop() }, [location])
+
   // An older history entry may belong to the other mode.
   useEffect(() => {
     const wanted = keepMode.current
@@ -121,6 +135,35 @@ export default function VoiceProvider({ select, children }) {
     const silent = outcome === 'noVoice' && !toldNoVoice.current.has(language)
     if (silent) toldNoVoice.current.add(language)
     setState({ status: resting, heard, reply, silent })
+    if (isSupported().listen && mayListenForAnswer(settings.current,
+      { reply, spoken: outcome === 'done', pressed: pressed.current, visible: !document.hidden, tries: tries.current })) await hearAnswer({ status: resting, heard, reply, silent })
+  }
+
+  // Opens the microphone for the answer to a question that FoodWise has just asked. The question stays on screen.
+  async function hearAnswer(asked) {
+    const id = ++turn.current
+    userTurn.current = true
+    const show = (status, heard) => { if (turn.current === id) setState({ ...asked, status, heard, answering: true }) }
+    show('opening', '')
+    answerOpen.current = true
+    const outcome = await listen({ lang: i18n.language, longest: longestAnswer, onOpen: () => { chime(); show('listening', '') }, onText: heard => show('listening', heard) })
+    answerOpen.current = false
+    if (turn.current !== id) return
+    userTurn.current = false
+    // No answer is no mistake. The question and its buttons stay.
+    if (outcome.type !== 'heard') return setState(asked)
+    const match = matchHeard(outcome.texts, i18n.language, Boolean(pending.current.question))
+    tries.current = match.intent === 'unclear' ? tries.current + 1 : 0
+    await take(match, outcome.text)
+  }
+
+  // Shows what was heard for a moment, then acts on it.
+  async function take(match, heard) {
+    const id = turn.current
+    userTurn.current = true
+    setState({ ...quiet, status: 'thinking', heard })
+    await pause()
+    if (turn.current === id) await act(match, heard)
   }
 
   async function act(match, heard) {
@@ -154,13 +197,16 @@ export default function VoiceProvider({ select, children }) {
 
   async function hear() {
     const id = ++turn.current
+    const language = i18n.language
+    pressed.current = true
+    tries.current = 0
     userTurn.current = true
     // "Speak now" is shown only when the microphone is open. Edge needs up to a second, and words before that are lost.
     setState({ ...quiet, status: 'opening' })
     const show = heard => { if (turn.current === id) setState({ ...quiet, status: 'listening', heard }) }
-    const outcome = await listen({ lang, onOpen: () => show(''), onText: show })
+    const outcome = await listen({ lang: language, onOpen: () => show(''), onText: show })
     if (turn.current !== id) return
-    const match = outcome.type === 'heard' ? matchHeard(outcome.texts, lang, Boolean(pending.current.question)) : null
+    const match = outcome.type === 'heard' ? matchHeard(outcome.texts, language, Boolean(pending.current.question)) : null
     // Words that were not understood get choices at once. Only silence needs a second try.
     const missed = outcome.type === 'silent'
     misses.current = missed ? misses.current + 1 : 0
@@ -169,9 +215,7 @@ export default function VoiceProvider({ select, children }) {
       if (stuck) return act(stuck, '')
       return respond({ say: outcome.type, forget: true, keep: true, missed: outcome.type === 'silent' }, '')
     }
-    setState({ ...quiet, status: 'thinking', heard: outcome.text })
-    await pause()
-    if (turn.current === id) await act(match, outcome.text)
+    await take(match, outcome.text)
   }
 
   useEffect(() => {
@@ -193,7 +237,7 @@ export default function VoiceProvider({ select, children }) {
     preferences,
     // Turning voice off also ends anything it is doing.
     configure(next) {
-      if (next.enabled === false) {
+      if (next.enabled === false || (next.autoAnswer === false && state.answering)) {
         setExplaining(false)
         reset()
       }
@@ -206,7 +250,14 @@ export default function VoiceProvider({ select, children }) {
     },
     press() {
       if (!settings.current.explained) setExplaining(true)
-      else if (['opening', 'listening'].includes(state.status)) reset()
+      else if (['opening', 'listening'].includes(state.status)) {
+        if (!state.answering) return reset()
+        // Closes the microphone, but not the question.
+        turn.current += 1
+        userTurn.current = false
+        stop()
+        setState({ ...state, status: 'ready', heard: '', answering: false })
+      }
       else hear()
     },
     // Accepting the message is the first use of the microphone, so spoken replies turn on with it.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
-import { listen, longestTurn, readingsOf, silenceAfter, stop } from '../src/voice/speech.js'
+import { chime, listen, longestAnswer, longestTurn, readingsOf, silenceAfter, stop } from '../src/voice/speech.js'
 
 // A stand-in for the browser's recognizer. It sends what Edge was seen to send: results that grow, a fixed
 // confidence of 0.5 until a part is final, and sometimes a final result without any words.
@@ -107,4 +107,52 @@ test('parts of a result are joined, and Android repeats are not', () => {
   assert.deepEqual(read([''], ['అవును']), ['అవును'])
   assert.deepEqual(read(['home ki', 'hum ki'], ['pellu', 'vellu']), ['home ki pellu', 'hum ki vellu'])
   assert.deepEqual(read(['']), [])
+})
+
+test('the microphone closes six seconds after it opened for an answer, also while someone talks', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  assert.equal(longestAnswer, 6000)
+  const turn = listen({ lang: 'te', longest: longestAnswer })
+  mic.onaudiostart()
+  for (let time = 0; time < 5000; time += 1000) {
+    t.mock.timers.tick(1000)
+    mic.say(`మాట ${time}`)
+  }
+  t.mock.timers.tick(999)
+  assert.deepEqual(mic.calls, ['start'])
+  t.mock.timers.tick(1)
+  assert.deepEqual(mic.calls, ['start', 'stop'])
+  mic.onend()
+  await turn
+})
+
+test('a browser that does not report an open microphone gets no extra time', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const turn = listen({ lang: 'te', longest: longestAnswer })
+  t.mock.timers.tick(5000)
+  mic.say('అవును')
+  t.mock.timers.tick(1000)
+  assert.deepEqual(mic.calls, ['start', 'stop'])
+  mic.onend()
+  assert.equal((await turn).text, 'అవును')
+})
+
+test('the chime is short and soft, and a device without sound is no problem', () => {
+  const before = globalThis.AudioContext
+  const [ends, levels] = [[], []]
+  const gain = { setValueAtTime() {}, linearRampToValueAtTime: value => levels.push(value) }
+  globalThis.AudioContext = class {
+    currentTime = 0
+    createOscillator() { const note = { frequency: {}, connect: to => to, start() {}, stop: time => { ends.push(time); queueMicrotask(() => note.onended?.()) } }; return note }
+    createGain() { return { gain, connect: to => to } }
+    close() {}
+  }
+  try {
+    chime()
+    assert.ok(Math.max(...ends) < .3 && Math.max(...levels) <= .1)
+    globalThis.AudioContext = undefined
+    assert.doesNotThrow(chime)
+  } finally {
+    globalThis.AudioContext = before
+  }
 })
