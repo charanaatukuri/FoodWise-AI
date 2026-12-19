@@ -17,16 +17,8 @@ export function flipped({ grey, width, height }) {
   return picture(out, width, height)
 }
 
-// Half the size. Square codes are large enough for this, and it is four times faster.
-export function halved({ grey, width, height }) {
-  const [w, h] = [width >> 1, height >> 1]
-  const out = new Uint8ClampedArray(w * h)
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const at = 2 * y * width + 2 * x
-    out[y * w + x] = (grey[at] + grey[at + 1] + grey[at + width] + grey[at + width + 1]) / 4
-  }
-  return picture(out, w, h)
-}
+// Dark and light swapped, for a white code on a dark pack.
+export const inverted = ({ grey, width, height }) => picture(grey.map(value => 255 - value), width, height)
 
 // Laptop cameras cannot focus on something close, so the bars are blurred. The bars look the same in every row:
 // averaging 21 rows removes the noise, and raising each point above its surroundings makes the edges sharp again.

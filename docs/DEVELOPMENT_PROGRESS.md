@@ -1260,3 +1260,23 @@ The camera did not read barcodes that a photo upload could read. Generated camer
 | `switchCamera` | Switch camera | కెమెరా మార్చండి | कैमरा बदलें |
 | `lightOn` | Turn on the light | లైట్ ఆన్ చేయండి | लाइट चालू करें |
 | `lightOff` | Turn off the light | లైట్ ఆఫ్ చేయండి | लाइट बंद करें |
+
+### QR codes in uploaded photos (19 December 2026)
+
+Small QR images, and QR images saved with a see-through background, were never read. They gave "no barcode could be read".
+
+- [x] Cause 1: every picture was halved before looking for a QR code, and small ones were never enlarged. The squares of a 3-pixel QR code became 1.5 pixels.
+- [x] Cause 2: a see-through background became black, so the code was black on black.
+- [x] Also: only one way to separate dark from light was used, at three sizes. QR codes were looked for last, after several seconds of striped readings. On a browser with its own reader, a QR code without a product number was dropped if zxing could not read it.
+- [x] Not a cause: the striped-only format hints made no difference to the QR reader, and the striped checks were never used on QR codes. The hints are now separate anyway.
+- [x] Now QR codes are looked for early, at eight sizes and with both zxing binarizers. Small images are enlarged, the background is filled with white, and white-on-dark codes are tried. The camera uses the same reader and other sizes.
+- [x] Text that starts with `01` or `(01)`, as some packs use, also gives the product number.
+- [x] 18 test pictures are in `frontend/test/fixtures/qr`. Run `node scripts/make-qr-fixtures.js` from `frontend` to draw them again.
+- [x] In 60 generated phone photos with random size, angle, blur and noise, 55 were read correctly, against 49 before. None gave a wrong answer.
+- [x] Passed: 179 frontend tests and the build. All 18 pictures were uploaded in desktop Chrome, and generated camera videos were checked again.
+- [ ] Try QR codes on real packets, and on an Android phone. Very small, blurred or decorated QR codes may still not be read.
+- [ ] Have Telugu and Hindi readers check this changed string:
+
+| Key | English | Telugu | Hindi |
+|---|---|---|---|
+| `barcodeUnread` | No code was found in this photo. Try a closer, sharper photo or type the number. | ఈ ఫోటోలో ఏ కోడ్ కనిపించలేదు. దగ్గరగా, స్పష్టంగా తీసిన ఫోటోను ఇవ్వండి లేదా సంఖ్యను టైప్ చేయండి. | इस फ़ोटो में कोई कोड नहीं मिला। पास से साफ़ फ़ोटो लें या नंबर लिखें। |

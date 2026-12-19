@@ -53,7 +53,7 @@ function square(text, module = 6) {
   return { width: side, height: side, grey: new Uint8ClampedArray(side * side)
     .map((_, index) => matrix.get(Math.floor(index % side / module), Math.floor(index / side / module)) ? 30 : 215) }
 }
-const pointing = image => readPicture(reader, [() => image])
+const pointing = image => readPicture(reader, { stripes: [() => image], squares: [() => image] })
 const reader = await createReader()
 
 test('takes the product number from a GS1 link and from plain digits only', () => {
@@ -64,12 +64,13 @@ test('takes the product number from a GS1 link and from plain digits only', () =
     // An EAN-8 and an UPC-A, filled up with zeros.
     ['https://id.gs1.org/01/00000090162602', '90162602'],
     ['https://id.gs1.org/01/00036000291452', '0036000291452'],
+    ['010890176409220617271231', '8901764092206'], ['(01)08901764092206(10)A1', '8901764092206'],
     ['8901764092206', '8901764092206'], [' 90162602 ', '90162602'],
   ]) assert.equal(productInCode(text), code, text)
   for (const text of [
     'https://id.gs1.org/01/08901764092207', '8901764092207', // Wrong check digit.
     'https://id.gs1.org/01/18901764092203', // A box of packets.
-    'https://id.gs1.org/01/8901764092206', 'https://id.gs1.org/01/089017640922061',
+    '(01)08901764092207', 'https://id.gs1.org/01/8901764092206', 'https://id.gs1.org/01/089017640922061',
     'https://example.com/offer', 'https://example.com/?next=/01/08901764092206',
     'upi://pay?pa=shop@bank&am=20', 'https://foscos.fssai.gov.in/', '', null,
   ]) assert.equal(productInCode(text), null, String(text))
