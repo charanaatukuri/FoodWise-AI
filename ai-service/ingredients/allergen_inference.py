@@ -264,9 +264,11 @@ def detect_ingredient_allergens(text: str, tier: RecognisedTier | None = None) -
             for child in node.children:
                 visit(child, ambiguous_context or conflict)
 
-    unheaded = any(warning.code == "missing_ingredient_heading" for warning in parsed.warnings)
+    # Without a heading, or with a bracket that has no partner, the list is not certain enough for a definite claim.
+    uncertain = any(warning.code in {"missing_ingredient_heading", "unclosed_parenthesis", "unmatched_closing_parenthesis"}
+                    for warning in parsed.warnings)
     for ingredient in parsed.ingredients:
-        visit(ingredient, unheaded)
+        visit(ingredient, uncertain)
     return IngredientAllergenResult(
         parsed.original_text,
         tuple(item for item in statements if item.kind == "explicit"),

@@ -166,6 +166,8 @@ export default function TextAnalysis({ initialText = '', photos = noPhotos, read
         <textarea id="analysis-label" ref={textField} rows={9} value={text} readOnly={busy}
           aria-invalid={state.field === 'text' || undefined}
           aria-describedby={state.field === 'text' ? 'analysis-label-help analysis-error' : 'analysis-label-help'}
+          // Browsers scroll only the cursor into view, so the voice bar could hide the lower half of the box.
+          onFocus={event => event.currentTarget.scrollIntoView({ block: 'nearest' })}
           onChange={event => { setText(event.target.value); setState({ type: 'idle' }) }} />
         <details className="plain-details" open={state.field === 'amount' || undefined}>
           <summary>{t('quantity')}</summary>

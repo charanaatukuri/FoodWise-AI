@@ -54,6 +54,11 @@ function isLargePack(result) {
   return !oneServing && ['g', 'mL'].includes(net?.unit) && net.value >= largePackSize && !printsServings(result)
 }
 
+// FoodWise's own rule, stricter than the UK guide behind "Choose wisely", which rates Medium sugar below High.
+// Anything judged per 100 mL with Medium or High sugar is at least amber, because drinks are easy to have too much of.
+const isSugaryDrink = (basis, levels) => basis === 'per_100_ml'
+  && levels.some(({ nutrient, level }) => nutrient === 'sugars' && ['medium', 'high'].includes(level))
+
 // What one serving holds, in the shape of the packet totals. Printed values come before a share of the packet.
 function servingRows(result, packet, servings) {
   const printed = items(result.nutrition?.data?.values).filter(row => row.kind === 'nutrient' && row.basis === 'per_serving')
@@ -92,7 +97,7 @@ export function verdictFor(result, savedAllergies = [], today = localToday()) {
   const nutrition = label.nutrition?.data
   const packet = items(label.whole_packet?.data?.nutrients)
   const printed = items(nutrition?.values).filter(row => row.kind === 'nutrient')
-  const { levels } = nutrientLevels(printed, packet, nutrition?.per_100, nutrition?.warnings)
+  const { levels, basis } = nutrientLevels(printed, packet, nutrition?.per_100, nutrition?.warnings)
   const { shares } = dailyLimitShares(packet)
   // The limit panel is hidden when the packet has no totals at all.
   const limitPanel = shares.some(({ status }) => status !== 'missing') ? 'limit' : 'wise'
@@ -103,10 +108,15 @@ export function verdictFor(result, savedAllergies = [], today = localToday()) {
   const expired = passed.find(({ key }) => key !== 'best_before')
   // Best before is about quality, so it never makes the verdict red on its own.
   const stale = passed.find(({ key }) => key === 'best_before')
-  const answer = (verdict, reasons) => ({ verdict,
-    reasons: [...reasons.slice(0, stale && verdict !== 'do_not_eat' ? 2 : 3), stale].filter(Boolean).slice(0, 3) })
-
+  // With no saved allergies there is nothing to check. A check that did not finish only rules out the green answer.
   const allergy = matchAllergies(label, savedAllergies)
+  const unchecked = !['noChoice', 'noMatch', 'match'].includes(allergy.status) && { key: 'allergyUnchecked', panel: 'for-you' }
+  // Notes keep their place among the three reasons, so a long list never hides them.
+  const answer = (verdict, reasons) => {
+    const notes = (verdict === 'do_not_eat' ? [] : [unchecked, stale]).filter(Boolean)
+    return { verdict, reasons: [...reasons.slice(0, 3 - notes.length), ...notes, verdict === 'do_not_eat' && stale].filter(Boolean).slice(0, 3) }
+  }
+
   const never = [...allergyReasons(label, allergy.matches), expired].filter(Boolean)
   if (never.length) return answer('do_not_eat', never)
 
@@ -125,6 +135,7 @@ export function verdictFor(result, savedAllergies = [], today = localToday()) {
   const high = line.key === 'wiseHighLine' ? line.nutrients : []
   const half = shares.filter(({ band }) => band === 'half')
   const often = [
+    isSugaryDrink(basis, levels) && { key: 'sugaryDrink', panel: 'wise' },
     packetOver.length && { key: large ? 'largePack' : 'manyServings', panel: limitPanel, names: shareNames(packetOver) },
     high.length && { key: 'high', panel: 'wise', names: high.map(nutrient => names[nutrient]) },
     half.length && { key: 'half', panel: limitPanel, names: shareNames(half) },
@@ -133,11 +144,10 @@ export function verdictFor(result, savedAllergies = [], today = localToday()) {
 
   const unclear = levels.filter(({ nutrient, level }) => ['sugars', 'salt'].includes(nutrient) && ['missing', 'unclear'].includes(level))
   const unknown = [
-    !['noChoice', 'noMatch'].includes(allergy.status) && { key: 'allergyUnchecked', panel: 'for-you' },
     unclear.length && { key: 'unclear', panel: 'wise', names: unclear.map(({ nutrient }) => names[nutrient]) },
     !shares.some(({ status }) => status === 'ok') && { key: 'noShare', panel: limitPanel },
   ].filter(Boolean)
-  if (unknown.length || stale) return answer('cannot_tell', unknown)
+  if (unknown.length || unchecked || stale) return answer('cannot_tell', unknown)
   return answer('normal_amounts', [{ key: 'notHigh', panel: 'wise' }])
 }
 

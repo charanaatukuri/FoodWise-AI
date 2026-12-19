@@ -1162,6 +1162,7 @@ All voice strings for review:
 - [x] Checked in desktop Chrome against the local backend, with typed labels: high sugar, normal, expired and missing data in English, Telugu and Hindi. Checked at 390 px in Telugu and Hindi.
 - [x] A pack of 500 g or 500 mL or more that prints no servings per packet is amber when the packet is over a daily limit: "This is a large pack. Use a little at a time." The cut-off is FoodWise's own, not an FSSAI figure.
 - [x] A drink of 750 mL or less that is over the sugar limit and prints no servings per packet counts as one serving, so it is red. Oil and other liquids stay under the large-pack rule. The 750 mL cut-off is FoodWise's own.
+- [x] Anything judged per 100 mL with Medium or High sugar (over 2.5 g) is at least amber. This rule is FoodWise's own and stricter than the UK guide. It also covers drinks with only natural sugar, such as plain milk and fruit juice.
 - [ ] Have Telugu and Hindi readers check these strings:
 
 | Key | English | Telugu | Hindi |
@@ -1184,10 +1185,11 @@ All voice strings for review:
 | `reason_manyServings` | Don’t eat the whole packet in one day. One packet has more {{list}} than an adult should have in a day. | మొత్తం ప్యాకెట్‌ను ఒకే రోజులో తినవద్దు. {{list}}: ఒక పెద్దవారికి ఒక రోజుకు సరిపోయే దానికంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది. | पूरा पैकेट एक ही दिन में न खाएँ। {{list}}: एक वयस्क को एक दिन में जितना लेना चाहिए, एक पैकेट में उससे ज़्यादा है। |
 | `reason_servingOver` | Even one serving is over the daily limit for {{list}}. | {{list}}: ఒక్క సర్వింగ్‌తోనే రోజువారీ పరిమితి దాటుతుంది. | {{list}}: एक सर्विंग से ही दैनिक सीमा पार हो जाती है। |
 | `reason_high` | High in {{list}}. | {{list}} ఎక్కువగా ఉంది. | {{list}} ज़्यादा है। |
+| `reason_sugaryDrink` | Sugary drinks are easy to have too much of. Have them only occasionally. | చక్కెర ఉన్న పానీయాలను తెలియకుండానే ఎక్కువగా తాగేస్తాం. వాటిని అప్పుడప్పుడు మాత్రమే తాగండి. | मीठे पेय आसानी से ज़्यादा पी लिए जाते हैं। इन्हें कभी-कभार ही पिएँ। |
 | `reason_half` | One packet uses half or more of a day’s limit for {{list}}. | {{list}}: రోజువారీ పరిమితిలో సగం లేదా అంతకంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది. | {{list}}: एक पैकेट में दैनिक सीमा का आधा या उससे ज़्यादा है। |
 | `reason_unclear` | The label does not clearly show {{list}}. | లేబుల్‌పై ఇది స్పష్టంగా లేదు: {{list}}. | लेबल पर यह साफ़ नहीं है: {{list}}। |
 | `reason_noShare` | We could not work out how much the whole packet has. | మొత్తం ప్యాకెట్‌లో ఎంత ఉందో లెక్కించలేకపోయాం. | पूरे पैकेट में कितनी मात्रा है, यह पता नहीं चल सका। |
-| `reason_allergyUnchecked` | We could not finish checking for your allergies. | మీ అలెర్జీల తనిఖీని పూర్తి చేయలేకపోయాం. | आपकी एलर्जी की जाँच पूरी नहीं हो सकी। |
+| `reason_allergyUnchecked` | We could not check this for your allergies. Read the ingredients on the pack. | మీ అలెర్జీల కోసం దీన్ని తనిఖీ చేయలేకపోయాం. ప్యాకెట్‌పై ఉన్న పదార్థాలను చదవండి. | आपकी एलर्जी के लिए इसकी जाँच नहीं हो सकी। पैकेट पर लिखी सामग्री पढ़ें। |
 | `reason_notHigh` | Sugar and salt are not high on this label. | ఈ లేబుల్ ప్రకారం చక్కెర, ఉప్పు ఎక్కువగా లేవు. | इस लेबल के अनुसार चीनी और नमक ज़्यादा नहीं हैं। |
 
 ### Freshness removed from scope (19 December 2026)
@@ -1208,3 +1210,27 @@ FoodWise now focuses on packaged-food label analysis. Reading the printed dates 
 |---|---|---|---|
 | `heroText` | Understand the ingredients, allergens, nutrition and dates on food packets in simple language. | ప్యాకెట్ ఆహారంలోని పదార్థాలు, అలెర్జీ కారకాలు, పోషక విలువలు, తేదీలను సులభమైన భాషలో అర్థం చేసుకోండి. | पैकेट वाले खाने की सामग्री, एलर्जी कारक, पोषण और तारीखों को आसान भाषा में समझें। |
 | `datesFromLabel` | FoodWise checks packaged food labels. Scan the packet to read its dates. | ఫుడ్‌వైజ్ ప్యాకెట్ ఆహార లేబుళ్లను మాత్రమే చూస్తుంది. తేదీలను చదవడానికి ప్యాకెట్‌ను స్కాన్ చేయండి. | फ़ूडवाइज़ पैकेट वाले खाने के लेबल जाँचता है। तारीखें पढ़ने के लिए पैकेट स्कैन करें। |
+
+### Missing brackets and the allergy check (19 December 2026)
+
+A barcode scan of "Maaza Refresh Mango Drink" (8901764175022, 150 ml) said "We cannot tell" for a user with saved allergies.
+
+- [x] Cause: the Open Food Facts ingredient text has no closing bracket after "331(iii)". The ingredient parser returned no ingredients at all for a list with unbalanced brackets, so the allergy check had nothing to read. The same happened to typed and photographed labels.
+- [x] A bracket without a partner is now read as a separator, so every name is kept. The warning stays, and an allergen found in such a list counts as "may contain", never as a definite match. Nesting beyond eight levels still prevents extraction.
+- [x] An allergy check that did not finish rules out only the green answer. A red or amber answer stays and gets the allergy line as an extra reason. With no saved allergies, the check is never mentioned.
+- [x] Barcode products already used their values per 100 ml and the pack size. Tests now cover this: 10.7 g of sugar per 100 ml is Medium, and 150 ml holds 16 g, which is 32% of the daily limit. The sugary-drink rule makes this amber.
+- [x] Restart the AI service to see the change.
+
+### Visual redesign (19 December 2026)
+
+Every screen uses one design. Wording, routes, voice commands and test expectations are unchanged.
+
+- [x] All colours, sizes, corners, shadows and spacing are CSS variables at the top of `frontend/src/index.css`, with matching Tailwind theme tokens.
+- [x] Noto Sans covers English, Telugu and Hindi. The three `@fontsource-variable` packages (OFL-1.1) are served with the app, without a CDN. Installed with the user's approval.
+- [x] Home has one main card, "Scan Packaged Food". The result opens with the verdict, and its reasons link to the panels. All panels share one card style, and "How much is too much?" has bars where a full bar is one day's limit.
+- [x] The microphone is a large circle on a solid bar at the bottom of the screen. Rings show that it is listening. They pulse in normal mode and stay still in assisted mode and with reduced motion.
+- [x] Windows high contrast themes and the "more contrast" setting are supported.
+- [x] Checked in headless desktop Chrome at 390 and 1280 px: 20 screens and states in English, Telugu and Hindi. Assisted mode was checked in all three languages at 390 px and in Telugu at 1280 px. High contrast was checked in English at 390 px and Telugu at 1280 px.
+- [x] No screen scrolls sideways. The lowest text contrast measured is 5.7 to 1, and 4.5 to 1 is needed. Every Tab stop has a visible focus ring and stays clear of the voice bar.
+- [ ] Check on a real Android phone, with a screen reader and with a Windows high contrast theme.
+

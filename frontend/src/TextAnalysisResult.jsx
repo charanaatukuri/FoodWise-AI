@@ -183,9 +183,11 @@ function Overview({ result, photos, t }) {
   </section>
 }
 
+const sectionIcons = { allergenTitle: 'shield', ingredients: 'list', nutritionTitle: 'chart', consumed: 'gauge' }
+
 function Section({ title, section, t, children }) {
   return <section className="panel analysis-section">
-    <h3>{t(title)}</h3>
+    <h3>{sectionIcons[title] && <Icon name={sectionIcons[title]} />}{t(title)}</h3>
     {section?.status !== 'complete' && <p className="analysis-section-status">{statusLabel(t, section?.status)}</p>}
     {children}
     <Warnings warnings={section?.data?.warnings} t={t} />

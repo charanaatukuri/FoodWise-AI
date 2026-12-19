@@ -45,7 +45,7 @@ export default function ComparePackets({ first, second, t }) {
   )
 
   return <section className="panel compare" aria-labelledby="compare-heading">
-    <h2 id="compare-heading">{t('compareTitle')}</h2>
+    <h2 id="compare-heading"><Icon name="equal" />{t('compareTitle')}</h2>
     <ul className="compare-verdicts">
       {verdicts.map(item => <li key={item.nutrient}>{verdict(item)}</li>)}
     </ul>

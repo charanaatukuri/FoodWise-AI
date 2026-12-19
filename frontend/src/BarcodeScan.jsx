@@ -124,7 +124,8 @@ export default function BarcodeScan({ onProduct, onMissing, onOpen, initiallyOpe
   useVoiceActions({ scan_barcode: work ? undefined : openCamera })
   useEffect(() => { if (error) announce({ tell: t => t(`ui.${error}`, { max: 1 }) }) }, [error])
 
-  if (!open) return <div className="panel barcode">
+  if (!open) return <div className="panel barcode barcode-start">
+    <Icon name="barcode" />
     <p>{t('ui.barcodeHelp')}</p>
     <div className="actions">
       <button type="button" className="primary" onClick={openCamera}>
@@ -136,7 +137,7 @@ export default function BarcodeScan({ onProduct, onMissing, onOpen, initiallyOpe
   const cameraText = { starting: 'ui.barcodeStarting', on: 'ui.barcodeAim', blocked: 'ui.cameraBlocked' }[camera]
   const status = { lookup: 'ui.barcodeLookup', photo: 'ui.barcodeReading' }[work] ?? cameraText
   return <section className="panel barcode" aria-labelledby="barcode-heading">
-    <h2 id="barcode-heading">{t('ui.scanBarcode')}</h2>
+    <h2 id="barcode-heading"><Icon name="barcode" />{t('ui.scanBarcode')}</h2>
     <video ref={video} muted playsInline hidden={!showing} aria-label={t('ui.barcodeCamera')} />
     <p role="status" className={work || camera === 'starting' ? 'loading' : undefined}>{status && t(status)}</p>
     <p id="barcode-error" role="alert" className={error ? 'error' : undefined}>{error && t(`ui.${error}`, { max: 1 })}</p>
