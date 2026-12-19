@@ -1234,3 +1234,29 @@ Every screen uses one design. Wording, routes, voice commands and test expectati
 - [x] No screen scrolls sideways. The lowest text contrast measured is 5.7 to 1, and 4.5 to 1 is needed. Every Tab stop has a visible focus ring and stays clear of the voice bar.
 - [ ] Check on a real Android phone, with a screen reader and with a Windows high contrast theme.
 
+### Live barcode scanning (19 December 2026)
+
+The camera did not read barcodes that a photo upload could read. Generated camera videos showed why: the old scanner looked at the whole 1280x720 picture twice a second, so blurred, sideways and noisy barcodes were missed. It also trusted a single reading, and twice gave the number of another product.
+
+- [x] A guide box is shown on the video. Only that part is read, enlarged two times, about every 150 ms and never two at once. It is also read sideways, mirrored and sharpened.
+- [x] A striped barcode counts after three readings in a row agree. zxing readings must also look like the bars in the picture. In 120 generated barcodes with random blur and noise, 84 were found and none gave a wrong number.
+- [x] QR and Data Matrix codes are read. A GS1 Digital Link gives its product number. Any other QR code is not looked up: the app asks for the striped barcode.
+- [x] The browser's own `BarcodeDetector` is used where it exists, such as Chrome on Android. Otherwise zxing is used. Recognition stays in the browser.
+- [x] The camera is asked for 1920x1080 with continuous focus and, where supported, two times zoom and a light button. A rear or plugged-in camera is preferred, and "Switch camera" appears when there is more than one.
+- [x] After ten seconds without a result, the app offers "Take a photo" and "Type the number". The camera goes on scanning.
+- [x] Photos use the same steps. `@zxing/browser` was removed because the app now uses `@zxing/library` directly. Run `npm install` after pulling.
+- [x] Passed: 158 frontend tests and the build. Checked in headless desktop Chrome with generated camera videos and photos, at 390 and 1280 px, with screens in English, Telugu and Hindi.
+- [x] The laptop's "720p HD Camera" opens and stops. It gives 1280x720 and has no focus control, so a near packet is always a little blurred.
+- [ ] Scan real packets with the laptop camera and with an Android phone. No real packet has been tested. The built-in reader, zoom, light and camera switch were tested only with stand-ins.
+- [ ] Very strong blur is still not read by the camera. Move the packet a little further away, or use a photo.
+- [ ] Have Telugu and Hindi readers check these strings:
+
+| Key | English | Telugu | Hindi |
+|---|---|---|---|
+| `barcodeAim` | Hold the barcode inside the box, about 15 cm away, in good light. | మంచి వెలుతురులో, బార్‌కోడ్‌ను సుమారు 15 సెం.మీ. దూరంలో, పెట్టె లోపల ఉంచండి. | अच्छी रोशनी में, बारकोड को लगभग 15 सेमी दूर, बॉक्स के अंदर रखें। |
+| `otherCode` | This QR code is not the product barcode. Please scan the striped barcode on the pack. | ఈ QR కోడ్ ఉత్పత్తి బార్‌కోడ్ కాదు. దయచేసి ప్యాకెట్‌పై ఉన్న గీతల బార్‌కోడ్‌ను స్కాన్ చేయండి. | यह QR कोड उत्पाद का बारकोड नहीं है। कृपया पैकेट पर बना धारियों वाला बारकोड स्कैन करें। |
+| `barcodeSlow` | No barcode found yet. You can also take a photo or type the number. | ఇంకా బార్‌కోడ్ కనిపించలేదు. మీరు ఫోటో తీయవచ్చు లేదా సంఖ్యను టైప్ చేయవచ్చు. | अभी तक बारकोड नहीं मिला। आप फ़ोटो ले सकते हैं या नंबर टाइप कर सकते हैं। |
+| `typeNumber` | Type the number | సంఖ్యను టైప్ చేయండి | नंबर टाइप करें |
+| `switchCamera` | Switch camera | కెమెరా మార్చండి | कैमरा बदलें |
+| `lightOn` | Turn on the light | లైట్ ఆన్ చేయండి | लाइट चालू करें |
+| `lightOff` | Turn off the light | లైట్ ఆఫ్ చేయండి | लाइट बंद करें |
