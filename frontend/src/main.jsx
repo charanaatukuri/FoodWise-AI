@@ -1,4 +1,6 @@
-﻿import { StrictMode } from 'react'
+// First, because the language is read from the address.
+import { routerBase } from './pages.js'
+import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import './locales.js'
@@ -11,7 +13,7 @@ import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={routerBase}>
       <App />
     </BrowserRouter>
   </StrictMode>,

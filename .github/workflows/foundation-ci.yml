@@ -110,3 +110,45 @@ jobs:
 
       - name: Build frontend
         run: npm run build
+
+  online-images:
+    name: Online images start and work together
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build both images
+        run: |
+          docker build -t foodwise-ai ai-service
+          docker build -t foodwise-api backend
+
+      - name: Start them with Render's memory limit
+        run: |
+          docker network create foodwise
+          docker run -d --name ai --network foodwise -m 512m -e PORT=10000 foodwise-ai
+          docker run -d --name api --network foodwise -m 512m -p 10000:10000 -e PORT=10000 \
+            -e FOODWISE_AI_URL=http://ai:10000 -e FOODWISE_ALLOWED_ORIGIN=https://charanaatukuri.github.io foodwise-api
+          for attempt in $(seq 60); do
+            curl -fs http://127.0.0.1:10000/api/health/live && break
+            sleep 2
+          done
+
+      - name: Analyze a label as the website does
+        run: |
+          curl -fsS -D headers.txt http://127.0.0.1:10000/api/food/text-analysis \
+            -H 'Origin: https://charanaatukuri.github.io' -H 'Content-Type: application/json' \
+            -d '{"text":"INGREDIENTS: Sugar, wheat flour, salt"}' | tee answer.json
+          grep -q '"schema_version":1' answer.json
+          grep -qi '^access-control-allow-origin: https://charanaatukuri.github.io' headers.txt
+
+      - name: Show the logs
+        if: failure()
+        run: docker logs ai; docker logs api

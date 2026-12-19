@@ -9,6 +9,7 @@ import MyAllergies from './MyAllergies.jsx'
 import TextAnalysis from './TextAnalysis.jsx'
 import VoiceSettings from './VoiceSettings.jsx'
 import { languages, queryLocale, savedLocale } from './locales.js'
+import { apiUrl } from './pages.js'
 import { AssistedContext, basePath, isAssisted, modePath } from './mode.js'
 import VoiceButton from './voice/VoiceButton.jsx'
 import VoiceProvider from './voice/VoiceProvider.jsx'
@@ -21,7 +22,7 @@ function ServiceStatus() {
   useEffect(() => {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort('timeout'), 5000)
-    fetch('/api/health/ready', {
+    fetch(apiUrl('/api/health/ready'), {
       signal: controller.signal,
       headers: { 'Accept-Language': i18n.language },
     }).then(response => {

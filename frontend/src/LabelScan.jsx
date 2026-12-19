@@ -9,6 +9,7 @@ import { ImageUploader, Notice, Steps } from './parts.jsx'
 import { errorMessage, maxLabelPhotos, preparePhoto, scanOutcome, validFiles } from './upload.js'
 import { tellAll } from './voice/actions.js'
 import { useAnnounce, useVoiceActions } from './voice/VoiceProvider.jsx'
+import { apiUrl } from './pages.js'
 
 // What voice says after a photo was read. These are the messages that the screen shows.
 function guidance(next) {
@@ -66,7 +67,7 @@ export default function LabelScan() {
     }
     if (active.current !== controller) return
     if (!next) try {
-      const response = await fetch('/api/food/scan', {
+      const response = await fetch(apiUrl('/api/food/scan'), {
         method: 'POST', body, signal: controller.signal,
         headers: { 'Accept-Language': i18n.language },
       })

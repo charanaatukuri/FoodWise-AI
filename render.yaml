@@ -1,0 +1,41 @@
+# Render Blueprint: both services on the free plan. See docs/DEPLOYMENT.md. There are no secrets in this file.
+services:
+  - type: web
+    name: foodwise-ai-charanaatukuri
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./ai-service/Dockerfile
+    dockerContext: ./ai-service
+    healthCheckPath: /health/live
+    buildFilter:
+      paths:
+        - ai-service/**
+
+  - type: web
+    name: foodwise-api-charanaatukuri
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health/live
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      # Free services cannot receive private traffic, so this is the public address of the AI service.
+      - key: FOODWISE_AI_URL
+        fromService:
+          type: web
+          name: foodwise-ai-charanaatukuri
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: FOODWISE_ALLOWED_ORIGIN
+        value: https://charanaatukuri.github.io
+      # The API description pages are only for development.
+      - key: SPRINGDOC_API_DOCS_ENABLED
+        value: "false"
+      - key: SPRINGDOC_SWAGGER_UI_ENABLED
+        value: "false"

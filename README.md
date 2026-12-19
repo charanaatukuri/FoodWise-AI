@@ -87,6 +87,10 @@ With all services running, select a language, open Scan packaged food, and uploa
 
 For the browser smoke run, launch Chrome with a fresh, dedicated temporary user-data directory. The script expects the language chooser on first entry. Use a disposable path for the generated PNG and remove the temporary profile and image after stopping that Chrome session.
 
+## Put it online
+
+For the demo, the website runs on GitHub Pages and both services run on Render's free plan. Follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Reading label photos works only on Windows, so it does not work online.
+
 ## Optional MySQL foundation
 
 The default app and Linux CI run without MySQL, even with the JDBC driver installed. Use the `mysql` profile for the Spring read-only language repository and `mysql-migrate` for a separate, non-web migration run. The profiles accept only loopback URLs targeting `foodwise_dev` or `foodwise_test`. Do not enable both together.
@@ -138,11 +142,11 @@ Voice can open every screen, go home or back, add an allergy after you confirm i
 
 ## Current limits
 
-Manual analysis uses the text you provide and a small identity catalog. The result can be incomplete or ambiguous. Printed allergen claims and ingredient identities do not establish food safety. "My allergies" keeps the chosen allergens in this browser only and compares them with each result. If nothing matches but the label has a "free from" claim, it says the check is uncertain. Physical-phone and screen-reader testing, representative real-label evaluation and teammate reproduction remain open. Public deployment is blocked pending the controls below. See the [development progress](docs/DEVELOPMENT_PROGRESS.md) for verification results.
+Manual analysis uses the text you provide and a small identity catalog. The result can be incomplete or ambiguous. Printed allergen claims and ingredient identities do not establish food safety. "My allergies" keeps the chosen allergens in this browser only and compares them with each result. If nothing matches but the label has a "free from" claim, it says the check is uncertain. Physical-phone and screen-reader testing, representative real-label evaluation and teammate reproduction remain open. The online demo does not have all the controls below, so do not treat it as a finished public service. See the [development progress](docs/DEVELOPMENT_PROGRESS.md) for verification results.
 
 Spring admits at most two concurrent scanner uploads per process, before multipart parsing. A request arriving while both slots are occupied receives HTTP 429 with a request ID and localized retry guidance. Uploads are limited to three images, 5 MiB per image, 16 MiB per multipart request, and 20 million pixels per image.
 
-Public deployment requires additional ingress controls. Enforce upload size, body and header deadlines, connection and request rates, and service-wide concurrency at the reverse proxy. Verify multipart part and header limits and rejected-body draining with the deployed connector. Measure memory usage with two maximum-size accepted uploads, restrict public API documentation and management routes, and keep FastAPI private. Review npm, Python, and Maven advisories and select compatible patched versions before exposure.
+A finished public service requires additional ingress controls. Enforce upload size, body and header deadlines, connection and request rates, and service-wide concurrency at the reverse proxy. Verify multipart part and header limits and rejected-body draining with the deployed connector. Measure memory usage with two maximum-size accepted uploads, restrict public API documentation and management routes, and keep FastAPI private. Review npm, Python, and Maven advisories and select compatible patched versions before exposure.
 
 The current embedded Tomcat defaults allow 50 multipart parts, 512 bytes of headers per part, and 2 MiB of rejected-body draining. An oversized fixed-length request that keeps writing after rejection can see a connection reset. Verify a client-readable HTTP 413 at the deployment ingress.
 

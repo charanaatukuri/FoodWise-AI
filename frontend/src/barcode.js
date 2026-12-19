@@ -1,4 +1,5 @@
 import { flipped, inverted, leastLikeness, likenessOf, sharpened, turned } from './barcodeImage.js'
+import { apiUrl } from './pages.js'
 
 // Barcodes are read in the browser. Only the number is sent to the service.
 
@@ -19,7 +20,7 @@ const stringOrNull = value => value === null || typeof value === 'string'
 export async function lookupProduct(code, locale, signal, send = fetch) {
   let response, data
   try {
-    response = await send(`/api/food/barcode/${code}`, { signal, headers: { 'Accept-Language': locale }, cache: 'no-store' })
+    response = await send(apiUrl(`/api/food/barcode/${code}`), { signal, headers: { 'Accept-Language': locale }, cache: 'no-store' })
     data = (await response.json())?.data
   } catch {
     return { type: 'missing' }

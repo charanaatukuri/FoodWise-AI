@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>FoodWise AI</title>
+    <script>
+      // GitHub Pages shows this file for addresses inside the app, such as /FoodWise-AI/my-allergies.
+      // The address is remembered, and src/pages.js opens it again after the app starts.
+      try { sessionStorage.setItem('foodwise.address', location.pathname + location.search + location.hash) } catch (error) { /* Home opens instead. */ }
+      location.replace('/FoodWise-AI/')
+    </script>
+  </head>
+  <body><a href="/FoodWise-AI/">FoodWise AI</a></body>
+</html>
