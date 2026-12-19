@@ -1320,3 +1320,14 @@ In Edge, "హోమ్ కి వెళ్ళు" was heard as "కి వెళ
 | `listeningAnswer` | Listening… Say your answer | వింటున్నాను… మీ సమాధానం చెప్పండి | सुन रहे हैं… अपना जवाब बोलें |
 | `settingAnswer` | Listen for my answer automatically | నా సమాధానాన్ని ఆటోమేటిక్‌గా వినండి | मेरा जवाब अपने आप सुनें |
 | `settingAnswerHelp` | After FoodWise asks you a question aloud, you hear a soft sound and it listens for up to 6 seconds. This starts only after you have pressed the microphone once. When this is off, it listens only after you press. | ఫుడ్‌వైజ్ మిమ్మల్ని ప్రశ్న అడిగిన తర్వాత ఒక మెల్లని శబ్దం వినిపిస్తుంది, అప్పుడు 6 సెకన్ల వరకు వింటుంది. మీరు ఒకసారి మైక్రోఫోన్ నొక్కిన తర్వాతే ఇది మొదలవుతుంది. ఇది ఆఫ్‌లో ఉంటే, మీరు నొక్కినప్పుడు మాత్రమే వింటుంది. | फ़ूडवाइज़ के बोलकर सवाल पूछने के बाद एक धीमी आवाज़ आती है और वह 6 सेकंड तक सुनता है। यह तभी शुरू होता है जब आप एक बार माइक्रोफ़ोन दबा चुके हों। यह बंद होने पर वह केवल दबाने के बाद सुनता है। |
+
+### Online demo (19 December 2026)
+
+- [x] Prepared the website for GitHub Pages at `/FoodWise-AI/`, with its own API address and working direct links. Local runs are unchanged.
+- [x] Added Docker files for both services, a Render blueprint for the free plan, and a check that builds both images and analyzes a label through them.
+- [x] The API accepts browser requests from one website only, set by `FOODWISE_ALLOWED_ORIGIN`. Without it, nothing changes.
+- [x] Passed: 222 frontend tests, 32 backend tests, 1003 AI service tests and both builds. The Pages build was tried in headless Chrome with the API on another address.
+- [x] Docker is not installed on the development laptop, so the images were not built there. The pull request check is their first build.
+- [ ] Follow the [steps](DEPLOYMENT.md) on GitHub and Render, then try the website on a phone.
+- [ ] Label photo reading does not work online, because it accepts only one Windows copy of Tesseract. The service line therefore says "not connected" online.
+- [ ] The earlier public deployment checks are still open: request rates, body deadlines, memory with two large uploads, and a private AI service. The owner asked for the online demo before these are finished.

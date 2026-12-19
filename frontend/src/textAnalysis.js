@@ -1,3 +1,5 @@
+import { apiUrl } from './pages.js'
+
 const units = new Set(['packets', 'servings', 'g', 'mL'])
 const statuses = new Set(['complete', 'partial', 'unavailable', 'ambiguous'])
 const decimal = /^(?:0|[1-9][0-9]{0,6})(?:\.[0-9]{1,6})?$/
@@ -64,7 +66,7 @@ export function createTextAnalysisSession(send = fetch) {
       const controller = new AbortController()
       active = controller
       try {
-        const response = await send('/api/food/text-analysis', {
+        const response = await send(apiUrl('/api/food/text-analysis'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept-Language': locale },
           body,
