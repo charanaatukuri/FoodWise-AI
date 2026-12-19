@@ -274,6 +274,7 @@ const copy = [
   ['reason_manyServings', 'Don’t eat the whole packet in one day. One packet has more {{list}} than an adult should have in a day.', 'మొత్తం ప్యాకెట్‌ను ఒకే రోజులో తినవద్దు. {{list}}: ఒక పెద్దవారికి ఒక రోజుకు సరిపోయే దానికంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది.', 'पूरा पैकेट एक ही दिन में न खाएँ। {{list}}: एक वयस्क को एक दिन में जितना लेना चाहिए, एक पैकेट में उससे ज़्यादा है।'],
   ['reason_servingOver', 'Even one serving is over the daily limit for {{list}}.', '{{list}}: ఒక్క సర్వింగ్‌తోనే రోజువారీ పరిమితి దాటుతుంది.', '{{list}}: एक सर्विंग से ही दैनिक सीमा पार हो जाती है।'],
   ['reason_high', 'High in {{list}}.', '{{list}} ఎక్కువగా ఉంది.', '{{list}} ज़्यादा है।'],
+  ['reason_sugaryDrink', 'Sugary drinks are easy to have too much of. Have them only occasionally.', 'చక్కెర ఉన్న పానీయాలను తెలియకుండానే ఎక్కువగా తాగేస్తాం. వాటిని అప్పుడప్పుడు మాత్రమే తాగండి.', 'मीठे पेय आसानी से ज़्यादा पी लिए जाते हैं। इन्हें कभी-कभार ही पिएँ।'],
   ['reason_half', 'One packet uses half or more of a day’s limit for {{list}}.', '{{list}}: రోజువారీ పరిమితిలో సగం లేదా అంతకంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది.', '{{list}}: एक पैकेट में दैनिक सीमा का आधा या उससे ज़्यादा है।'],
   ['reason_unclear', 'The label does not clearly show {{list}}.', 'లేబుల్‌పై ఇది స్పష్టంగా లేదు: {{list}}.', 'लेबल पर यह साफ़ नहीं है: {{list}}।'],
   ['reason_noShare', 'We could not work out how much the whole packet has.', 'మొత్తం ప్యాకెట్‌లో ఎంత ఉందో లెక్కించలేకపోయాం.', 'पूरे पैकेट में कितनी मात्रा है, यह पता नहीं चल सका।'],

@@ -1162,6 +1162,7 @@ All voice strings for review:
 - [x] Checked in desktop Chrome against the local backend, with typed labels: high sugar, normal, expired and missing data in English, Telugu and Hindi. Checked at 390 px in Telugu and Hindi.
 - [x] A pack of 500 g or 500 mL or more that prints no servings per packet is amber when the packet is over a daily limit: "This is a large pack. Use a little at a time." The cut-off is FoodWise's own, not an FSSAI figure.
 - [x] A drink of 750 mL or less that is over the sugar limit and prints no servings per packet counts as one serving, so it is red. Oil and other liquids stay under the large-pack rule. The 750 mL cut-off is FoodWise's own.
+- [x] Anything judged per 100 mL with Medium or High sugar (over 2.5 g) is at least amber. This rule is FoodWise's own and stricter than the UK guide. It also covers drinks with only natural sugar, such as plain milk and fruit juice.
 - [ ] Have Telugu and Hindi readers check these strings:
 
 | Key | English | Telugu | Hindi |
@@ -1184,6 +1185,7 @@ All voice strings for review:
 | `reason_manyServings` | Don’t eat the whole packet in one day. One packet has more {{list}} than an adult should have in a day. | మొత్తం ప్యాకెట్‌ను ఒకే రోజులో తినవద్దు. {{list}}: ఒక పెద్దవారికి ఒక రోజుకు సరిపోయే దానికంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది. | पूरा पैकेट एक ही दिन में न खाएँ। {{list}}: एक वयस्क को एक दिन में जितना लेना चाहिए, एक पैकेट में उससे ज़्यादा है। |
 | `reason_servingOver` | Even one serving is over the daily limit for {{list}}. | {{list}}: ఒక్క సర్వింగ్‌తోనే రోజువారీ పరిమితి దాటుతుంది. | {{list}}: एक सर्विंग से ही दैनिक सीमा पार हो जाती है। |
 | `reason_high` | High in {{list}}. | {{list}} ఎక్కువగా ఉంది. | {{list}} ज़्यादा है। |
+| `reason_sugaryDrink` | Sugary drinks are easy to have too much of. Have them only occasionally. | చక్కెర ఉన్న పానీయాలను తెలియకుండానే ఎక్కువగా తాగేస్తాం. వాటిని అప్పుడప్పుడు మాత్రమే తాగండి. | मीठे पेय आसानी से ज़्यादा पी लिए जाते हैं। इन्हें कभी-कभार ही पिएँ। |
 | `reason_half` | One packet uses half or more of a day’s limit for {{list}}. | {{list}}: రోజువారీ పరిమితిలో సగం లేదా అంతకంటే ఎక్కువ ఒక్క ప్యాకెట్‌లో ఉంది. | {{list}}: एक पैकेट में दैनिक सीमा का आधा या उससे ज़्यादा है। |
 | `reason_unclear` | The label does not clearly show {{list}}. | లేబుల్‌పై ఇది స్పష్టంగా లేదు: {{list}}. | लेबल पर यह साफ़ नहीं है: {{list}}। |
 | `reason_noShare` | We could not work out how much the whole packet has. | మొత్తం ప్యాకెట్‌లో ఎంత ఉందో లెక్కించలేకపోయాం. | पूरे पैकेट में कितनी मात्रा है, यह पता नहीं चल सका। |
@@ -1216,7 +1218,7 @@ A barcode scan of "Maaza Refresh Mango Drink" (8901764175022, 150 ml) said "We c
 - [x] Cause: the Open Food Facts ingredient text has no closing bracket after "331(iii)". The ingredient parser returned no ingredients at all for a list with unbalanced brackets, so the allergy check had nothing to read. The same happened to typed and photographed labels.
 - [x] A bracket without a partner is now read as a separator, so every name is kept. The warning stays, and an allergen found in such a list counts as "may contain", never as a definite match. Nesting beyond eight levels still prevents extraction.
 - [x] An allergy check that did not finish rules out only the green answer. A red or amber answer stays and gets the allergy line as an extra reason. With no saved allergies, the check is never mentioned.
-- [x] Barcode products already used their values per 100 ml and the pack size. Tests now cover this: 10.7 g of sugar per 100 ml is Medium, and 150 ml holds 16 g, which is 32% of the daily limit.
+- [x] Barcode products already used their values per 100 ml and the pack size. Tests now cover this: 10.7 g of sugar per 100 ml is Medium, and 150 ml holds 16 g, which is 32% of the daily limit. The sugary-drink rule makes this amber.
 - [x] Restart the AI service to see the change.
 
 ### Visual redesign (19 December 2026)
