@@ -104,6 +104,13 @@ def test_a_bracket_without_a_partner_loses_no_ingredient(text, names, expected):
         assert text[slice(*item.span)] == item.original_text
 
 
+def test_the_roman_numeral_of_a_bare_code_is_not_an_ingredient():
+    result = parse_ingredients("Ingredients: sugar, acidity regulators (330, 331(iii), stabilizer (466)")
+    assert all(not item.children for item in result.ingredients)
+    codes = [(code.number, code.suffix) for item in result.ingredients for code in item.additive_codes]
+    assert codes == [("330", None), ("331", "(iii)"), ("466", None)]
+
+
 def test_limits_and_valid_maximum_depth():
     rejected = parse_ingredients("x" * (MAX_TEXT_LENGTH + 1))
     assert warning_codes(rejected) == ["input_too_long"]

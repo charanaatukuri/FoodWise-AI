@@ -260,6 +260,9 @@ class _SectionParser:
             for match in _CODE.finditer(self.text, start, end)
             if (opening := self.text.find("(", match.start(), match.end())) != -1
         }
+        # "331(iii)" alone is one code. Its Roman numeral is not an ingredient.
+        if _BARE_CODE.fullmatch(self.text[start:end]) and (opening := self.text.find("(", start, end)) != -1:
+            code_parentheses.add(opening)
         # Mask nested lists with spaces to preserve absolute source offsets.
         own = list(self.text[start:end])
         index = start
